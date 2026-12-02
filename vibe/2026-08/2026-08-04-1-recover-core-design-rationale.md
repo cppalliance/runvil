@@ -38,11 +38,11 @@ isProject: false
 
 Every relative path below is relative to the code repository. Nothing in this plan depends on anything said in the conversation that produced it.
 
-- Code repository, and the only git repository this plan commits to: `c:\Users\Vinnie\src\cursor\runvil`
+- Code repository, and the only git repository this plan commits to: `runvil`
 - The crate under study: `crates/runvil-core`
 - The ledger: `research/2026-08-03-recover-rationale-runvil-core.md`, inside the code repository, so each step is a real commit with a real diff
-- Review findings, overwritten each cycle: `c:\Users\Vinnie\src\cursor\cabinet\_scratch\recover-rationale\vibe-review.md`
-- Pass 1 group files, one per extraction step: `c:\Users\Vinnie\src\cursor\cabinet\_scratch\recover-rationale\group-<n>.md`
+- Review findings, overwritten each cycle: `../cabinet/_scratch/recover-rationale/vibe-review.md`
+- Pass 1 group files, one per extraction step: `../cabinet/_scratch/recover-rationale/group-<n>.md`
 
 ## 1. What this is and why it might work
 
@@ -66,7 +66,7 @@ The failure mode this guards against is confident fabrication. A model asked why
 
 ## 2. The method, precisely
 
-**What counts as a design element.** Include it only if changing it would change one of three things: what a person sees, reads, writes, types, or names - for a library that means the public API and its contracts, and it emphatically includes the *names*; or the shape of the system; or something costly to reverse that nobody sees, such as an on-disk format, a cross-cutting convention, or a security or failure-mode trade-off. A private helper, an internal algorithm, or a dependency version is implementation. This test is stated at length in the `design-doc` block at the end of `c:\Users\Vinnie\src\cursor\tools-public\tools\architect.md`.
+**What counts as a design element.** Include it only if changing it would change one of three things: what a person sees, reads, writes, types, or names - for a library that means the public API and its contracts, and it emphatically includes the *names*; or the shape of the system; or something costly to reverse that nobody sees, such as an on-disk format, a cross-cutting convention, or a security or failure-mode trade-off. A private helper, an internal algorithm, or a dependency version is implementation. This test is stated at length in the `design-doc` block at the end of `../tools-public/tools/architect.md`.
 
 **What counts as evidence.** Anything structural in the permitted sources: a type, a signature, a lint setting, an edition, a test that would fail otherwise, a trait bound, a name, an absence where a presence would be expected. Also the language and its ecosystem - knowing that `set_var` is unsafe in edition 2024 is reasoning, not reading. Plausibility is *not* evidence. "This is the sort of thing people do for testability" kills nothing.
 
@@ -154,7 +154,7 @@ These four steps carry no commit of their own. The group files are scratch and l
 
    Pass 1 leaves most records narrowed or open - on the order of four dozen - and each one needs the whole archive searched against it, so this runs as three agents over disjoint thirds of the record list rather than one agent over all of them. Splitting by record cannot produce two proposals for one element the way splitting by archive source would, since no two agents share a record. Each writes to its own proposal file in the scratch directory from section 0 and none touches the ledger; a fourth agent then appends all three into the ledger, which is also the only place a proposal that bears on two records can be noticed. The commit is still one commit.
 
-8. **Write `crates/runvil-core/design-core-recovered.md` as a design document, organized by the system rather than by the ledger.** Follow the `design-doc` block at the end of `c:\Users\Vinnie\src\cursor\tools-public\tools\architect.md`: it is the authority on the document's shape - three fixed opening sections, ten to fifteen headline choices with the rest demoted to a line, headings that state a point, ordered by importance, naming no source document. The ledger is the evidence behind the document, not its outline: consult it, never transcribe it. A document a reader could rebuild by rewording the ledger one record at a time has failed, however clean its sentences, because the reader wanted the crate and got the audit trail. Stay blind to the existing `design-core.md` - do not read it - so the recovered document is an independent artifact the two can be compared against; leave it untouched.
+8. **Write `crates/runvil-core/design-core-recovered.md` as a design document, organized by the system rather than by the ledger.** Follow the `design-doc` block at the end of `../tools-public/tools/architect.md`: it is the authority on the document's shape - three fixed opening sections, ten to fifteen headline choices with the rest demoted to a line, headings that state a point, ordered by importance, naming no source document. The ledger is the evidence behind the document, not its outline: consult it, never transcribe it. A document a reader could rebuild by rewording the ledger one record at a time has failed, however clean its sentences, because the reader wanted the crate and got the audit trail. Stay blind to the existing `design-core.md` - do not read it - so the recovered document is an independent artifact the two can be compared against; leave it untouched.
 
    The block covers the document's shape and its "why"; the one thing it does not cover is how to be honest about what code alone could not establish, which is this method's whole point and its trap. The rule: the audience is a reader learning the crate, not an auditor of the recovery.
    - Where the code forced the reason, state it as fact, which is the block's own "why".
@@ -178,7 +178,7 @@ This plan exists because the documents this repository produces keep failing in 
 **Never count what you do not name.** "Two of those five are refuted by the code" sends a reader hunting. Name the two.
 
 <recover-review>
-Checks for this work, applied with the general ones in `c:\Users\Vinnie\src\cursor\tools-public\how-to\vibe-how-to.md` (grep it for `code-review`):
+Checks for this work, applied with the general ones in `../tools-public/how-to/vibe-how-to.md` (grep it for `code-review`):
 
 1. Does every record carry at least three genuinely competing explanations, rather than one idea in four costumes?
 2. Does every dead hypothesis cite evidence that exists - open the file and confirm it says what the record claims - and does that evidence make the hypothesis impossible or unnecessary, rather than merely unlikely?

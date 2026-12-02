@@ -30,7 +30,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work
-  - Repository: `c:\Users\Vinnie\cursor\runvil`. Guide repository for D1-34: `c:\Users\Vinnie\cursor\runvil-docs`, its own git repository.
+  - Repository: `runvil`. Guide repository for D1-34: `../runvil-docs`, its own git repository.
   - Target: `951e4bb9b..1d6937459`, the 27 commits of pull request 172 as merged into `cppalliance/runvil` master. They come from three plans: `vibe/2026-10-25-1-tools-kernel-redo.md`, `vibe/2026-10-26-1-engine-slop-cleanup.md`, and `vibe/2026-10-26-2-engine-scheduler-split.md`.
   - Baseline: `951e4bb9b`, the upstream base. Endpoint and disposition ref: `1d6937459`. Worktree: excluded, and it was clean.
   - The merge rebased the commits, so hashes cited inside the three plans name pre-rebase commits.
@@ -240,7 +240,7 @@ isProject: false
 ### Step 1: Describe the research prompt's tools by role [completed]
 
 - Component: Research prompt
-- Tests: run each from `c:\Users\Vinnie\cursor\runvil` in PowerShell, as written, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
+- Tests: run each from `runvil` in PowerShell, as written, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
   - `cargo nextest run --locked -p runvil --all-features shipped`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy -p runvil --all-targets --all-features`
@@ -270,7 +270,7 @@ isProject: false
 ### Step 2: Leave admission as it was when a pass fails [completed]
 
 - Component: Admission
-- Tests: run each from `c:\Users\Vinnie\cursor\runvil` in PowerShell, as written, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
+- Tests: run each from `runvil` in PowerShell, as written, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
   - `cargo nextest run --locked -p runvil-engine --all-features`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy -p runvil-engine --all-targets --all-features`
@@ -302,7 +302,7 @@ isProject: false
 ### Step 3: Make OfferMode the one frozen-set enum [completed]
 
 - Component: Scope types
-- Tests: run each from `c:\Users\Vinnie\cursor\runvil` in PowerShell, as written, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
+- Tests: run each from `runvil` in PowerShell, as written, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
   - `cargo nextest run --locked -p runvil-engine --all-features`
   - `cargo nextest run --locked -p runvil-lua --all-features scope`
   - `if (Get-ChildItem crates/runvil-internal/engine -Recurse -Filter *.rs | Select-String -Pattern 'FrozenSet' -CaseSensitive -List) { throw 'the engine still names FrozenSet' }`
@@ -329,7 +329,7 @@ isProject: false
 ### Step 4: Tie the discovery tool ids to a reserved Pack [completed]
 
 - Component: Scope types
-- Tests: run each from `c:\Users\Vinnie\cursor\runvil` in PowerShell, as written, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
+- Tests: run each from `runvil` in PowerShell, as written, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
   - `cargo nextest run --locked -p runvil-lua --all-features scope`
   - `cargo test -p build-xtask`
   - `cargo fmt --all --check`
@@ -351,7 +351,7 @@ isProject: false
 ### Step 5: Drop the dead counts parameter from the dispatch bodies [completed]
 
 - Component: Dispatch bodies
-- Tests: run each from `c:\Users\Vinnie\cursor\runvil` in PowerShell, as written, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
+- Tests: run each from `runvil` in PowerShell, as written, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
   - `cargo nextest run --locked -p runvil-lua --all-features dispatch parameters`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy -p runvil-lua -p runvil-engine --all-targets --all-features`
@@ -380,7 +380,7 @@ isProject: false
 ### Step 6: Correct display_chain's doc and the guide's run-limit claim, and run the exit gates [completed]
 
 - Component: Documentation
-- Tests: run each from `c:\Users\Vinnie\cursor\runvil` in PowerShell, as written and in this order, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
+- Tests: run each from `runvil` in PowerShell, as written and in this order, after clearing `CARGO_BUILD_WARNINGS` and `RUSTDOCFLAGS` so each command sees only the variables it sets itself; each exits 0.
   - `if (Select-String -Path crates/harness-internal/runner/src/display_chain.rs -Pattern 'LuaRuntime' -Quiet) { throw 'display_chain.rs still names LuaRuntime' }`
   - `if (Select-String -Path ../runvil-docs/src/language/16-limits-and-errors.md -Pattern 'can differ from the ones in the table|and it is the default set unless the Harness sets another' -Quiet) { throw 'the guide still says a run''s limits can differ from the defaults' }`
   - `if (-not (Select-String -Path ../runvil-docs/src/language/16-limits-and-errors.md -Pattern 'the Harness passes none today' -SimpleMatch -Quiet)) { throw 'the guide does not say the Harness passes no limits today' }`
@@ -394,10 +394,10 @@ isProject: false
   - `Remove-Item Env:CARGO_BUILD_WARNINGS -ErrorAction SilentlyContinue; cargo +nightly-2026-09-05 xtask api --check`
 - Commit: two commits, each made after the Tests pass and without asking, and neither pushed.
   - One runvil commit holding only `crates/harness-internal/runner/src/display_chain.rs`, its message written from the staged diff.
-  - After that runvil commit is final, one commit in `c:\Users\Vinnie\cursor\runvil-docs`, its own git repository, holding only `src/language/16-limits-and-errors.md`. Its message is written from the staged diff by following `c:\Users\Vinnie\cursor\.cursor\rules\commit.mdc`, in that repository's style: a subject like `Match the guide to runvil <hash>'s ...` and a one-paragraph body ending `Matches runvil commit 1d6937459.` It names `1d6937459` because D1-34 has no runvil change of its own, and that commit holds the code the corrected sentence describes.
+  - After that runvil commit is final, one commit in `../runvil-docs`, its own git repository, holding only `src/language/16-limits-and-errors.md`. Its message is written from the staged diff by following `../.cursor/rules/commit.mdc`, in that repository's style: a subject like `Match the guide to runvil <hash>'s ...` and a one-paragraph body ending `Matches runvil commit 1d6937459.` It names `1d6937459` because D1-34 has no runvil change of its own, and that commit holds the code the corrected sentence describes.
 
 - Placement: the last component and the plan's last step. Documentation holds D1-31 and D1-34, prose only, in two repositories. They form one step because the guide edit has no runvil change of its own. This step's runvil change is the last one, so its Tests run the plan's exit commands over every runvil item, plus two checks on the guide, which those commands don't cover.
-- Rules: `crates/` paths are relative to the runvil root, and paths starting with `src/` are relative to `c:\Users\Vinnie\cursor\runvil-docs`. Line numbers cite runvil `1d6937459` and the guide at `d81228d`, so find each site by name or text and treat the number as a hint. Comments state non-obvious constraints only and never narrate history. Prose and comments use a plain dash, never an em dash or a double dash.
+- Rules: `crates/` paths are relative to the runvil root, and paths starting with `src/` are relative to `../runvil-docs`. Line numbers cite runvil `1d6937459` and the guide at `d81228d`, so find each site by name or text and treat the number as a hint. Comments state non-obvious constraints only and never narrate history. Prose and comments use a plain dash, never an em dash or a double dash.
 - D1-31 finding, in runvil: `crates/harness-internal/runner/src/display_chain.rs:16-17` says "Some error variants copy their source's text into their own message, and the Engine's `LuaRuntime` variant is one example." Commit `1fccbb70f` merged that Engine variant into `Error::Lua`, so the example names a variant that no longer exists.
 - D1-31 change: drop the example clause, so the sentence reads "Some error variants copy their source's text into their own message." Rewrap the doc paragraph to match its neighbors and change nothing else in the file.
   - Don't name runvil-lua's `Error::LuaRuntime` instead. Its message holds its cause's text, but runvil-lua and the engine both keep a cause off `source()` by design (`crates/runvil-internal/lua/src/error.rs:14-15` and `crates/runvil-internal/engine/src/error.rs:12-13`), so it isn't an example of a source `display_chain` walks.

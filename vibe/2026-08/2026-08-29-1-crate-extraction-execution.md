@@ -35,8 +35,8 @@ isProject: false
 # Crate extraction execution
 
 ## 0. Context handoff
-- Repository: `C:\Users\Vinnie\cursor\runvil`. Worktree was clean at planning time (HEAD `936198b`).
-- This plan executes all nine items from the decision menu at `C:\Users\Vinnie\.cursor\plans\crate_extraction_menu_c8f94316.plan.md`. That file holds the measured line counts and traced dependency edges for every item; coders must read the relevant menu item before working. The menu is the evidence base; this plan is the execution contract.
+- Repository: `runvil`. Worktree was clean at planning time (HEAD `936198b`).
+- This plan executes all nine items from the external Cursor planning menu `crate_extraction_menu_c8f94316.plan.md` (an untracked local planning scratchpad outside this repository whose selected items, dependency constraints, and execution contract are recorded in Sections 1-3 below; coders working from a fresh checkout use Sections 1-3 directly unless the operator supplies that scratchpad).
 - The operator chose to implement all nine items, including item 9 (web-search service), overriding its defer recommendation.
 - `runvil-confinement` was dropped by the operator after its trace showed no shared jail exists. Do not extract it.
 - Already merged and out of scope: `runvil-tools`, `runvil-web-search`, `runvil-transcribe`, `runvil-desktop-shell` (CUDA plan, commits `fb152ee`..`f1894e3`).
@@ -45,9 +45,9 @@ isProject: false
 Nine crate extractions in dependency order, each preserving behavior through compatibility re-exports, each with crate-root `AGENTS.md` boundary rules, each verified by the existing test suite plus `cargo public-api` snapshots. No behavior changes; this is architectural separation only.
 
 ## 2. Governing rulebooks
-- `C:\Users\Vinnie\cursor\tools-public\rulebooks\vibe-rulebook.md` - process, all steps.
-- `C:\Users\Vinnie\cursor\tools-public\rulebooks\rust-rulebook.md` - all Rust steps.
-- `C:\Users\Vinnie\cursor\tools-public\rulebooks\typescript-rulebook.md` and `C:\Users\Vinnie\cursor\tools-public\rulebooks\html-css-rulebook.md` - Step 8 (UI artifact) only.
+- `../tools-public/rulebooks/vibe-rulebook.md` - process, all steps.
+- `../tools-public/rulebooks/rust-rulebook.md` - all Rust steps.
+- `../tools-public/rulebooks/typescript-rulebook.md` and `../tools-public/rulebooks/html-css-rulebook.md` - Step 8 (UI artifact) only.
 - Root `AGENTS.md` plus nested `AGENTS.md` on the ancestor chain of every touched file; the rules manifest records them.
 
 ## 3. Execution protocol
@@ -113,7 +113,7 @@ Recovered from the producing chat sessions by the plan ledger on 2026-09-04. Eve
 
 ## Where the plan came from
 - The extraction menu originated in an operator-directed sweep: "spawn 4 subagents and explore @runvil//crates and look at gateway, ws, ws-server, core, see if you can find big pieces that deserve to be in separate crates."
-- Scope was checked against a future plan: "given that I plan to do this eventually @c:\Users\Vinnie\.cursor\plans\addon_dll_abi_435f28aa.plan.md what do you suggest in terms of these crate extractions?" - the extraction boundaries were chosen to serve the planned Plugin DLL ABI.
+- Scope was checked against a future plan: "given that I plan to do this eventually (`addon_dll_abi_435f28aa.plan.md`, an untracked external Cursor plan draft) what do you suggest in terms of these crate extractions?" - the extraction boundaries were chosen to serve the planned Plugin DLL ABI.
 - The decision was staged deliberately: "start a plan for items 1 through 10. I will decide which of those I want to keep and which to defer" - then the operator decided to implement all of them: "now we are going to implement all of these crate extractions". That is why item 9's defer recommendation was overridden.
 - `runvil-confinement` was dropped on the evidence: after the trace showed no shared jail exists, the operator directed dropping it and renumbering (paraphrase of "well runvil-confinement and edit the plan to renumber the items").
 

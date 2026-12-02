@@ -29,7 +29,7 @@ isProject: false
 
 ## Product Requirements
 
-Every model round in a `models.loop` conversation records the entire message list again in its Chat effect record, so the run log grows with the square of the number of turns. This plan makes `messages.new()` return a Rust-backed list that remembers the request it last sent. When a model round uses the list, that round's Chat record names the earlier round whose request it extends (`after`), says how many leading messages it keeps from that request (`keep`), and logs only the messages after those. Authors keep the same chainable builders, gain `replace` for explicit edits, and lose hand-written arrays, index assignment, and writes to records read from the list. Every fact below was checked against `master` at `bae2a59ac`. The runvil repository is at `c:\Users\Vinnie\cursor\runvil`, and paths are relative to it unless they name `runvil-docs/`, the separate guide repository at `c:\Users\Vinnie\cursor\runvil-docs`, or `mlua-0.12.0/`, mlua's sources at `C:\Users\Vinnie\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\mlua-0.12.0`.
+Every model round in a `models.loop` conversation records the entire message list again in its Chat effect record, so the run log grows with the square of the number of turns. This plan makes `messages.new()` return a Rust-backed list that remembers the request it last sent. When a model round uses the list, that round's Chat record names the earlier round whose request it extends (`after`), says how many leading messages it keeps from that request (`keep`), and logs only the messages after those. Authors keep the same chainable builders, gain `replace` for explicit edits, and lose hand-written arrays, index assignment, and writes to records read from the list. Every fact below was checked against `master` at `bae2a59ac`. The runvil repository is at `runvil`, and paths are relative to it unless they name `runvil-docs/`, the separate guide repository at `../runvil-docs`, or `mlua-0.12.0/`, mlua's sources at `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/mlua-0.12.0`.
 
 - Problem and users:
   - Harness operators and anyone reading the run log.
@@ -45,7 +45,7 @@ Every model round in a `models.loop` conversation records the entire message lis
   - Any change to earlier records is an explicit `replace`, and a record read from the list cannot be changed in place.
 - Non-goals:
   - Anything outside the message list: the compactor framework, self-restore, a JSONL log backend, tool-offering interning, and log text deduplication.
-  - Porting the `models.loop` shim's logic to Rust. The separate loop plan (`C:\Users\Vinnie\.cursor\plans\models_loop_in_rust_5e81c0d4.plan.md`) does that after this plan lands.
+  - Porting the `models.loop` shim's logic to Rust. The separate loop plan (`vibe/2026-10/2026-10-09-3-models-loop-in-rust.md`) does that after this plan lands.
   - Changing the projection in `crates/runvil-internal/lua/src/projection.rs`, which already enforces the leading-system rule and cross-record pairing at dispatch.
   - Bumping the run log's `LAYOUT_VERSION`. The rule is to bump only on table-definition changes (`crates/workshop/run-log/src/schema.rs`, lines 17 to 20), and each record's payload is one JSON text column (line 47). This plan changes only that JSON. Nothing but engine tests reads the recorded Chat messages; the facade suite only round-trips whole records (`crates/runvil/tests/suite/effect.rs`, lines 187 to 190).
 - Success criteria:
@@ -167,7 +167,7 @@ The list becomes a Rust userdata in `runvil-lua` whose state is shared through a
 - Data, persistence, failure, security, and privacy constraints:
   - The run-log table layout is unchanged, so `LAYOUT_VERSION` stays at 1.
   - No run logs exist yet, so the new Chat record shape needs no migration and no version marker. User's words: "old log files don't matter, there aren't any."
-  - The messages a Chat record logs repeat text that other records already hold, once per conversation rather than once per round. A reply is also in its `AssistantReply` event (`crates/runvil-internal/types/src/event.rs`, line 360) and in its answer record (`ChatAnswerRecord.reply`, `run/effect.rs`, line 340). A tool's output, operator input included, is also in its `ToolResult` event (`event.rs`, line 400) and in its answer record (`ToolAnswerRecord.text`, `run/effect.rs`, line 371). A task notice is also in its `TaskNotice` event (`event.rs`, line 416). Answer records are logged like effects (`effect_loop.rs`, line 406), so reply and tool text is stored up to three times and notice text twice. The repetition is accepted in this plan. The separate run-log dedup plan (`C:\Users\Vinnie\.cursor\plans\run_log_blob_dedup_7c3e91a2.plan.md`) stores each long string once per `runs.db` inside `workshop-run-log`, with no change here.
+  - The messages a Chat record logs repeat text that other records already hold, once per conversation rather than once per round. A reply is also in its `AssistantReply` event (`crates/runvil-internal/types/src/event.rs`, line 360) and in its answer record (`ChatAnswerRecord.reply`, `run/effect.rs`, line 340). A tool's output, operator input included, is also in its `ToolResult` event (`event.rs`, line 400) and in its answer record (`ToolAnswerRecord.text`, `run/effect.rs`, line 371). A task notice is also in its `TaskNotice` event (`event.rs`, line 416). Answer records are logged like effects (`effect_loop.rs`, line 406), so reply and tool text is stored up to three times and notice text twice. The repetition is accepted in this plan. The separate run-log dedup plan (an untracked external Cursor plan draft `run_log_blob_dedup_7c3e91a2.plan.md` outside this repository) stores each long string once per `runs.db` inside `workshop-run-log`, with no change here.
   - A compaction that rewrites the prefix logs the kept suffix again once, on the next send. The user accepts that cost: compression or the dedup plan can reduce it later.
 
 ### Exact Rust declarations
@@ -494,7 +494,7 @@ Unit tests pin the list's surface, its edit rules, the read-only views, and what
   - `msgs[#msgs] = nil` becomes `msgs:replace(#msgs, #msgs)` in `crates/runvil-internal/engine/src/execute/tests/models_loop.rs` (line 131) and `precheck_anchor.rs` (line 173).
 - Regression, security, and performance:
   - Every existing engine test that calls `models.loop` or `models.infer` passes unchanged. That covers about 109 `messages.new()` sites and 60 indexed reads in `crates/`. A Rust test that reads `msgs[i]` back as a `Table` must read the view through `lua.from_value` instead; the regression run finds any.
-- Exit criteria, the repository's gates (`AGENTS.md`, lines 52 to 58), run from `c:\Users\Vinnie\cursor\runvil`:
+- Exit criteria, the repository's gates (`AGENTS.md`, lines 52 to 58), run from `runvil`:
   - Tests: `cargo nextest run --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features`, then `cargo nextest run --locked -p workshop -p workshop-server -p workshop-server-api`.
   - Clippy with `CARGO_BUILD_WARNINGS=deny`: `cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features`, then `cargo clippy -p workshop -p workshop-server -p workshop-server-api --all-targets`.
   - Formatting: `cargo fmt --all --check`.
@@ -612,12 +612,12 @@ The conversation list moves into the Engine, which records each round's request 
 
 - Before starting:
   - Read `AGENTS.md` at the repository root and `crates/runvil-internal/lua/AGENTS.md`.
-  - Check that `git -C c:\Users\Vinnie\cursor\runvil rev-parse --short HEAD` prints `bae2a59ac`. If it does not, re-check the cited lines of every file named in File and public API changes, in Exact Rust declarations, and in the steps below before editing, and correct the plan where they moved.
+  - Check that `git -C . rev-parse --short HEAD` prints `bae2a59ac`. If it does not, re-check the cited lines of every file named in File and public API changes, in Exact Rust declarations, and in the steps below before editing, and correct the plan where they moved.
   - Two related plans exist. Do not implement either here:
-    - the loop plan (`C:\Users\Vinnie\.cursor\plans\models_loop_in_rust_5e81c0d4.plan.md`) starts after this plan lands and replaces this plan's two shim stopgaps;
-    - the dedup plan (`C:\Users\Vinnie\.cursor\plans\run_log_blob_dedup_7c3e91a2.plan.md`) is independent.
+    - the loop plan (`vibe/2026-10/2026-10-09-3-models-loop-in-rust.md`) starts after this plan lands and replaces this plan's two shim stopgaps;
+    - the dedup plan (an untracked external Cursor plan draft `run_log_blob_dedup_7c3e91a2.plan.md` outside this repository) is independent.
   - Every decision is settled, and Open questions is empty. Anything this plan does not decide goes to the user before it is built. User's words: "make sure we are not building out too much ... without direct input from me."
-  - Run commands from `c:\Users\Vinnie\cursor\runvil`. The docs follow-up after the last step runs from `c:\Users\Vinnie\cursor\runvil-docs` and is not part of this run.
+  - Run commands from `runvil`. The docs follow-up after the last step runs from `../runvil-docs` and is not part of this run.
 - Gates:
   - Scoped gates for a set of crates: `cargo nextest run --locked -p <crate>...`; `cargo clippy -p <crate>... --all-targets --all-features` with `CARGO_BUILD_WARNINGS=deny`; `cargo fmt --all --check`; `cargo doc -p <crate>... --no-deps --all-features` with `RUSTDOCFLAGS="-D warnings"`; and `cargo test -p build-xtask`, which enforces the crate boundaries and the 500-line ceiling on every source and test file.
   - Full gates: the Exit criteria list in Testing Plan.
@@ -780,7 +780,7 @@ The conversation list moves into the Engine, which records each round's request 
 
 This is not a step, and the vibe run does not execute it. It lands as its own change in the separate `runvil-docs` repository after Step 5 lands, and it meets the success criterion that the guide chapter on conversations describes the new list.
 
-- Changes, in `c:\Users\Vinnie\cursor\runvil-docs`, file `src/language/11-conversations.md`, matching Functional Specification:
+- Changes, in `../runvil-docs`, file `src/language/11-conversations.md`, matching Functional Specification:
   - lines 36 and 52: the list is a `messages.new()` list owned by the Engine, not a plain Lua table;
   - line 118: `models.loop` refuses a hand-written array, with its error text, and `list:append` validates the record and drops fields beyond the four instead of appending it unchanged;
   - line 173: extra fields are dropped when the record is added, so they cannot be read back from the list;
@@ -789,7 +789,7 @@ This is not a step, and the vibe run does not execute it. It lands as its own ch
   - the Checking the list section (lines 315 to 382): per-record checks and system placement run at the edit, the rows for the list as a whole (lines 336 to 342) change because a plain table is refused outright, and cross-record checks such as tool-call pairing still run at the `models.loop` call;
   - a passage on `replace(first, last, records...)` and its bounds, and on record views: a record read from a list is read-only, its `type()` is `userdata`, and changes go through `replace`.
 - Changes, in the same repository, file `src/language/17-quick-reference.md`, the `messages` table (lines 83 to 97): add `list:replace`, `#list`, and `list[i]` rows; `list:append` validates the record and drops extra fields instead of appending it unchanged; the `record.*` rows read a read-only view.
-- Verify: from `c:\Users\Vinnie\cursor\runvil-docs`, `cargo xtask site --books-only` builds cleanly, per `CONTRIBUTING.md` (lines 5 to 12).
+- Verify: from `../runvil-docs`, `cargo xtask site --books-only` builds cleanly, per `CONTRIBUTING.md` (lines 5 to 12).
 - Commit, in `runvil-docs`: `Describe the Rust-backed messages list`.
 
 </execution-plan>

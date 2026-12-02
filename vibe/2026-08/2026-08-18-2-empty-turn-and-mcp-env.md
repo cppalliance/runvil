@@ -110,7 +110,7 @@ Mirror the gateway (`crates/runvil-gateway/src/profile.rs:119-162`: `config_path
 
 ## Execution rules
 
-This plan runs under the vibe-rulebook (c:\Users\Vinnie\src\cursor\tools-public\rulebooks\vibe-rulebook.md) and the rust-rulebook (c:\Users\Vinnie\src\cursor\tools-public\rulebooks\rust-rulebook.md). Dispatch subagents with these paths so they can load the rules themselves.
+This plan runs under the vibe-rulebook (../tools-public/rulebooks/vibe-rulebook.md) and the rust-rulebook (../tools-public/rulebooks/rust-rulebook.md). Dispatch subagents with these paths so they can load the rules themselves.
 
 - Work the todos as testable commits. Part 1 (`runvil-core`) and Part 2 (`runvil-mcp-server`) touch disjoint crates and may run as two parallel workstreams; within each part, keep step order. Each step is one commit carrying its code, its test, and its documentation. Per step: dispatch the coder subagent, commit, dispatch the review-and-fix subagent against the diff (applying `<code-review>` below, overwriting `vibe-review.md`), amend if review dirtied the tree. Run Verify (build + tests) on every 3rd step, at the end of each crate's work, and on the final step.
 - Do all search, read, edit, review, and test work in subagents; keep this session's context clean. Pass results through scratch files.
@@ -119,7 +119,7 @@ This plan runs under the vibe-rulebook (c:\Users\Vinnie\src\cursor\tools-public\
 
 ## Final step: generate the design document
 
-After implementation is complete, generate the design document: spawn one subagent whose entire prompt is - read this plan at c:\Users\Vinnie\.cursor\plans\empty-turn_policy_and_mcp_env_loading_ff979c47.plan.md, grep for `<design-doc>`, and follow the block inside it.
+After implementation is complete, generate the design document: spawn one subagent whose entire prompt is - read this plan at `vibe/2026-08/2026-08-18-2-empty-turn-and-mcp-env.md`, grep for `<design-doc>`, and follow the block inside it.
 
 <design-doc>
 OUTPUT A DESIGN DOCUMENT, NOT CODE. Write one markdown file, design-empty-turn-exit-and-env-loading.md,

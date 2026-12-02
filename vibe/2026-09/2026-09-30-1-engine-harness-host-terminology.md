@@ -138,7 +138,7 @@ Sense key for each "host":
 
 Rules every worker follows:
 
-- Work only inside `c:\Users\Vinnie\cursor\runvil`. Two more checkouts, `runvil2/` and `runvil3/`, sit beside it in the workspace and are out of scope.
+- Work only inside `runvil`. Two more checkouts, `runvil2/` and `runvil3/`, sit beside it in the workspace and are out of scope.
 - Every sentence a worker writes or rewrites says what a thing is or does. For example, write "the Engine emits an effect whenever a run needs something from outside", in place of "the Engine does no I/O".
 - Sections 1.1 and 1.2 are already applied when workers start; leave those lines as they are.
 - Prose only: markdown outside code, comment text in `.rs`, `.ts`, `.mjs`, `.css` and `.lua`, and `.toml` and `.yml` comments and package `description` strings.

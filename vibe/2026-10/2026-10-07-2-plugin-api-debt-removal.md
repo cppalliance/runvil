@@ -24,7 +24,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work:
-  - Repository `runvil2` at `c:\Users\Vinnie\cursor\runvil2`. Work lands on branch `plugin-api`, on top of `e7c1c7733` ("Close plan: plugin-api-minimal").
+  - Repository `runvil2` at `../runvil2`. Work lands on branch `plugin-api`, on top of `e7c1c7733` ("Close plan: plugin-api-minimal").
   - Target work audited: `3e917d209..e7c1c7733`, the eight commits of the plan record `vibe/2026-10-07-1-plugin-api-minimal.md` (`219410b46`, `73e438fe9`, `1971cd166`, `30f70d2e9`, `7c8302d21`, `a1b9bfaec`, `ae8cf7f0e`, `e7c1c7733`). The baseline `3e917d209` is the merge base of `upstream/master` and `plugin-api`.
   - Every path below is relative to the repository root.
 - Cleanup goals:

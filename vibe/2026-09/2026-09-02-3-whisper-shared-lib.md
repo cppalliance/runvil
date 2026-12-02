@@ -41,9 +41,9 @@ isProject: true
 
 Three bounded tasks, run sequentially in separate sessions:
 
-1. **Whisper shared lib (W1-W6):** One commit for the workflow (push to fork, iterate until green), one commit for the FFI crate + asset table + switchover + feature removal + GPU probe. The workspace is `c:\Users\Vinnie\cursor\runvil`. The Rust rulebook at `c:\Users\Vinnie\cursor\tools-public\rulebooks\rust-rulebook.md` governs code quality. Read the root `AGENTS.md` and any nested `AGENTS.md` on the path of touched crates before writing code.
+1. **Whisper shared lib (W1-W6):** One commit for the workflow (push to fork, iterate until green), one commit for the FFI crate + asset table + switchover + feature removal + GPU probe. The workspace is `runvil`. The Rust rulebook at `../tools-public/rulebooks/rust-rulebook.md` governs code quality. Read the root `AGENTS.md` and any nested `AGENTS.md` on the path of touched crates before writing code.
 2. **Download progress (P1):** One commit. Small change - emit the status frame the status bar already handles.
-3. **Auto-updater (U1-U3):** Two or three commits. Push to the fork for testing (the `latest.json` endpoint needs a real GitHub Release). Read the Unsloth Studio auto-updater as reference: `c:\Users\Vinnie\cursor\unsloth\studio\src-tauri\src\desktop_updater.rs`, `c:\Users\Vinnie\cursor\unsloth\studio\frontend\src\hooks\use-tauri-update.ts`, and `c:\Users\Vinnie\cursor\unsloth\studio\src-tauri\tauri.conf.json` (updater section at lines 43-51).
+3. **Auto-updater (U1-U3):** Two or three commits. Push to the fork for testing (the `latest.json` endpoint needs a real GitHub Release). Read the Unsloth Studio auto-updater as reference: `../unsloth/studio/src-tauri/src/desktop_updater.rs`, `../unsloth/studio/frontend/src/hooks/use-tauri-update.ts`, and `../unsloth/studio/src-tauri/tauri.conf.json` (updater section at lines 43-51).
 
 ## Problem
 
@@ -234,7 +234,7 @@ W1-W6 and P1 are independent. U1-U3 depend on P1 (the user sees download progres
 
 ## Context for a fresh session
 
-- **Repository**: `c:\Users\Vinnie\cursor\runvil`, a Rust workspace under `crates/*`.
+- **Repository**: `runvil`, a Rust workspace under `crates/*`.
 - **Fork**: `vinniefalco/runvil` on GitHub (for workflow testing). Upstream: `cppalliance/runvil`.
 - **Self-hosted runner**: registered on both repos, Windows x64 with two Blackwell GPUs, labels `self-hosted, windows, cuda`. Git bash and PowerShell execution policy are configured.
 - **Current state**: the nightly workflow exists but the macOS workshop legs fail because whisper-rs-sys compiles whisper.cpp from source and the `MACOSX_DEPLOYMENT_TARGET` hack doesn't reach through the cmake crate. This plan eliminates that problem at the root.
@@ -242,7 +242,7 @@ W1-W6 and P1 are independent. U1-U3 depend on P1 (the user sees download progres
 - **The whisper-rs API surface in `runvil-transcribe`**: `WhisperContext::new_with_params`, `ctx.create_state()`, `ctx.tokenize()`, `FullParams::new(Greedy)` + setters, `state.full(params, samples)`, `state.as_iter()` / `segment.to_str_lossy()`, `install_logging_hooks()`, `convert_integer_to_float_audio` (test-only). Files: `worker.rs`, `final_pass.rs`, `prompt.rs`, `engine.rs`, `lib.rs`.
 - **The `cuda` feature chain**: `runvil-workshop/cuda` -> `runvil-gateway/workshop-cuda` -> `runvil-stt/cuda` -> `runvil-transcribe/cuda` -> `whisper-rs/cuda` -> `whisper-rs-sys/cuda`.
 - **Existing CI quirks**: GitHub Actions `with:` values must be scalars (no YAML sequences); the NVIDIA network installer works where `Jimver/cuda-toolkit` crashes on `windows-2022`; use `shell: powershell` not `pwsh` on self-hosted runners; set `RUSTUP_TOOLCHAIN` to override the repo's `rust-toolchain.toml` pin in CI.
-- **Unsloth reference for the auto-updater**: `c:\Users\Vinnie\cursor\unsloth\studio\src-tauri\src\desktop_updater.rs` (check command), `use-tauri-update.ts` (state machine and `downloadAndInstall` with chunk progress), `tauri.conf.json` lines 43-51 (updater config with pubkey and endpoint).
+- **Unsloth reference for the auto-updater**: `../unsloth/studio/src-tauri/src/desktop_updater.rs` (check command), `use-tauri-update.ts` (state machine and `downloadAndInstall` with chunk progress), `tauri.conf.json` lines 43-51 (updater config with pubkey and endpoint).
 
 
 ---

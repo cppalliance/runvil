@@ -36,10 +36,10 @@ isProject: false
 
 ## Context (read first; this plan assumes no other memory)
 
-- Repository: `c:\Users\Vinnie\cursor\runvil`. Branch `terminology-engine-harness-host`, tracking `origin/terminology-engine-harness-host`. `origin` is the fork `vinniefalco/runvil`; `upstream` is `cppalliance/runvil`. [PR #104](https://github.com/cppalliance/runvil/pull/104) merges this branch into `upstream/master`. New commits go on this branch; `git push` updates the PR. No new PR.
+- Repository: `runvil`. Branch `terminology-engine-harness-host`, tracking `origin/terminology-engine-harness-host`. `origin` is the fork `vinniefalco/runvil`; `upstream` is `cppalliance/runvil`. [PR #104](https://github.com/cppalliance/runvil/pull/104) merges this branch into `upstream/master`. New commits go on this branch; `git push` updates the PR. No new PR.
 - HEAD at planning time: `75d616f6`. The branch holds four commits: `78075746` (Definitions and prose sweep), `b3e194f8` (capitalization), `5854e29b` (rewords), `75d616f6` (rulebook guard). The only untracked file is the old draft `vibe/2026-09-30-2-host-identifier-rename.md`.
 - The terms: read the `## Definitions` section of the root [AGENTS.md](runvil/AGENTS.md). Engine = the `runvil` crates (parses, steps, emits effects). Harness = the `harness` crates (steps the Engine, performs effects, keeps the run log; in Engine tests the code that steps the Engine plays the Harness's part). Host = the application (Workshop, Papergate). Prose already follows these terms; this plan changes code names and message strings.
-- Rules that bind every edit: the root `AGENTS.md` (500-line file ceiling in crates with a `## Invariants` marker, flat source directories with kebab sibling files for one or two children, model-friendly error messages), and the workspace rules: plain English, no em dashes or double dashes, Engine/Harness/Host capitalized in prose. Commit messages follow `c:\Users\Vinnie\cursor\.cursor\rules\commit.mdc` (subject of 60 characters or fewer, one paragraph, optional bullets, never mention the plan).
+- Rules that bind every edit: the root `AGENTS.md` (500-line file ceiling in crates with a `## Invariants` marker, flat source directories with kebab sibling files for one or two children, model-friendly error messages), and the workspace rules: plain English, no em dashes or double dashes, Engine/Harness/Host capitalized in prose. Commit messages follow `../.cursor/rules/commit.mdc` (subject of 60 characters or fewer, one paragraph, optional bullets, never mention the plan).
 - Environment (Windows, PowerShell):
   - Set `$env:PYTHONIOENCODING="utf-8"` before Python. Windows PowerShell 5.1 writes UTF-16 for `>` and plain `Out-File`, and UTF-8 with a byte-order mark for `Out-File -Encoding utf8`; a mark at the start of a commit message lands in its subject. Write commit-message files with the Write tool (or `[IO.File]::WriteAllText($path, $text, [Text.UTF8Encoding]::new($false))`); scratch lists and logs may use `Out-File -Encoding utf8`.
   - Use `rg` in the shell for exhaustive searches; the Grep tool truncates long lines.
@@ -48,7 +48,7 @@ isProject: false
   - Spawn every subagent (Task tool) with `run_in_background: true`, including each one `tools/cicerone.md` dispatches in Step 3. Wait for a subagent's completion notification before any step that reads its result. A background subagent never edits the working tree while another step stages or commits.
   - git's "CRLF will be replaced by LF" warnings are benign (`eol=lf` in `.gitattributes`).
   - Do not add `2>&1` to cargo commands: Windows PowerShell 5.1 turns cargo's stderr text, including its standing "unused workspace dependency `fastrand`" warning, into NativeCommandError records and a nonzero exit code. Judge a cargo step by its own result lines and by `$LASTEXITCODE` of a plain run.
-  - Never touch `c:\Users\Vinnie\cursor\runvil2` or `runvil3` (other checkouts). Never edit dated `vibe/` records except the plan record in Step 1.
+  - Never touch `../runvil2` or `runvil3` (other checkouts). Never edit dated `vibe/` records except the plan record in Step 1.
 - Scratch: put new scripts and logs in `<scratch>\`. The earlier sweep left `<sweep>\gates.ps1` (runs all 14 root `AGENTS.md` gates; `-Log <path>` names the log) and `pr-body.md` (the PR #104 description).
 
 ## Decisions (fixed; do not revisit)

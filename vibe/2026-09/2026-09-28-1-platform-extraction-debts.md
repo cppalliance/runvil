@@ -21,7 +21,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work:
-  - Repository: `runvil` at `C:\Users\Vinnie\cursor\runvil`, branch `master`, base `67d11533` ("Close plan: platform-extraction"). Every path below is relative to that root, and every line number refers to `67d11533`.
+  - Repository: `runvil` at `runvil`, branch `master`, base `67d11533` ("Close plan: platform-extraction"). Every path below is relative to that root, and every line number refers to `67d11533`.
   - Target work: the 11 commits `0c9df5e0` through `67d11533` carrying `Plan: vibe/2026-09-27-3-platform-extraction.md`, which extracted `@workshop/platform`, opened the panel registry, added the generic tab and tab menu, and moved the status LEDs to indicator slots.
   - This plan removes the debt that work introduced or worsened, plus one cheap fix in a file it created.
 - Cleanup goals:

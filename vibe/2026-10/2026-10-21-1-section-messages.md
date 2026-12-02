@@ -641,7 +641,7 @@ Vinnie Falco made every call below on 2026-10-20 and 2026-10-21. The direction i
 ### Step 1: Refuse a `models.loop` started inside a running one [completed]
 
 - Component: Loop guard
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order:
+- Tests: run in PowerShell from `runvil`, in this order:
   - `cargo nextest run --locked -p runvil-lua -p runvil-engine --all-features -E 'test(/batch_turn|models_loop/)'`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features`
@@ -697,7 +697,7 @@ Commit and rules:
 ### Step 2: Inject one `messages` list per section VM [completed]
 
 - Component: Section conversation
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order:
+- Tests: run in PowerShell from `runvil`, in this order:
   - `cargo nextest run --locked -p runvil-lua -p runvil-engine -p runvil --all-features`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features`
@@ -809,7 +809,7 @@ Commit and rules:
 ### Step 3: Render the section's tool list once [completed]
 
 - Component: Rendered tool list
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order:
+- Tests: run in PowerShell from `runvil`, in this order:
   - `cargo nextest run --locked -p runvil-lua -p runvil-engine --all-features -E 'test(/offering|models_loop|parallel_tool_calls|effects|chat_scope|messages|tools|packs/)'`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features`
@@ -891,7 +891,7 @@ Commit and rules:
 ### Step 4: Let records hold metadata the model never sees [completed]
 
 - Component: Record metadata
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order:
+- Tests: run in PowerShell from `runvil`, in this order:
   - `cargo nextest run --locked -p runvil-lua -p runvil-engine --all-features -E 'test(/messages|projection|parse_chat|record|json/)'`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features`
@@ -955,7 +955,7 @@ Commit and rules:
 ### Step 5: Let `compactors.fail` raise with any reason [completed]
 
 - Component: Compaction
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order:
+- Tests: run in PowerShell from `runvil`, in this order:
   - `cargo nextest run --locked -p runvil-lua -p runvil-engine -p runvil --all-features -E 'test(/compactors|error|context/)'`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features`
@@ -1010,7 +1010,7 @@ Commit and rules:
 ### Step 6: Compact in place, on overflow or on demand [completed]
 
 - Component: Compaction
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order:
+- Tests: run in PowerShell from `runvil`, in this order:
   - `cargo nextest run --locked -p runvil-lua -p runvil-engine --all-features -E 'test(/compact|models_loop|chat_record_rebuild|messages|precheck|offering/)'`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features`
@@ -1138,7 +1138,7 @@ Commit and rules:
 ### Step 7: Allow `replace` and `compactors.clear` only inside a compactor [completed]
 
 - Component: Compaction
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order:
+- Tests: run in PowerShell from `runvil`, in this order:
   - `cargo nextest run --locked -p runvil-lua -p runvil-engine --all-features -E 'test(/messages|compact|chat_record_rebuild|precheck_anchor|models_loop/)'`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features`
@@ -1200,7 +1200,7 @@ Commit and rules:
 ### Step 8: Bring the repository's prose docs in line [completed]
 
 - Component: Documentation
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order:
+- Tests: run in PowerShell from `runvil`, in this order:
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy -p workshop -p workshop-server -p workshop-server-api --all-targets`
@@ -1254,23 +1254,23 @@ Commit and rules:
 
 - Component: Documentation
 - Tests: run in PowerShell, in this order:
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n --untracked -F "messages.new" -- src` prints nothing
-  - `Get-ChildItem c:\Users\Vinnie\cursor\runvil-docs\src -Recurse -Filter *.md | Select-String -Pattern ([string][char]0x2014)` prints nothing
-  - `Set-Location c:\Users\Vinnie\cursor\runvil-docs; $slug = { param($h) ($h -replace '^#+\s+', '').Trim().ToLower() -replace '[^\p{L}\p{N}\s_-]', '' -replace '\s', '-' }; $now = Get-ChildItem src -Recurse -Filter *.md | Select-String '^#{1,6}\s' | ForEach-Object { & $slug $_.Line }; Get-ChildItem src -Recurse -Filter *.md | Select-String '\]\([^)#\s]*#([^)\s]+)\)' -AllMatches | ForEach-Object { foreach ($m in $_.Matches) { $f = $m.Groups[1].Value; if ($f -notin $now) { "$($_.Path):$($_.LineNumber): #$f" } } }; git diff 62ae759 -U0 -- src | Select-String '^-#{1,6}\s' | ForEach-Object { & $slug $_.Line.Substring(1) } | Where-Object { $_ -notin $now } | ForEach-Object { git grep -n -F "#$_" -- src }` prints nothing: every fragment link names a heading that exists, and no link names a heading the rewrite removed
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n --untracked -E 'models\.loop\(|:loop\(' -- src` prints hits to read: every argument is a compactor
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n --untracked -w msgs -- src` prints hits to read: every `msgs` names a variable its own example defines
-  - `Set-Location c:\Users\Vinnie\cursor\runvil; $env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only` builds, and its link check passes (mdBook is on `PATH`)
+  - `git -C ../runvil-docs grep -n --untracked -F "messages.new" -- src` prints nothing
+  - `Get-ChildItem ../runvil-docs/src -Recurse -Filter *.md | Select-String -Pattern ([string][char]0x2014)` prints nothing
+  - `Push-Location ../runvil-docs; $slug = { param($h) ($h -replace '^#+\s+', '').Trim().ToLower() -replace '[^\p{L}\p{N}\s_-]', '' -replace '\s', '-' }; $now = Get-ChildItem src -Recurse -Filter *.md | Select-String '^#{1,6}\s' | ForEach-Object { & $slug $_.Line }; Get-ChildItem src -Recurse -Filter *.md | Select-String '\]\([^)#\s]*#([^)\s]+)\)' -AllMatches | ForEach-Object { foreach ($m in $_.Matches) { $f = $m.Groups[1].Value; if ($f -notin $now) { "$($_.Path):$($_.LineNumber): #$f" } } }; git diff 62ae759 -U0 -- src | Select-String '^-#{1,6}\s' | ForEach-Object { & $slug $_.Line.Substring(1) } | Where-Object { $_ -notin $now } | ForEach-Object { git grep -n -F "#$_" -- src }; Pop-Location` prints nothing: every fragment link names a heading that exists, and no link names a heading the rewrite removed
+  - `git -C ../runvil-docs grep -n --untracked -E 'models\.loop\(|:loop\(' -- src` prints hits to read: every argument is a compactor
+  - `git -C ../runvil-docs grep -n --untracked -w msgs -- src` prints hits to read: every `msgs` names a variable its own example defines
+  - `$env:RUNVIL_DOCS='../runvil-docs'; cargo xtask site --books-only` builds, and its link check passes (mdBook is on `PATH`)
 - Piece: the language guide, built jointly with step 8's `runvil` prose docs. Both describe the same finished behavior, so the guide can be drafted early, but it commits after step 8.
 - Depends on: steps 1 to 7 for the behavior, and step 8 for commit order.
 
 Run mechanics, because this step's commit lives in a second repository:
 
-- The code, review, fix, and commit-message dispatches name `c:\Users\Vinnie\cursor\runvil-docs` as the repository and the `runvil` vibe copy as the plan file. The provisional `[WIP] Step 9:` commit and its final message live in `runvil-docs`.
+- The code, review, fix, and commit-message dispatches name `../runvil-docs` as the repository and the `runvil` vibe copy as the plan file. The provisional `[WIP] Step 9:` commit and its final message live in `runvil-docs`.
 - The review's component base is the `runvil-docs` parent of this step's commit, because step 8's half of the component was reviewed in `runvil`.
-- Verify runs with `c:\Users\Vinnie\cursor\runvil` as the repository, at scope `FULL` with diff base `none`; the Tests commands above name `runvil-docs` explicitly.
+- Verify runs with `runvil` as the repository, at scope `FULL` with diff base `none`; the Tests commands above name `runvil-docs` explicitly.
 - The ` [completed]` marker on this heading lands in the `runvil` close commit, since this step has no `runvil` commit to amend. On resume, a `runvil-docs` HEAD subject starting with `[WIP] Step 9:` is this step's provisional commit, and a finalized step 9 commit in `runvil-docs` under an unmarked heading means only the mark and the close remain.
 
-Repository: `c:\Users\Vinnie\cursor\runvil-docs`, clean at `62ae759`, chapters in `src/language/`. It has no CI of its own: `runvil`'s `cargo xtask site` stages it from `RUNVIL_DOCS` and builds it with mdBook. The site build skips `#` links and drops fragments (`crates/build-xtask/src/site.rs`, lines 73 and 428), so only the anchor check above catches a broken anchor. Line numbers below are at `62ae759`.
+Repository: `../runvil-docs`, clean at `62ae759`, chapters in `src/language/`. It has no CI of its own: `runvil`'s `cargo xtask site` stages it from `RUNVIL_DOCS` and builds it with mdBook. The site build skips `#` links and drops fragments (`crates/build-xtask/src/site.rs`, lines 73 and 428), so only the anchor check above catches a broken anchor. Line numbers below are at `62ae759`.
 
 House rules: a single dash, never an em dash or a double dash, in prose; four-backtick code fences; one line per paragraph. The chapters describe the language as it is, with no mention of the old constructor, the list argument, or a migration. Write no example that offers between two loops in one section; split it into two sections. Call the fixed tool list "the rendered tool list", because "tool catalog" names the run-wide set (`12-tools.md`, lines 101-129).
 

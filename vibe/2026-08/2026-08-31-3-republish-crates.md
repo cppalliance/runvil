@@ -28,13 +28,13 @@ isProject: false
 
 ## Step 1: Manifest edits (one commit)
 
-In [Cargo.toml](C:/Users/Vinnie/cursor/runvil/Cargo.toml) `[workspace.dependencies]` (lines 13-36), update version requirements to match what will be published:
+In `Cargo.toml` `[workspace.dependencies]` (lines 13-36), update version requirements to match what will be published:
 
 - `runvil-core` 0.1.0 -> 0.2.0, `runvil-tool-picker` -> 0.2.0, `runvil-webfetch` -> 0.2.0 (already-published crates get a minor bump; 0.x semver treats minor as breaking)
 - `runvil-stt` 0.0.0 -> 0.1.0 (0.0.0 is a placeholder, not worth publishing)
 - `runvil-gateway` stays 0.3.0; everything else publishes at its current local version
 
-In per-crate manifests under [crates/](C:/Users/Vinnie/cursor/runvil/crates):
+In per-crate manifests under `crates`:
 
 - Remove `publish = false` from: `runvil-progress`, `runvil-gateway-loopback`, `runvil-gateway-config-ui`, `runvil-gateway-build`, `runvil-stt`, `runvil-workshop-server`, `runvil-transcribe`
 - Bump versions in: `runvil-cli`, `runvil-core`, `runvil-dev`, `runvil-mcp-server`, `runvil-tool-picker`, `runvil-webfetch` (0.1.0 -> 0.2.0); `runvil-stt` (0.0.0 -> 0.1.0)

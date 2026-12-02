@@ -143,8 +143,8 @@ The workshop fixes plan landed the bug fixes, test repairs, doc corrections, and
   - The retired-string and retired-path checks in the Testing Plan exit criteria pass.
 - Constraints:
   - **Repository.**
-    - Root `C:\Users\Vinnie\cursor\runvil`, branch `master`, at or after `64b24eca` ("Close plan: workshop fixes"). All paths are relative to that root. Cited line numbers are at `64b24eca`; locate code by content.
-    - Run in that main checkout. The `vibe3` branch in the `C:\Users\Vinnie\cursor\runvil3` worktree is an ancestor of `master` that lacks `64b24eca`.
+    - Root `runvil`, branch `master`, at or after `64b24eca` ("Close plan: workshop fixes"). All paths are relative to that root. Cited line numbers are at `64b24eca`; locate code by content.
+    - Run in that main checkout. The `vibe3` branch in the `../runvil3` worktree is an ancestor of `master` that lacks `64b24eca`.
   - **Edit scope.** For any edit outside this list, stop and report:
     - `crates/workshop/**`
     - `crates/build-xtask/src/product.rs`, `crates/build-xtask/src/product-tests.rs`, `crates/build-xtask/src/tidy.rs`, and `crates/build-xtask/src/tidy-tests.rs`
@@ -437,7 +437,7 @@ Record a baseline of every exit command before any change, and run the same comm
     - `parts/workspace-files`: `workspace-switch.mjs:2,49-50`, `workspace-files.mjs:2,46,52`, `menu-spec.mjs:36`
   - `crates/workshop/server/tests/it/session/menu/restart.rs:135-137` hard-codes the child-process test path `"session::menu::restart::validated_gateway_fixture_process"`. Derive it (for example from `module_path!()`) before or in the directory move, or the move compiles and then fails at runtime.
   - `crates/workshop/desktop/src/gateway.rs:10-16` already documents the `boot`/`supervisor` and `identity`/`recovery` import cycles as deliberate. The launch merge may remove one; update that doc to match whatever remains.
-  - The `vibe2` branch (worktree `C:\Users\Vinnie\cursor\runvil2`) holds `7f5e4cc8`, "Document every public item of the runvil facade". It touches only `crates/runvil/src/*.md`, which is outside this plan's scope, so it can't conflict. But merging it into `master` mid-run would shift the facade docs gate and the `xtask api --check` baseline. The user chose to finish this plan first: "I was thinking to make this plan run to finish before merging vibe2". So `vibe2` stays off `master` until this plan's exit gates pass and its close commit lands. Heavy builds or test runs in the `runvil2` worktree during this run compete for CPU with this run's timing-sensitive tests. If a test fails only while that worktree is busy, treat it as intermittent and rerun it once before calling it a regression.
+  - The `vibe2` branch (worktree `../runvil2`) holds `7f5e4cc8`, "Document every public item of the runvil facade". It touches only `crates/runvil/src/*.md`, which is outside this plan's scope, so it can't conflict. But merging it into `master` mid-run would shift the facade docs gate and the `xtask api --check` baseline. The user chose to finish this plan first: "I was thinking to make this plan run to finish before merging vibe2". So `vibe2` stays off `master` until this plan's exit gates pass and its close commit lands. Heavy builds or test runs in the `runvil2` worktree during this run compete for CPU with this run's timing-sensitive tests. If a test fails only while that worktree is busy, treat it as intermittent and rerun it once before calling it a regression.
   - `64b24eca` is on the fork's `master` (`vinniefalco/runvil`), where CI, Nightly, and STT Miri passed. `cppalliance/runvil` `master` is at `890ae2f6`. If this work goes upstream by pull request, land the workshop fixes first, so the structure changes review on their own.
   - These review findings were already fixed at `64b24eca` and are not in scope:
     - the registry trait docs point at the implementing `handles.rs` (`crates/workshop/registry/src/traits.rs`)
@@ -484,7 +484,7 @@ Record a baseline of every exit command before any change, and run the same comm
   - Sidecar: building the `workshop` package needs the gateway sidecar staged under `crates/workshop/desktop/binaries/`. It is gitignored. Step 1 stages it, and it stays staged for the whole run. When it is missing, restage it with `cargo build --locked -p gateway --no-default-features`, then `node tools/stage-gateway-sidecar.mjs stage --target x86_64-pc-windows-msvc --source target/debug/runvil-gateway.exe`.
   - Line numbers are at `64b24eca`; locate code by content. Paths change from the step that moves them onward: the gateway modules from Step 5, the workspace files from Step 8, the `/ws` integration tests from Step 12, the agent wire module from Step 13, and the UI files from Steps 18 and 19.
   - Behavior changes ship with tests in the same commit, and existing product and behavior tests survive every move. Comment-only edits change only comment lines, and a rewrapped comment stays within the width of the lines around it.
-  - Intermittent failures: heavy work in the `C:\Users\Vinnie\cursor\runvil2` worktree competes for CPU with timing-sensitive tests. Rerun a test that fails once before calling it a regression.
+  - Intermittent failures: heavy work in the `../runvil2` worktree competes for CPU with timing-sensitive tests. Rerun a test that fails once before calling it a regression.
 
 </project-survey>
 <execution-plan>
@@ -506,7 +506,7 @@ Components, in dependency order: Wording (Steps 1-2), Build check (3), Gateway (
 - Component placement: first, because it has no dependencies, and the layout rule wording in Step 2 must land before any layout move.
 - Piece: baseline, with no code change. Its results and completion mark fold into the plan seed commit.
 - Confirm three things:
-  - the repository is `C:\Users\Vinnie\cursor\runvil` on `master`, at or after `64b24eca`, with a clean `git status`
+  - the repository is `runvil` on `master`, at or after `64b24eca`, with a clean `git status`
   - the `vibe2` branch is not being merged into `master` during the run
   - `crates/workshop/ui/src/main.ts` statically imports `parts/layout/zones.ts`, window-chrome, and zoom. Record any that is not a static import, for Step 2's wording.
 - Run `cargo workshop` first. It builds the gateway, stages its own sidecar, builds the desktop app, and removes the staged copy.
@@ -532,7 +532,7 @@ Components, in dependency order: Wording (Steps 1-2), Build check (3), Gateway (
 - Record the results in a `Baseline results` list inside this step of the active plan: one line per command with pass or fail, pass counts where the tool prints them, and the names of failing and intermittent tests.
 - Commit: the recorded baseline results only.
 - Baseline results (2026-09-25, at `64b24eca` plus the plan seed, which adds only `vibe/` files; no command failed, so none was rerun and no test is intermittent):
-  - Preconditions: pass. `C:\Users\Vinnie\cursor\runvil` is on `master` with a clean `git status` and no merge in progress, and `vibe2` is checked out only in the `runvil2` worktree. `crates/workshop/ui/src/main.ts` imports `parts/layout/zones`, `parts/chrome/window-chrome`, and `parts/chrome/zoom` statically, and it has no dynamic `import()`.
+  - Preconditions: pass. `runvil` is on `master` with a clean `git status` and no merge in progress, and `vibe2` is checked out only in the `runvil2` worktree. `crates/workshop/ui/src/main.ts` imports `parts/layout/zones`, `parts/chrome/window-chrome`, and `parts/chrome/zoom` statically, and it has no dynamic `import()`.
   - `cargo workshop`: pass
   - `cargo build --locked -p gateway --no-default-features`, then `node tools/stage-gateway-sidecar.mjs stage --target x86_64-pc-windows-msvc --source target/debug/runvil-gateway.exe`: pass, sidecar staged
   - `cargo nextest run --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features`: pass, 3936 passed, 54 skipped. One pass is marked leaky: `build-workshop::interruption platform_interrupt_after_staging_kills_child_cleans_and_fails`

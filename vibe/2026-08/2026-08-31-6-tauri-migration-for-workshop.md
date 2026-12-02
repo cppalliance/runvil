@@ -34,7 +34,7 @@ This plan is written to be executed by a fresh context. Everything it assumes is
 
 **Governing documents, read before writing any code:**
 
-- `c:\Users\Vinnie\cursor\tools-public\rulebooks\rust-rulebook.md` - binds every Rust edit (ownership, errors, docs, tests, lints, unsafe discipline).
+- `tools-public/rulebooks/rust-rulebook.md` - binds every Rust edit (ownership, errors, docs, tests, lints, unsafe discipline).
 - `runvil/AGENTS.md` (repo root) - "do more with less", comment rules, dist-freshness requirement, verify commands.
 - `runvil/crates/runvil-desktop-shell/AGENTS.md` - the crate being deleted; its unsafe-confinement and error-policy rules transfer to the workshop crate.
 - Workspace rules in effect: no em dashes or double dashes anywhere (use a single dash); never use the Delete tool on workspace files (move to `cabinet/_trash/` instead - but git-tracked deletions via `git rm` after a checkpoint commit are recoverable and fine); when recommending an action, append a confidence level with a one-phrase reason.

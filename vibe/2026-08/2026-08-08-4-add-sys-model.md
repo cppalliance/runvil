@@ -28,7 +28,7 @@ Runvil stops inventing a model or gateway endpoint. Prompts bind models. Hosts s
 
 ## Principle (design doc)
 
-In [design-core.md](c:\Users\Vinnie\src\cursor\runvil\crates\runvil-core\design-core.md), near the top:
+In `crates/runvil-core/design-core.md`, near the top:
 
 **No defaults. Everything explicit. Implicit is the enemy of precision.**
 
@@ -105,7 +105,7 @@ Mirror in fanout arms.
 
 ### Commit 5 - briefer + docs sweep
 
-[briefer.md](c:\Users\Vinnie\src\cursor\runvil\briefer.md) Report epilog:
+`briefer.md` Report epilog:
 
 ```lua
 store.write("report.md", reply .. "\n\n*" .. sys.when .. " - " .. sys.model .. "*")

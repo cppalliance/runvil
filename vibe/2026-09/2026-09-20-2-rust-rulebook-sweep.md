@@ -50,7 +50,7 @@ isProject: false
 
 ## Product Requirements
 
-Bring the runvil Rust workspace (`C:\Users\Vinnie\cursor\runvil`, branch `master`) into line with the Rust rulebook at `tools-public/rulebooks/rust-rulebook.md`, applying every rule that makes sense for this repository and leaving untouched every convention the repository has deliberately chosen and documented in `AGENTS.md`. The sweep is sized from five read-only scans over 611 production Rust files and 107 commits from the last five days.
+Bring the runvil Rust workspace (`runvil`, branch `master`) into line with the Rust rulebook at `tools-public/rulebooks/rust-rulebook.md`, applying every rule that makes sense for this repository and leaving untouched every convention the repository has deliberately chosen and documented in `AGENTS.md`. The sweep is sized from five read-only scans over 611 production Rust files and 107 commits from the last five days.
 
 Requirements:
 
@@ -105,7 +105,7 @@ Observable outcomes, per requirement:
 
 ## Technical Design
 
-Target: `C:\Users\Vinnie\cursor\runvil` on `master`. Steps run serially so each commit's content is what the final verification sees; parallelism is inside a step, with subagents split by crate over disjoint files. Dependencies: step 1, 2, 5 are mutually disjoint. 3 follows 2 (same error files). 2b follows 3. 4a and 4b follow 1 (the workspace re-export move lands in a file step 1 rewrites). 6 follows 3 (the parser `Error` enum lives in the `lib.rs` being hollowed). 8 follows 1 (workspace tests and `GrantMeta`). 7 is last because it touches every crate. Commit sequence: 0, 1, 2, 5, 3, 2b, 4a, 4b, 6, 8, 7 (7 as one commit per crate group).
+Target: `runvil` on `master`. Steps run serially so each commit's content is what the final verification sees; parallelism is inside a step, with subagents split by crate over disjoint files. Dependencies: step 1, 2, 5 are mutually disjoint. 3 follows 2 (same error files). 2b follows 3. 4a and 4b follow 1 (the workspace re-export move lands in a file step 1 rewrites). 6 follows 3 (the parser `Error` enum lives in the `lib.rs` being hollowed). 8 follows 1 (workspace tests and `GrantMeta`). 7 is last because it touches every crate. Commit sequence: 0, 1, 2, 5, 3, 2b, 4a, 4b, 6, 8, 7 (7 as one commit per crate group).
 
 ### D0. Green baseline: the flaky wait test
 
@@ -266,7 +266,7 @@ Tests are kept light. This sweep is overwhelmingly refactor and attribute work w
 
 ## Execution Instructions
 
-Repository `C:\Users\Vinnie\cursor\runvil`, branch `master`, HEAD `95303402`. Steps run serially in the order below; each step is exactly one commit holding its code and its tests. Parallelism is allowed inside a step only, with workers split by crate over disjoint files. Per step, run only the focused test command for the crates touched (`cargo nextest run --locked -p <crate> --all-features`; `workshop`, `workshop-server`, `workshop-server-api` drop `--all-features`; add `cargo test -p <crate> --doc` when a doc example changed). Formatter, clippy, docs, and the full suite run once, in Step 13. A step whose focused tests fail is not complete. A completed step adds ` [completed]` to its heading; the tag lines never change.
+Repository `runvil`, branch `master`, HEAD `95303402`. Steps run serially in the order below; each step is exactly one commit holding its code and its tests. Parallelism is allowed inside a step only, with workers split by crate over disjoint files. Per step, run only the focused test command for the crates touched (`cargo nextest run --locked -p <crate> --all-features`; `workshop`, `workshop-server`, `workshop-server-api` drop `--all-features`; add `cargo test -p <crate> --doc` when a doc example changed). Formatter, clippy, docs, and the full suite run once, in Step 13. A step whose focused tests fail is not complete. A completed step adds ` [completed]` to its heading; the tag lines never change.
 
 Enforced-crate rule for every step: `workshop-*` and `harness-*` crates carry a 500-line file ceiling checked by `cargo test -p build-xtask`. When an edit would push one of their files past 500 lines, split that file first, in the same commit, using the AGENTS.md three-file rule (three or more siblings: `foo.rs` + `foo/`; fewer: `foo.rs` + `foo-bar.rs` with `#[path]`).
 

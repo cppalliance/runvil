@@ -188,7 +188,7 @@ pull_request:
     - `guide/CONTRIBUTING.md`: the assembler owns the staged SUMMARY and index files, and the build command changes.
     - `crates/README.md`: update the `build-user-guide` description.
     - `.gitignore`: drop `/guide/book/`.
-  - Retire (move to the trash tree `c:\Users\Vinnie\cursor\cabinet\_trash\runvil2\`, keeping each file's repository-relative path, never delete): `guide/book.toml`, `guide/src/SUMMARY.md`, `guide/src/gateway/index.md`, `guide/src/language/index.md`, `guide/src/agent/index.md`, and `.github/workflows/guide.yml`.
+  - Retire (move to the trash tree `../cabinet/_trash/runvil2/`, keeping each file's repository-relative path, never delete): `guide/book.toml`, `guide/src/SUMMARY.md`, `guide/src/gateway/index.md`, `guide/src/language/index.md`, `guide/src/agent/index.md`, and `.github/workflows/guide.yml`.
   - Left for the owner:
     - `guide/src/introduction.md` stays in place, but no book uses it. It is landing-page source material, and the `intro` lens in `tools/document.md` still targets it.
     - The landing images (every row ships an image slot), the Workshop chapters, and the Harness `lib.md` body.
@@ -329,7 +329,7 @@ The owner chose one assembled Pages site with a separate site per product and a 
   - `cargo xtask site` checks every landing link automatically and fails on a broken one. Rationale: it replaces a manual click-through and catches drift in the staged URL shape. Owner selected: "Add the automated landing link check".
   - Rustdoc builds use default features. Rationale: the published facade should read as its dependents see it, as the `ci.yml` "Facade docs" step does, and a future test-only feature must not leak into published docs.
   - The rustdoc builds use a separate `target/site-doc` rather than `target/`. Rationale: the banner flag and `cargo clean --doc` must not wipe or invalidate the developer's normal `target/doc`.
-  - Retired files move to `c:\Users\Vinnie\cursor\cabinet\_trash\runvil2\` and keep their repository-relative paths. Rationale: moving them flat would make the three per-set `index.md` files overwrite each other, which cannot be undone. This falls under the owner's delegation of review fixes.
+  - Retired files move to `../cabinet/_trash/runvil2/` and keep their repository-relative paths. Rationale: moving them flat would make the three per-set `index.md` files overwrite each other, which cannot be undone. This falls under the owner's delegation of review fixes.
 - Rejected alternatives:
   - One combined rustdoc for all crates, with shared search and cross-crate links. Reason: the owner wants independent sites. Revisit if cross-product linking becomes more valuable than independence.
   - Physically moving chapters to a new `docs/<book>/` tree. Reason: breaks the authoring tooling paths, the contributing guide, and the docs-claims test. Revisit if the authoring tooling is retargeted.
@@ -416,7 +416,7 @@ Four components, in dependency order:
 3. Site command (Steps 5-6). Third, because it consumes the scaffolding and `stage`, and the workflow calls it.
 4. Pages deployment (Steps 7-8). Last, because it calls `cargo xtask site`, and the retired files can go only after the assembler stops writing them and `site.yml` has replaced `guide.yml`.
 
-Retired files move to `c:\Users\Vinnie\cursor\cabinet\_trash\runvil2\`, keeping their repository-relative paths (see the Decision Record).
+Retired files move to `../cabinet/_trash/runvil2/`, keeping their repository-relative paths (see the Decision Record).
 
 <step-1>
 

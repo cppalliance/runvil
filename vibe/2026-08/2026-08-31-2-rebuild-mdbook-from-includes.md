@@ -18,7 +18,7 @@ isProject: false
 
 ## Execution
 
-Repository: `C:\Users\Vinnie\cursor\runvil`. Governing rules: `runvil/AGENTS.md`. No rulebooks bind this task - it is pure file manipulation and a build check. Commit the result as one commit. Do not touch any file outside `guide/` except to verify with `mdbook build guide`. Install mdBook if needed: `cargo install mdbook` or download the binary.
+Repository: `runvil`. Governing rules: `runvil/AGENTS.md`. No rulebooks bind this task - it is pure file manipulation and a build check. Commit the result as one commit. Do not touch any file outside `guide/` except to verify with `mdbook build guide`. Install mdBook if needed: `cargo install mdbook` or download the binary.
 
 ## Current state
 

@@ -24,7 +24,7 @@ isProject: false
 
 ### Context for a fresh reader
 
-- Repository: `c:\Users\Vinnie\cursor\runvil` (git). Paths are relative to it unless they start with `../`.
+- Repository: `runvil` (git). Paths are relative to it unless they start with `../`.
 - Baseline: `30a66c78d` (`Close plan: no-trace-fence`). That plan's commits are local and unpushed. Search by name if a cited line has moved.
 - Run with the vibe coder (`../tools-public/planning/vibe-coder.md`). It owns the plan copy under `vibe/`, `vibe/ACTIVE`, and the close commit.
 - Shell: PowerShell on Windows. Run cargo commands one at a time, don't append `2>&1`, and judge each by its result lines and `$LASTEXITCODE`.
@@ -219,7 +219,7 @@ The user accepted the high-confidence cleanup, dropped the macro and formatting 
 
 ## Execution Instructions
 
-Three components, five steps, one commit per step, in the order below. Every commit compiles, passes the suites it touches, and leaves nothing unused, since clippy runs with `-D warnings`. Steps 2 and 3 depend on no earlier code and could land in either order; the order here is the commit order. The full exit criteria run in Step 5. Paths are relative to the repository root, `c:\Users\Vinnie\cursor\runvil`, unless they start with `../`. Test-list snapshots live in `../cabinet/_scratch/vibe-coder-facade-suite-dedup/`.
+Three components, five steps, one commit per step, in the order below. Every commit compiles, passes the suites it touches, and leaves nothing unused, since clippy runs with `-D warnings`. Steps 2 and 3 depend on no earlier code and could land in either order; the order here is the commit order. The full exit criteria run in Step 5. Paths are relative to the repository root, `runvil`, unless they start with `../`. Test-list snapshots live in `../cabinet/_scratch/vibe-coder-facade-suite-dedup/`.
 
 - Components, in dependency order:
   1. Duplicate removal (Steps 1 and 2). First, because Steps 4 and 5 edit files it shrinks, so the helpers and the trim touch only code that survives, and the baseline test lists must be saved before any test leaves.

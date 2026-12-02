@@ -54,7 +54,7 @@ A review of the runvil engine's source found three faults, each a piece of state
   - About 58 of today's 100 methods stay on `Scheduler`. Each either runs the run's lifecycle or coordinates two or more of: other chains, the task arena, the effect table, admission state, and the `ready` queue. They group as the run's lifecycle and driving (11), stepping and routing (6), chain lifecycle across chains (9), calls and spawns (4), tasks and timers (12), waits and task requests (11), and applying admission (5).
   - If Step 6 is dropped, about 65 methods stay, and the admission state stays on `Scheduler` and `ChainKind` as it is today.
 - Constraints:
-  - Paths starting with `crates/` or `vibe/` are relative to the runvil repository root, `c:\Users\Vinnie\cursor\runvil`. Paths starting with `runvil-docs/` name files in the guide repository, `c:\Users\Vinnie\cursor\runvil-docs`, which is its own git repository. Every other path is relative to `crates/runvil-internal/engine/src/`, the engine crate's source root.
+  - Paths starting with `crates/` or `vibe/` are relative to the runvil repository root, `runvil`. Paths starting with `runvil-docs/` name files in the guide repository, `../runvil-docs`, which is its own git repository. Every other path is relative to `crates/runvil-internal/engine/src/`, the engine crate's source root.
   - Line numbers cite runvil commit `af367e08b`, which was HEAD with a clean tree when this plan was consolidated on 2026-10-26. They shift as steps land, so find each site by name and treat the number as a hint.
   - Run every command from the runvil repository root, in PowerShell.
   - No behavior change in any step.
@@ -395,13 +395,13 @@ Components, in dependency order:
   - `Remove-Item Env:CARGO_BUILD_WARNINGS -ErrorAction SilentlyContinue; cargo +nightly-2026-09-05 xtask api --check`
   - `$d = @(git diff -U0 af367e08b -- crates/runvil/public-api.txt | Where-Object { $_ -match '^[-+](?![-+])' }); if ($d.Count -ne 2 -or $d[0] -ne '-pub runvil::RunLimits::max_response_bytes: core::num::nonzero::NonZeroU64' -or $d[1] -ne '-pub runvil::RunLimits::receive_timeout: core::time::Duration') { throw "public-api.txt must lose exactly the two RunLimits field lines, found: $d" }`
   - `if (Select-String -Path ../runvil-docs/src/language/16-limits-and-errors.md -Pattern 'six (run )?limits|six defaults' -Quiet) { throw 'the guide still counts six run limits' }`
-- Commit: one runvil commit holding both halves, their tests, and the regenerated `crates/runvil/public-api.txt`. Then one commit in `c:\Users\Vinnie\cursor\runvil-docs` holding the two guide pages, with a subject that names the runvil commit's short hash in that repository's style ("Match the guide to runvil <hash>'s ..."). Commit without asking, and write each message from its staged diff.
+- Commit: one runvil commit holding both halves, their tests, and the regenerated `crates/runvil/public-api.txt`. Then one commit in `../runvil-docs` holding the two guide pages, with a subject that names the runvil commit's short hash in that repository's style ("Match the guide to runvil <hash>'s ..."). Commit without asking, and write each message from its staged diff.
 
 Two independent halves land together. The two response limits leave the Engine for the gateway client, which already holds both, and each section's `sys` becomes a typed value whose entry id can't fail. The halves touch different files and can be built in parallel.
 
 Rules for this step:
 
-- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `c:\Users\Vinnie\cursor\runvil`. Paths starting with `runvil-docs/` name files in the guide repository, `c:\Users\Vinnie\cursor\runvil-docs`, its own git repository. Every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b`, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
+- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `runvil`. Paths starting with `runvil-docs/` name files in the guide repository, `../runvil-docs`, its own git repository. Every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b`, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
 - No behavior change: the caller sees the same steps, effects, events, and errors in the same order. The only public API change is the two removed `RunLimits` fields.
 - Engine crates' docs, comments, tests, and strings say "the caller", never the Host, and name the Harness only to assign it a responsibility. The gateway client is a Harness crate, so it may say Host. Comments state non-obvious constraints only and never narrate history ("after the refactor", "used to"). Prose and comments use a plain dash, never an em dash or a double dash.
 - Unit tests go in the module's kebab-case sibling, wired with `#[cfg(test)] #[path = "foo-tests.rs"] mod tests;`, and are named as snake_case sentences that state the behavior. Engine tests never sleep, read the clock, or draw entropy. `unwrap` and `expect` appear only in tests.
@@ -427,7 +427,7 @@ Typed sys:
 - runvil-lua: delete `enrich_sys_model` and its helper `enrich_sys_field` (`crates/runvil-internal/lua/src/sys.rs:145-161`), their re-export (`crates/runvil-internal/lua/src/lib.rs:146`), the engine's import (`lua.rs:12`), and `current_sys` (`crates/runvil-internal/lua/src/vm/install.rs:313-319`). The `sys_live` doc (`crates/runvil-internal/lua/src/vm.rs:145`) says it mirrors the sealed `sys` for prose snapshots.
 - The JSON boundary into runvil-lua and substitution doesn't change, and entry ids stay `String` at the public boundary (`Effect::Render.entry`, `ToolCallOrigin.entry`).
 
-Guide, in `c:\Users\Vinnie\cursor\runvil-docs`:
+Guide, in `../runvil-docs`:
 
 - `runvil-docs/src/language/16-limits-and-errors.md`: at :31, :35-42, :111-130, :140, and :146, say there are four run limits, and that the response cap and the receive timeout are request limits the gateway client applies to each model request, with unchanged defaults (16 MiB per reply, 120 seconds per receive). The heading "The six run limits" (:111) and the counts at :113, :124, and :146 say four. No page links to that heading's anchor, so renaming it breaks nothing. Keep the heading "Run limits and their defaults" (:69), which :35 and the quick reference link to. The section at :1085-1121 describes the two limits' behavior and stays true.
 - `runvil-docs/src/language/17-quick-reference.md`: rows :274 and :277 keep their names, which now name the client's settings, and "Set by" stays Harness.
@@ -470,7 +470,7 @@ A chain's walk position is three `Chain` fields today (`slice`, `index`, and `po
 
 Rules for this step:
 
-- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `c:\Users\Vinnie\cursor\runvil`, and every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b` and shift as steps land, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
+- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `runvil`, and every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b` and shift as steps land, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
 - No behavior change, with one exception on a path no correct run reaches: when a spawn's worker index is past its slice, `prepare_spawn` returns an internal error, where today it indexes out of range and panics. Otherwise the caller sees the same steps, effects, events, and errors in the same order, and `crates/runvil/public-api.txt` doesn't change.
 - Engine crates' docs, comments, tests, and strings say "the caller", never the Host, and name the Harness only to assign it a responsibility. Comments state non-obvious constraints only and never narrate history ("after the refactor", "used to"). Prose and comments use a plain dash, never an em dash or a double dash.
 - Unit tests go in the module's kebab-case sibling, wired with `#[cfg(test)] #[path = "foo-tests.rs"] mod tests;`, and are named as snake_case sentences that state the behavior. Engine tests never sleep, read the clock, or draw entropy. `unwrap` and `expect` appear only in tests.
@@ -539,7 +539,7 @@ Suites to watch: `execute/tests/scheduler/walk/`, `execute/tests/scheduler/h1.rs
 
 Rules for this step:
 
-- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `c:\Users\Vinnie\cursor\runvil`, and every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b` and shift as steps land, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
+- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `runvil`, and every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b` and shift as steps land, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
 - No behavior change: the caller sees the same steps, effects, events, and errors in the same order, and `crates/runvil/public-api.txt` doesn't change.
 - Engine crates' docs, comments, tests, and strings say "the caller", never the Host, and name the Harness only to assign it a responsibility. Comments state non-obvious constraints only and never narrate history ("after the refactor", "used to"). Prose and comments use a plain dash, never an em dash or a double dash.
 - Unit tests go in the module's kebab-case sibling, wired with `#[cfg(test)] #[path = "foo-tests.rs"] mod tests;`, and are named as snake_case sentences that state the behavior. Engine tests never sleep, read the clock, or draw entropy. `unwrap` and `expect` appear only in tests.
@@ -608,7 +608,7 @@ Suites to watch: `execute/run/tests-drops.rs`, `execute/tests/parallel_tool_call
 
 Rules for this step:
 
-- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `c:\Users\Vinnie\cursor\runvil`, and every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b` and shift as steps land, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
+- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `runvil`, and every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b` and shift as steps land, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
 - No behavior change: the caller sees the same steps, effects, events, and errors in the same order, and `crates/runvil/public-api.txt` doesn't change.
 - Engine crates' docs, comments, tests, and strings say "the caller", never the Host, and name the Harness only to assign it a responsibility. Comments state non-obvious constraints only and never narrate history ("after the refactor", "used to"). Prose and comments use a plain dash, never an em dash or a double dash.
 - Engine tests never sleep, read the clock, or draw entropy. `unwrap` and `expect` appear only in tests.
@@ -667,7 +667,7 @@ The task map sits on `Scheduler` today, its rules are spread across the methods 
 
 Rules for this step:
 
-- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `c:\Users\Vinnie\cursor\runvil`, and every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b` and shift as steps land, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
+- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `runvil`, and every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b` and shift as steps land, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
 - No behavior change: the caller sees the same steps, effects, events, and errors in the same order, and `crates/runvil/public-api.txt` doesn't change.
 - Engine crates' docs, comments, tests, and strings say "the caller", never the Host, and name the Harness only to assign it a responsibility. Comments state non-obvious constraints only and never narrate history ("after the refactor", "used to"). Prose and comments use a plain dash, never an em dash or a double dash.
 - Unit tests go in the module's kebab-case sibling, wired with `#[cfg(test)] #[path = "foo-tests.rs"] mod tests;`, and are named as snake_case sentences that state the behavior. Engine tests never sleep, read the clock, or draw entropy. `unwrap` and `expect` appear only in tests.
@@ -727,7 +727,7 @@ The admission state is split today between `Scheduler`, which holds the resume a
 
 Rules for this step:
 
-- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `c:\Users\Vinnie\cursor\runvil`, and every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b` and shift as steps land, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
+- Paths starting with `crates/` or `vibe/` are relative to the runvil root, `runvil`, and every other path is relative to `crates/runvil-internal/engine/src/`. Line numbers cite runvil `af367e08b` and shift as steps land, so find each site by name and treat the number as a hint. Run every command from the runvil root in PowerShell.
 - No behavior change: the caller sees the same steps, effects, events, and errors in the same order, admission order included, and `crates/runvil/public-api.txt` doesn't change.
 - Engine crates' docs, comments, tests, and strings say "the caller", never the Host, and name the Harness only to assign it a responsibility. Comments state non-obvious constraints only and never narrate history ("after the refactor", "used to"). Prose and comments use a plain dash, never an em dash or a double dash.
 - Unit tests go in the module's kebab-case sibling, wired with `#[cfg(test)] #[path = "foo-tests.rs"] mod tests;`, and are named as snake_case sentences that state the behavior. Engine tests never sleep, read the clock, or draw entropy. `unwrap` and `expect` appear only in tests.

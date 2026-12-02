@@ -282,7 +282,7 @@ closer:             `lua` fence closing line must be exactly ```
 
 ## Execution Instructions
 
-Three components, three steps, one commit per step, in the order below. The Decision Record's operator constraint fixes this shape: exactly three commits, one per behavior, none split further. Each commit holds its code and its tests, compiles, passes the suites it touches, and leaves nothing unused, since clippy runs with warnings denied. Paths are relative to the repository root, `c:\Users\Vinnie\cursor\runvil`. The three components touch disjoint files, so each step's red-first check runs against the same code fdb20bad5 had for that behavior. The exit checks run in Step 3.
+Three components, three steps, one commit per step, in the order below. The Decision Record's operator constraint fixes this shape: exactly three commits, one per behavior, none split further. Each commit holds its code and its tests, compiles, passes the suites it touches, and leaves nothing unused, since clippy runs with warnings denied. Paths are relative to the repository root, `runvil`. The three components touch disjoint files, so each step's red-first check runs against the same code fdb20bad5 had for that behavior. The exit checks run in Step 3.
 
 - Components, in dependency order:
   1. Cache sidecar ordering (Step 1), in `gateway-local`. First, because D1-1 is the only debt the target range introduced, and it shares no crate with the other two.

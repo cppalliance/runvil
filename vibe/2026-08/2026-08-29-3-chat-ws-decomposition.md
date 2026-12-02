@@ -19,7 +19,7 @@ Both steps ran on 2026-08-29 and are complete. Step 1 landed as `eb8341a` (house
 
 At the latest reconciliation (2026-08-29 13:53), runvil `HEAD` was `e622185`, `master` matched `origin/master`, and the tree was clean. The CUDA llama provisioning run that previously blocked this plan is complete with all findings closed. Recheck `git status --short` before executing; if another run has dirtied the tree, stop rather than absorb, stash, restore, or commit its work. Record the actual starting `HEAD` in `cabinet/_scratch/vibe-workshop-session/vibe-ledger.md`.
 
-Both todos are completed; do not resume execution. Step 1 was a documentation-only house-rule commit. Step 2 was the module split; its final full-workspace Verify remains the only outstanding item. Run scratch lives at `C:\Users\Vinnie\cursor\cabinet\_scratch\vibe-workshop-session\`; main appends `vibe-ledger.md` and review writes `vibe-review.md` there. Every coder/reviewer dispatch receives these governing files by path:
+Both todos are completed; do not resume execution. Step 1 was a documentation-only house-rule commit. Step 2 was the module split; its final full-workspace Verify remains the only outstanding item. Run scratch lives at `../cabinet/_scratch/vibe-workshop-session/`; main appends `vibe-ledger.md` and review writes `vibe-review.md` there. Every coder/reviewer dispatch receives these governing files by path:
 
 - `runvil/AGENTS.md`
 - `runvil/crates/runvil-workshop-server/AGENTS.md`
@@ -40,11 +40,11 @@ Since the first draft, the crates were renamed from `runvil-ws-*` to `runvil-wor
 
 This run applies, as binding rules:
 
-- [vibe-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\vibe-rulebook.md) governs the two-commit execution loop, subagent dispatch, independent Message Subagent, review, ledger, and final Verify.
-- [rust-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\rust-rulebook.md) governs every source move: `session.rs` beside `session/`, one concept per file, no new file over 500 lines, concrete types before traits, tests colocated with private logic, and one integration-test binary.
-- [typescript-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\typescript-rulebook.md) governs any TypeScript touched. No TypeScript change is planned; touching it is a plan deviation and must preserve strict types, direct imports, runtime validation, and exported return types.
-- [html-css-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\html-css-rulebook.md) governs any markup or CSS touched. No HTML/CSS change is planned; touching it is a plan deviation and must preserve semantic controls, accessibility, focus behavior, and the existing visual contract.
-- [prompts-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\prompts-rulebook.md) governs subagent prompts.
+- `../tools-public/rulebooks/vibe-rulebook.md` governs the two-commit execution loop, subagent dispatch, independent Message Subagent, review, ledger, and final Verify.
+- `../tools-public/rulebooks/rust-rulebook.md` governs every source move: `session.rs` beside `session/`, one concept per file, no new file over 500 lines, concrete types before traits, tests colocated with private logic, and one integration-test binary.
+- `../tools-public/rulebooks/typescript-rulebook.md` governs any TypeScript touched. No TypeScript change is planned; touching it is a plan deviation and must preserve strict types, direct imports, runtime validation, and exported return types.
+- `../tools-public/rulebooks/html-css-rulebook.md` governs any markup or CSS touched. No HTML/CSS change is planned; touching it is a plan deviation and must preserve semantic controls, accessibility, focus behavior, and the existing visual contract.
+- `../tools-public/rulebooks/prompts-rulebook.md` governs subagent prompts.
 
 The nested AGENTS.md files in runvil bind their subtrees; the rules manifest from vibe rule 3 carries them into each dispatch. Commit messages follow vibe-rulebook's Message Subagent and `<commit-message>` contract.
 
@@ -67,7 +67,7 @@ Step 1 is documentation-only and has no scheduled Verify. Step 2 is the final st
 
 ## Current state
 
-`chat_ws.rs` is 2,965 lines / 121,585 bytes (ceiling recorded in [module-ceilings.toml](c:\Users\Vinnie\cursor\runvil\crates\runvil-workshop-server\module-ceilings.toml), enforced by `tests/it/ratchet.rs`). Its name is obsolete: the module began as a chat relay, but now owns the Workshop's persistent WebSocket session, including chat multiplexing, status and catalog pushes, workbench snapshots, model selection, and profile switching. Chat is one protocol concern carried by the session, not the transport itself. Its internal seams, from a fresh read of the module:
+`chat_ws.rs` is 2,965 lines / 121,585 bytes (ceiling recorded in `crates/runvil-workshop-server/module-ceilings.toml`, enforced by `tests/it/ratchet.rs`). Its name is obsolete: the module began as a chat relay, but now owns the Workshop's persistent WebSocket session, including chat multiplexing, status and catalog pushes, workbench snapshots, model selection, and profile switching. Chat is one protocol concern carried by the session, not the transport itself. Its internal seams, from a fresh read of the module:
 
 - Session loop and socket ownership: `run_session` (131), `send_frame` (1041), `send_error` (1053)
 - Chat multiplexing: `ActiveChat` (271), `ChatWork` (283), `ChatKey` (297), `Chats` (331), `ChatEvent` (373), `next_event` (390), `advance_chat` (418)
@@ -154,7 +154,7 @@ Step 1 must land first because it defines the ownership and naming constraints S
 
 ### Deferred to the agentic-harness plan
 
-These items belong to `C:\Users\Vinnie\.cursor\plans\interactive_webhook_tool_9ab3c21f.plan.md`, which is the planned consumer of the session boundary. That plan still contains pre-rename `runvil-ws-server` paths and must be reconciled before it runs:
+These items belong to `vibe/2026-08/2026-08-31-7-interactive-webhook-tool.md`, which is the planned consumer of the session boundary. That plan still contains pre-rename `runvil-ws-server` paths and must be reconciled before it runs:
 
 - Replacing `session/gateway_chat.rs` and its children with a Runvil Lua harness.
 - `user_input` wait-registry frames.

@@ -27,7 +27,7 @@ isProject: false
 
 ### Context for a fresh reader
 
-- Repository: `c:\Users\Vinnie\cursor\runvil` (git), branch `master`. Every path in this plan is relative to it unless it is absolute.
+- Repository: `runvil` (git), branch `master`. Every path in this plan is relative to it unless it is absolute.
 - Baseline: `HEAD` is `72fc0f5bb` ("Close plan: package-registry"), 13 commits ahead of `origin/master` (`abe218a36`). Nothing is pushed. Line numbers are as of `72fc0f5bb`; search by name if they have moved.
 - Terms from `AGENTS.md`: the Engine runs prompts and performs no I/O; the Harness steps the Engine and performs its effects; the Host is the application (Workshop, or a command-line Host); a Plugin is a package of tools a Host installs.
 - Terms this plan uses:
@@ -42,7 +42,7 @@ isProject: false
   - *body*: the prompt text after the frontmatter, which the parser rebuilds once with LF line endings and parses.
   - *`SlicePath`*: the scheduler's record of where a slice sits in the tree, as the index of each ancestor from the top level down. It resolves against the shared `Arc<Prompt>` on demand.
 - Debt IDs (D1-1, CH-1, D1-10, D1-17) come from a debt analysis of the 13 commits. Each is defined with its evidence in the Debt Inventory below, so no other record is needed.
-- Running it: execute this plan with the vibe coder (`c:\Users\Vinnie\cursor\tools-public\planning\vibe-coder.md`), whose survey fills the Project Survey section. The plan record goes in `vibe/` as `2026-10-<dd>-<n>-<words>.md`, using the next free number for that day; the latest record is `vibe/2026-10-11-1-package-registry.md`. Commit messages follow `c:\Users\Vinnie\cursor\.cursor\rules\commit.mdc` and carry a `Plan: vibe/<file>` trailer. Nothing is pushed.
+- Running it: execute this plan with the vibe coder (`../tools-public/planning/vibe-coder.md`), whose survey fills the Project Survey section. The plan record goes in `vibe/` as `2026-10-<dd>-<n>-<words>.md`, using the next free number for that day; the latest record is `vibe/2026-10-11-1-package-registry.md`. Commit messages follow `../.cursor/rules/commit.mdc` and carry a `Plan: vibe/<file>` trailer. Nothing is pushed.
 - The stale user guide in the separate `runvil-docs` repository is recorded under Deferred and Out of Scope. It is not part of this run.
 
 <product-contract>
@@ -50,7 +50,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work:
-  - Repository `c:\Users\Vinnie\cursor\runvil`, branch `master`. The analyzed work is the 13 unpushed commits `abe218a36..72fc0f5bb`: the prompt namespace reads plan, its debt removal plan, a `vibe/` tidy-up, and the package registry plan (`vibe/2026-10-11-1-package-registry.md`, commits `9a9a18525` and `92bff15b4`).
+  - Repository `runvil`, branch `master`. The analyzed work is the 13 unpushed commits `abe218a36..72fc0f5bb`: the prompt namespace reads plan, its debt removal plan, a `vibe/` tidy-up, and the package registry plan (`vibe/2026-10-11-1-package-registry.md`, commits `9a9a18525` and `92bff15b4`).
   - Kept findings D1-1 and CH-1 come from the package registry work. The user chose to fix D1-10 from the rejected candidates.
   - The user expanded the scope to D1-17: the Engine copies sections out of the shared parsed prompt every time a section starts and every time it resolves a `jump`, `call`, or fanout target. The pattern predates the target, and `475fc39cb` made each copy larger.
 - Why, in the user's words:

@@ -36,10 +36,10 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work:
-  - Repository `c:\Users\Vinnie\cursor\runvil`, branch `master`. Baseline `890b41faa` ("Trim the public API of the Engine"), which is `upstream/master` (`git@github.com:cppalliance/runvil.git`) and the merge base with HEAD. Endpoint and disposition `8c0d7e4bf` (HEAD, clean worktree, not pushed).
+  - Repository `runvil`, branch `master`. Baseline `890b41faa` ("Trim the public API of the Engine"), which is `upstream/master` (`git@github.com:cppalliance/runvil.git`) and the merge base with HEAD. Endpoint and disposition `8c0d7e4bf` (HEAD, clean worktree, not pushed).
   - Target commits, all under plan `vibe/2026-10-23-1-one-offer-api.md` except the lockfile commit: `e0e43803a` "Rename local tools to adhoc", `96272d510` "Update tokio and ctutils in lockfile", `f08778d2f` "Add tool parameters, vendors, listing trust; reserve adhoc", `b8bd93528` "Collapse tool offering into tools.offer with adhoc tools", `8c0d7e4bf` "Close plan: one-offer-api".
   - Operator-expanded scope: two pre-existing items in `crates/gateway/config-ui/ui` (F-1, F-2), found while verifying that run, and two candidates the analysis rejected, D1-10 and D1-7, which the operator chose to fix.
-  - Docs: `c:\Users\Vinnie\cursor\runvil-docs`, branch `master`, HEAD `24e8143` ("Document the one offer API and bring the guide up to date"). It gains one commit for the new refusal D1-1 adds.
+  - Docs: `../runvil-docs`, branch `master`, HEAD `24e8143` ("Document the one offer API and bring the guide up to date"). It gains one commit for the new refusal D1-1 adds.
 - Cleanup goals:
   - Section Lua can no longer turn a `tools.offer` or `tools.offer_dynamic` call into a Rust panic or a process abort (D1-1).
   - `tools.calls` follows its stated contract after the render: a tool outside the rendered list gets no count until its first call (D1-2).
@@ -160,9 +160,9 @@ isProject: false
   - assert `current_tool_bindings` for the VM returns `Ok` with no `adhoc/x` binding.
   - At `8c0d7e4bf`, the offer succeeds, so `assert(not ok)` fails, and the render then returns `Error::Internal("offered tool \"adhoc/x\" has no binding")`.
   - An adhoc tool the section defined, offered by object, is still recorded; the existing adhoc offer tests cover it.
-- **F-1 check,** in PowerShell from `c:\Users\Vinnie\cursor\runvil\crates\gateway\config-ui\ui`: `Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue; npm test`. At `8c0d7e4bf` this fails, because the tests cannot import the missing `dist/app.js`. After F-1 it builds `dist/` and passes all 211 tests. `npm run typecheck` also passes.
+- **F-1 check,** in PowerShell from `crates/gateway/config-ui/ui`: `Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue; npm test`. At `8c0d7e4bf` this fails, because the tests cannot import the missing `dist/app.js`. After F-1 it builds `dist/` and passes all 211 tests. `npm run typecheck` also passes.
 - **F-2 check:** `rg -n "debug \x60cargo build\x60" crates/gateway/config-ui` (from the `runvil` root) prints nothing.
-- **Exit checks,** run in PowerShell from `c:\Users\Vinnie\cursor\runvil`; each must exit 0:
+- **Exit checks,** run in PowerShell from `runvil`; each must exit 0:
   - `cargo nextest run --locked -p runvil-lua -p runvil-engine -p runvil-types --all-features`
   - `cargo nextest run --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features`
   - `cargo nextest run --locked -p workshop -p workshop-server -p workshop-server-api`
@@ -172,9 +172,9 @@ isProject: false
   - `Remove-Item Env:CARGO_BUILD_WARNINGS, Env:RUSTDOCFLAGS -ErrorAction SilentlyContinue; cargo +nightly-2026-09-05 xtask api --check`, which must report no change
   - `node --test crates/workshop/ui/test/docs-claims.mjs`
 - **runvil-docs checks:**
-  - `Get-ChildItem c:\Users\Vinnie\cursor\runvil-docs\src -Recurse -Filter *.md | Select-String -Pattern ([string][char]0x2014)` prints nothing;
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n "takes an array of at most 100000 entries" -- src` prints exactly the two new lines, and the message text matches the format string in `offer.rs`;
-  - the site build exits 0: `Set-Location c:\Users\Vinnie\cursor\runvil; $env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only`.
+  - `Get-ChildItem ../runvil-docs/src -Recurse -Filter *.md | Select-String -Pattern ([string][char]0x2014)` prints nothing;
+  - `git -C ../runvil-docs grep -n "takes an array of at most 100000 entries" -- src` prints exactly the two new lines, and the message text matches the format string in `offer.rs`;
+  - the site build exits 0: `$env:RUNVIL_DOCS='../runvil-docs'; cargo xtask site --books-only`.
 
 </verification-contract>
 <decision-record>
@@ -234,7 +234,7 @@ isProject: false
   - UI types: `npm run typecheck` in `crates/gateway/config-ui/ui`;
   - supply chain: `cargo deny check` (the pre-push hook runs it when installed).
 - Formatter check command: `cargo fmt --all --check` (rustfmt `style_edition = "2024"`; the pre-commit hook runs it).
-- Docs command: `$env:RUSTDOCFLAGS='-D warnings'; cargo doc --workspace --no-deps --all-features --exclude workshop --exclude workshop-server --exclude workshop-server-api`. With the same flags, CI also runs `cargo doc -p runvil --no-deps` (default features), `cargo doc -p harness --no-deps`, and `cargo doc --locked --no-deps --all-features -p runvil-engine --document-private-items`. The `runvil-docs` book: `$env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only`.
+- Docs command: `$env:RUSTDOCFLAGS='-D warnings'; cargo doc --workspace --no-deps --all-features --exclude workshop --exclude workshop-server --exclude workshop-server-api`. With the same flags, CI also runs `cargo doc -p runvil --no-deps` (default features), `cargo doc -p harness --no-deps`, and `cargo doc --locked --no-deps --all-features -p runvil-engine --document-private-items`. The `runvil-docs` book: `$env:RUNVIL_DOCS='../runvil-docs'; cargo xtask site --books-only`.
 - Test placement and naming conventions:
   - Unit tests sit in sibling files wired under `#[cfg(test)]` with a path attribute: `foo-tests.rs` or `foo-tests-<label>.rs` beside `foo.rs` (for example `lua/src/messages-tests-list.rs`), or, in a module directory, `foo/tests.rs`, which wires its splits as `#[path = "tests-<label>.rs"] mod <label>;` (`lua/src/tools/tests.rs` wires `tests-adhoc.rs`, `tests-offering.rs`, `tests-parameters.rs`, `tests-render.rs`).
   - Large suites use a `tests/` module directory inside `src`, one file per topic with `<topic>-<label>.rs` splits (for example `engine/src/execute/tests/debug_and_counts.rs` and `debug_and_counts-infer-rounds.rs`). A crate's top-level `tests/` holds integration tests under Cargo target conventions.
@@ -282,9 +282,9 @@ isProject: false
 
 - Component: Config UI test build
 - Tests: run each in PowerShell as written; each exits 0 unless its note says otherwise.
-  - `Set-Location c:\Users\Vinnie\cursor\runvil\crates\gateway\config-ui\ui; Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue; npm test` builds `dist/` through `pretest`, then every test passes (211 of 211 when the plan was written).
-  - `Set-Location c:\Users\Vinnie\cursor\runvil\crates\gateway\config-ui\ui; npm run typecheck`
-  - `Set-Location c:\Users\Vinnie\cursor\runvil; rg -n "debug \x60cargo build\x60" crates/gateway/config-ui` prints nothing and exits 1, which is rg's no-match code.
+  - `Push-Location crates/gateway/config-ui/ui; Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue; npm test; Pop-Location` builds `dist/` through `pretest`, then every test passes (211 of 211 when the plan was written).
+  - `Push-Location crates/gateway/config-ui/ui; npm run typecheck; Pop-Location`
+  - `rg -n "debug \x60cargo build\x60" crates/gateway/config-ui` prints nothing and exits 1, which is rg's no-match code.
 
 - Placement: first. This component touches only the Node package in `crates/gateway/config-ui/ui`, shares no file with any other component, and depends on nothing, so it lands ahead of the Rust work. Its two pieces, the `pretest` script (F-1) and the corrected notes (F-2), are built jointly in this one step: the new notes name the `pretest` script, so they are only true once it exists, and the checks above cover both.
 - Target: the config UI tests never run against a stale bundle, and their notes say how the bundle is built. Today `package.json` defines `build` (`node build.mjs`) and `test` (`node --test "src/**/*.test.mjs"`) but no `pretest`, and the tests import the gitignored `dist/app.js` and `dist/app.css`. A `dist/` built before `ceae9ad0f` once failed two `tab-bar.test.mjs` tests until a rebuild.
@@ -303,7 +303,7 @@ isProject: false
 ### Step 2: Bound offer arrays at the held key limit [completed]
 
 - Component: Offer decoder
-- Tests: run each in PowerShell from `c:\Users\Vinnie\cursor\runvil` as written; each exits 0.
+- Tests: run each in PowerShell from `runvil` as written; each exits 0.
   - `cargo nextest run --locked -p runvil-lua --all-features`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy -p runvil-lua --all-targets --all-features`
@@ -332,7 +332,7 @@ isProject: false
 ### Step 3: Refuse offered adhoc objects that no adhoc tool holds [completed]
 
 - Component: Offer decoder
-- Tests: run each in PowerShell from `c:\Users\Vinnie\cursor\runvil` as written; each exits 0.
+- Tests: run each in PowerShell from `runvil` as written; each exits 0.
   - `cargo nextest run --locked -p runvil-lua --all-features`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy -p runvil-lua --all-targets --all-features`
@@ -357,7 +357,7 @@ isProject: false
 ### Step 4: Make tools.adhoc all or nothing [completed]
 
 - Component: Adhoc definition
-- Tests: run each in PowerShell from `c:\Users\Vinnie\cursor\runvil` as written; each exits 0.
+- Tests: run each in PowerShell from `runvil` as written; each exits 0.
   - `cargo nextest run --locked -p runvil-lua --all-features`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy -p runvil-lua --all-targets --all-features`
@@ -387,7 +387,7 @@ isProject: false
 ### Step 5: Seed tool call counts from the rendered list [completed]
 
 - Component: Call-count seeding
-- Tests: run each in PowerShell from `c:\Users\Vinnie\cursor\runvil` as written and in this order, because the seventh clears the variables the fifth and sixth set; each exits 0.
+- Tests: run each in PowerShell from `runvil` as written and in this order, because the seventh clears the variables the fifth and sixth set; each exits 0.
   - `cargo nextest run --locked -p runvil-lua -p runvil-engine -p runvil-types --all-features`
   - `cargo nextest run --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features`
   - `cargo nextest run --locked -p workshop -p workshop-server -p workshop-server-api`
@@ -427,14 +427,14 @@ isProject: false
 
 - Component: Offer limit docs
 - Tests: run each in PowerShell as written; each exits 0.
-  - `Get-ChildItem c:\Users\Vinnie\cursor\runvil-docs\src -Recurse -Filter *.md | Select-String -Pattern ([string][char]0x2014)` prints nothing.
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n "takes an array of at most 100000 entries" -- src` prints exactly one line, the new bullet in `src/language/12-tools.md`.
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n "array length | 100,000 entries per" -- src` prints exactly one line, the new row in `src/language/17-quick-reference.md`.
-  - `rg -n "takes an array of at most" c:\Users\Vinnie\cursor\runvil\crates\runvil-internal\lua\src\tools\offer.rs` prints the format string, and the documented message matches it with `{verb}` as `tools.offer` and `{HELD_KEY_LIMIT}` as `100000`.
-  - `Set-Location c:\Users\Vinnie\cursor\runvil; $env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only`
+  - `Get-ChildItem ../runvil-docs/src -Recurse -Filter *.md | Select-String -Pattern ([string][char]0x2014)` prints nothing.
+  - `git -C ../runvil-docs grep -n "takes an array of at most 100000 entries" -- src` prints exactly one line, the new bullet in `src/language/12-tools.md`.
+  - `git -C ../runvil-docs grep -n "array length | 100,000 entries per" -- src` prints exactly one line, the new row in `src/language/17-quick-reference.md`.
+  - `rg -n "takes an array of at most" crates/runvil-internal/lua/src/tools/offer.rs` prints the format string, and the documented message matches it with `{verb}` as `tools.offer` and `{HELD_KEY_LIMIT}` as `100000`.
+  - `$env:RUNVIL_DOCS='../runvil-docs'; cargo xtask site --books-only`
 
 - Placement: last. It documents Step 2's refusal, so it must match that step's final format string; its site build runs from the finished `runvil` tree; and it commits in another repository. One piece, one step.
-- Repository: `c:\Users\Vinnie\cursor\runvil-docs`, branch `master`, HEAD `24e8143` ("Document the one offer API and bring the guide up to date"). This step makes one commit there, no `runvil` commit, and pushes nothing. The design record `vibe/2026-10-23-1-one-offer-api.md` is history and is not amended.
+- Repository: `../runvil-docs`, branch `master`, HEAD `24e8143` ("Document the one offer API and bring the guide up to date"). This step makes one commit there, no `runvil` commit, and pushes nothing. The design record `vibe/2026-10-23-1-one-offer-api.md` is history and is not amended.
 - `src/language/12-tools.md`, in "Errors from `tools.offer`": after the bullet that begins "A table with a key outside `1` to `#t` raises" (line 964), add ``- An array longer than 100,000 entries raises `tools.offer takes an array of at most 100000 entries, got {n}` before any entry is read, so an array whose `#t` is 100,001 raises `tools.offer takes an array of at most 100000 entries, got 100001`.``. The paragraph after that list already says `tools.offer_dynamic` raises every one of these errors under its own name.
 - `src/language/17-quick-reference.md`, in the "Limits and defaults" table, add ``| `tools.offer` array length | 100,000 entries per `tools.offer` or `tools.offer_dynamic` call | fixed | [Errors from `tools.offer`](12-tools.md#errors-from-toolsoffer) |``. The table is sorted by limit name, so the row goes last, after `request_timeout`, rather than directly beside the `json.encode` key limit row (line 263) that shares its 100,000.
 - No em dashes or double dashes in either addition.

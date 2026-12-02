@@ -111,23 +111,23 @@ isProject: false
 ## Technical Design
 
 - Architecture:
-  - Preserve the production `spawn` sequence in [Gateway runner](C:\Users\Vinnie\cursor\runvil\crates\gateway\src\runner.rs): cheap configuration work, listener bind, connection publication, readiness, router service, then queued boot provisioning.
-  - Treat [archdoc A1](C:\Users\Vinnie\cursor\runvil\vibe\archdoc.md) as a direct acceptance rule: any production `spawn` path that downloads a model, constructs a speech engine, or launches a model process before the Gateway serves HTTP is incorrect.
+  - Preserve the production `spawn` sequence in `Gateway runner` (`crates/gateway/src/runner.rs`): cheap configuration work, listener bind, connection publication, readiness, router service, then queued boot provisioning.
+  - Treat `archdoc A1` (`vibe/archdoc.md`) as a direct acceptance rule: any production `spawn` path that downloads a model, constructs a speech engine, or launches a model process before the Gateway serves HTTP is incorrect.
   - Keep eager `Gateway::from_config` assembly limited to its existing test and embedder use. Production `spawn`, `run`, tray, and packaged paths must use the empty shell plus queued provisioning.
-  - Keep the existing serialized, observable, cancellable worker in [Gateway commands](C:\Users\Vinnie\cursor\runvil\crates\gateway\src\commands.rs), but replace its bounded Tokio channel plus mirrored pending deque with one pending deque and `Notify`. Add no command, worker, lane, or detached provisioning task.
+  - Keep the existing serialized, observable, cancellable worker in `Gateway commands` (`crates/gateway/src/commands.rs`), but replace its bounded Tokio channel plus mirrored pending deque with one pending deque and `Notify`. Add no command, worker, lane, or detached provisioning task.
   - Mark the existing initial `LoadProfile` command as the only boot command allowed to load STT. Its remote and local work completes or publishes according to existing behavior before its isolated STT load attempt.
   - Evolve the speech facade only enough to publish one initial runtime into the already mounted route state and reject every later attempt.
 - Modules and interfaces:
-  - In [shared-sidecar file](C:\Users\Vinnie\cursor\runvil\crates\shared-sidecar\src\file.rs), rename `ConnectionFile` to `GatewayDiscoveryFile`; update exports, validation, stale detection, launch locking, shutdown, diagnostics, Gateway, Workshop, documentation, examples, and tests without changing serialized fields or `gateway.json`.
-  - In [Gateway commands](C:\Users\Vinnie\cursor\runvil\crates\gateway\src\commands.rs), move each `Command` into its `PendingEntry`, remove `QueuedCommand`, the Tokio sender and receiver, `QUEUE_CAPACITY`, transport-level `try_send`, and command-queue `QueueFull` handling. Retain one shared `Notify` and a single-worker ownership flag.
+  - In `shared-sidecar file` (`crates/shared-sidecar/src/file.rs`), rename `ConnectionFile` to `GatewayDiscoveryFile`; update exports, validation, stale detection, launch locking, shutdown, diagnostics, Gateway, Workshop, documentation, examples, and tests without changing serialized fields or `gateway.json`.
+  - In `Gateway commands` (`crates/gateway/src/commands.rs`), move each `Command` into its `PendingEntry`, remove `QueuedCommand`, the Tokio sender and receiver, `QUEUE_CAPACITY`, transport-level `try_send`, and command-queue `QueueFull` handling. Retain one shared `Notify` and a single-worker ownership flag.
   - `CommandQueue::enqueue` mutates only `QueueState.pending`; `spawn_worker` starts at most one worker; the worker repeatedly pops the next `PendingEntry` from shared state and sleeps with a lost-wakeup-safe check-and-notify loop.
   - Preserve `GatewayError::QueueFull` and its mappings for the separate dominion inference queue; remove only command-queue overflow production and tests.
-  - In [gateway-stt service](C:\Users\Vinnie\cursor\runvil\crates\gateway-stt\src\service.rs), replace production replacement APIs with empty facade construction, one guarded initial load, existing status, models, routes, and retained scripted construction.
-  - In [gateway-stt generation state](C:\Users\Vinnie\cursor\runvil\crates\gateway-stt\src\generation.rs), replace replaceable publication with one empty-to-ready publication guarded against a second attempt. Preserve only admission, session epoch, request, engine, and decode-job lifetime ownership needed by active work.
-  - In [Gateway commands](C:\Users\Vinnie\cursor\runvil\crates\gateway\src\commands.rs), identify the existing startup `LoadProfile` instance without adding another command variant. After its existing remote and local work, invoke the one guarded STT load with the command's progress tree and cancellation token.
-  - In [Gateway runner](C:\Users\Vinnie\cursor\runvil\crates\gateway\src\runner.rs), preserve the current bind-first sequence and enqueue only the existing boot profile command.
-  - In [Gateway profile switching](C:\Users\Vinnie\cursor\runvil\crates\gateway\src\profile_switch.rs) and [configuration Apply](C:\Users\Vinnie\cursor\runvil\crates\gateway\src\config_apply.rs), remove speech preparation, staging, publication, rollback, reconstruction, fatal shutdown, and progress stages.
-  - In [speech status](C:\Users\Vinnie\cursor\runvil\crates\gateway-stt\src\status.rs) and Gateway status serialization, remove the replacement `generation` field in Step 4 alongside the other replacement removals, while retaining `configured`, `ready`, and `gpu`. Loading remains visible through existing queue and progress status.
+  - In `gateway-stt service` (`crates/gateway-stt/src/service.rs`), replace production replacement APIs with empty facade construction, one guarded initial load, existing status, models, routes, and retained scripted construction.
+  - In `gateway-stt generation state` (`crates/gateway-stt/src/generation.rs`), replace replaceable publication with one empty-to-ready publication guarded against a second attempt. Preserve only admission, session epoch, request, engine, and decode-job lifetime ownership needed by active work.
+  - In `Gateway commands` (`crates/gateway/src/commands.rs`), identify the existing startup `LoadProfile` instance without adding another command variant. After its existing remote and local work, invoke the one guarded STT load with the command's progress tree and cancellation token.
+  - In `Gateway runner` (`crates/gateway/src/runner.rs`), preserve the current bind-first sequence and enqueue only the existing boot profile command.
+  - In `Gateway profile switching` (`crates/gateway/src/profile_switch.rs`) and `configuration Apply` (`crates/gateway/src/config_apply.rs`), remove speech preparation, staging, publication, rollback, reconstruction, fatal shutdown, and progress stages.
+  - In `speech status` (`crates/gateway-stt/src/status.rs`) and Gateway status serialization, remove the replacement `generation` field in Step 4 alongside the other replacement removals, while retaining `configured`, `ready`, and `gpu`. Loading remains visible through existing queue and progress status.
   - Preserve the fully loaded speech injection seam for route, embedder, and scripted tests without adding a reload API.
 - File and public API changes:
   - Replace the public Rust type name `ConnectionFile` with `GatewayDiscoveryFile` and rename directly related helpers and prose. Add no compatibility alias; the on-disk format remains compatible.
@@ -135,12 +135,12 @@ isProject: false
   - Delete replacement coordinator and snapshot machinery only after retained request and job ownership has moved into the smallest immutable runtime handle.
   - Remove public `PreparedSpeech`, `SpeechReplacement`, replacement methods, and explicit replacement shutdown behavior.
   - Add only the minimum one-time initial-load API required across the `gateway` and `gateway-stt` crate boundary.
-  - Add the browser predicate and toast in [ConfigStore](C:\Users\Vinnie\cursor\runvil\crates\gateway-config-ui\ui\src\services\config-store.ts) and [Config UI main](C:\Users\Vinnie\cursor\runvil\crates\gateway-config-ui\ui\src\main.ts).
+  - Add the browser predicate and toast in `ConfigStore` (`crates/gateway-config-ui/ui/src/services/config-store.ts`) and `Config UI main` (`crates/gateway-config-ui/ui/src/main.ts`).
 - Data, persistence, failure, security, and privacy constraints:
   - Desired persisted STT state may intentionally differ from the running boot snapshot until restart. Status and discovery describe the running lifecycle only.
   - No STT loading failure may request fatal Gateway shutdown.
   - A feature-disabled Gateway may still reject an active STT selection during cheap capability validation because that is not slow provisioning.
-  - Correct stale doc comments in [Gateway runner](C:\Users\Vinnie\cursor\runvil\crates\gateway\src\runner.rs) (the `spawn` and `run` doc comments) that claim provisioning runs before binding. Documentation must distinguish the eager test/embedder assembly seam from the bind-first production path.
+  - Correct stale doc comments in `Gateway runner` (`crates/gateway/src/runner.rs`) (the `spawn` and `run` doc comments) that claim provisioning runs before binding. Documentation must distinguish the eager test/embedder assembly seam from the bind-first production path.
 
 </implementation-contract>
 
@@ -161,8 +161,8 @@ isProject: false
   - Force artifact or engine failure and prove Gateway remains serving with speech not ready and no discovered speech models.
   - Prove one boot attempt from snapshot A, persist or select B through Apply and profile switching, and show the running process remains on A with no speech progress stages; a new process must load B.
   - Preserve authentication, Origin, overload, wire fixtures, Workshop relay, UI stream, native Whisper equivalence, and feature-disabled Gateway coverage.
-  - When replacement fixtures are deleted, remove the stale `engine_replacement` lookup from [Workshop Realtime relay](C:\Users\Vinnie\cursor\runvil\crates\workshop-server\tests\it\realtime_relay.rs) in the same change and run the exact relay integration target.
-  - When speech-only Gateway seams are removed, update [feature-disabled logging fixtures](C:\Users\Vinnie\cursor\runvil\crates\gateway\src\main\logging_tests.rs) in the same change and run default plus feature-disabled Gateway tests before component verification.
+  - When replacement fixtures are deleted, remove the stale `engine_replacement` lookup from `Workshop Realtime relay` (`crates/workshop-server/tests/it/realtime_relay.rs`) in the same change and run the exact relay integration target.
+  - When speech-only Gateway seams are removed, update `feature-disabled logging fixtures` (`crates/gateway/src/main/logging_tests.rs`) in the same change and run default plus feature-disabled Gateway tests before component verification.
   - Test the Config UI toast for qualifying success, unrelated success, failure, cancellation, duplicate suppression, and pre-refresh capture.
 - Regression, security, and performance:
   - Run portable workspace tests only while the Workshop sidecar is absent and with Workshop crates excluded. Then build the target-matched Gateway, stage it with `tools/stage-gateway-sidecar.mjs`, run Workshop and Workshop Server tests, and remove staging in guaranteed cleanup.

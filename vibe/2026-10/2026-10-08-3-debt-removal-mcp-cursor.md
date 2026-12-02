@@ -21,7 +21,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work
-  - Repository: `runvil` (`c:\Users\Vinnie\cursor\runvil`), branch `master`, clean worktree.
+  - Repository: `runvil` (`runvil`), branch `master`, clean worktree.
   - Baseline: `fb8f85cc178d3b15631950a4ff85ec8ed418dc94` (`upstream/master`). Endpoint: `7f4582548cece6a00d0b5d9499c70f9a8166366f` (`HEAD`). 19 commits, 287 files, +29,260 / -3,775, no merges.
   - Plan `vibe/2026-10-08-1-mcp-client-plugin.md`: commits `20aace8ee`, `e37308797`, `1004599c6`, `c74899f70`, `c9ed649bf`, `020292701`, plus the unplanned follow-up `a1201da73` (drops an unused `serde` dependency from `plugin-mcp`).
   - Plan `vibe/2026-10-08-2-copy-cursor-everywhere.md`: commits `65da9448e`, `ed187216c`, `c1b9bc97e`, `57c67ca18`, `87a6b52c8`, `24777abe9`, `a948b6392`, `d8ce41c51`, `59411a4c7`, `faeb3a98a`, `7f4582548`, plus the unplanned `475b96214` (replaces the workshop-ui rules with a copy-Cursor rule).

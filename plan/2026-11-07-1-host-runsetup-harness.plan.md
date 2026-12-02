@@ -58,7 +58,7 @@ flowchart LR
 
 ## Notes
 
-- **Repository:** `runvil/` in the workspace, at `c:\Users\Vinnie\cursor\runvil`. Every path in this plan is relative to it.
+- **Repository:** `runvil/` in the workspace. Every path in this plan is relative to the repository root.
 - **Build:** `cargo build` builds the default members, which are the Engine and its facades. The Workshop builds with `cargo build --locked -p workshop`. Source: `Cargo.toml:10-14`, `.github/workflows/ci.yml`.
 - **Package tests:** `cargo nextest run --locked -p <package>`. Source: `AGENTS.md:46-50`.
 - **Full suite:** run both of these. Source: `AGENTS.md:46-50`, `.github/workflows/ci.yml`.

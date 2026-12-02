@@ -69,7 +69,7 @@ Plugins live inside the Harness today, carry two-segment ids their authors fix, 
   - A prompt that doesn't declare an installed Plugin can call that Plugin's tools by full id, gets none of its prelude, and shows the model none of its tools unless its Lua adds them from `tools.offered()`.
   - `harness-plugins` no longer exists, and no prompt, fixture, or code in the repository names a `runvil/web/...` or `runvil/user-input/...` id. The package names `runvil/web` and `runvil/user-input` remain.
 - Constraints:
-  - Repository `runvil2` at `c:\Users\Vinnie\cursor\runvil2`. Work happens on a branch named `plugin-api`, created from `upstream/master` at commit `3e917d209`. That commit already gives each tool call its own filesystem identity, forked from the calling chain's and ended when the call ends (`access_spawn` in `crates/runvil-internal/engine/src/execute/scheduler/tool_call.rs`).
+  - Repository `runvil2` at `../runvil2`. Work happens on a branch named `plugin-api`, created from `upstream/master` at commit `3e917d209`. That commit already gives each tool call its own filesystem identity, forked from the calling chain's and ended when the call ends (`access_spawn` in `crates/runvil-internal/engine/src/execute/scheduler/tool_call.rs`).
   - Every path in this plan is relative to the repository root, including the targets of its Markdown links.
   - Crate linking only: a Plugin is a Rust crate the Host links and installs in code.
   - `runvil-plugin` is an Engine crate by name, and Engine crates may not depend on `tokio`, `tokio-util`, `async-trait`, or `reqwest` (`crates/build-xtask/src/engine_deps.rs`).

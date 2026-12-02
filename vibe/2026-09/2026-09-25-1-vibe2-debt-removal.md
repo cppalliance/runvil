@@ -27,7 +27,7 @@ isProject: false
 ## Product Requirements
 
 **Scope and target work**
-- Repository: `C:\Users\Vinnie\cursor\runvil2`, branch `vibe2`.
+- Repository: `../runvil2`, branch `vibe2`.
 - Baseline: `1fd82c62`. This is `upstream/master`, and it is also the merge base with `HEAD`. The local ref was not fetched.
 - Endpoint: `a6b9a747` (`HEAD`).
 - Target: 39 commits under two plans:

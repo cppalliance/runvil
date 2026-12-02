@@ -50,7 +50,7 @@ flowchart LR
   client --> loop
 ```
 
-Single new module: [`crates/runvil-core/src/normalize.rs`](C:\Users\Vinnie\src\cursor\runvil\crates\runvil-core\src\normalize.rs).
+Single new module: `crates/runvil-core/src/normalize.rs`.
 
 | Piece | Role |
 |---|---|
@@ -59,7 +59,7 @@ Single new module: [`crates/runvil-core/src/normalize.rs`](C:\Users\Vinnie\src\c
 | `OpenAiChatNormalizer` | Default impl: today's parse + synonyms + empty-text error |
 | `Error::EmptyModelReply` | Distinct from `MalformedResponse`; message names empty content (and that reasoning was ignored if present, without pasting it) |
 
-[`GatewayClient::complete`](C:\Users\Vinnie\src\cursor\runvil\crates\runvil-core\src\client.rs) calls the normalizer instead of private `parse_completion`. For slender drop-in without threading every Host: store `Arc<dyn CompletionNormalizer>` on `GatewayClient`, defaulting to `OpenAiChatNormalizer` in `new` / `from_env`. A later Host can construct with another impl; execute and RunOptions stay unchanged.
+`GatewayClient::complete` (`crates/runvil-core/src/client.rs`) calls the normalizer instead of private `parse_completion`. For slender drop-in without threading every Host: store `Arc<dyn CompletionNormalizer>` on `GatewayClient`, defaulting to `OpenAiChatNormalizer` in `new` / `from_env`. A later Host can construct with another impl; execute and RunOptions stay unchanged.
 
 Execute tool loop: `EmptyModelReply` from `complete` fires `MODEL_TURN_FAILED` and fails the run. Remove the soft path that observes `MODEL_REPLY_EMPTY` and continues with `reply == ""` - empty text must not reach epilogs. Truncation (`finish_reason == length`) remains an observer detail only when text is non-empty; empty+length is still `EmptyModelReply`. Retire or repurpose `MODEL_REPLY_EMPTY` in docs so it is not described as a successful-run signal.
 
@@ -67,7 +67,7 @@ Execute tool loop: `EmptyModelReply` from `complete` fires `MODEL_TURN_FAILED` a
 
 ## Steps (lean vibe)
 
-Governing guides: [vibe-rulebook](C:\Users\Vinnie\src\cursor\tools-public\rulebooks\vibe-rulebook.md) + [rust-rulebook](C:\Users\Vinnie\src\cursor\tools-public\rulebooks\rust-rulebook.md). Lean protocol: targeted tests in implementer; parallel full suite + diff-only review; **one amend round**; max three findings; never ask between steps. Scratch: `cabinet/_scratch/vibe-review-runvil-normalize/vibe-review.md`.
+Governing guides: `../tools-public/rulebooks/vibe-rulebook.md` + `../tools-public/rulebooks/rust-rulebook.md`. Lean protocol: targeted tests in implementer; parallel full suite + diff-only review; **one amend round**; max three findings; never ask between steps. Scratch: `cabinet/_scratch/vibe-review-runvil-normalize/vibe-review.md`.
 
 ### Step 1 - Normalize module + hard-fail empty text
 

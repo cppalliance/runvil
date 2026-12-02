@@ -23,7 +23,7 @@ isProject: false
 
 ## Product Requirements
 
-- Scope and target work: the Plugin Harness redesign run, plan `vibe/2026-09-28-2-capability-harness-redesign.md`, commits `255ffa14` through `9fd8e981` on `master`, baseline `a7e50ec5`. The debt collector analyzed all 15 target commits and challenged its own findings; this plan carries the result, plus the small fixes the operator asked for: the one item the run's ledger deferred, and four small corrections taken from the collector's rejected candidates. The repository is `c:\Users\Vinnie\cursor\runvil`, and every path below is relative to it.
+- Scope and target work: the Plugin Harness redesign run, plan `vibe/2026-09-28-2-capability-harness-redesign.md`, commits `255ffa14` through `9fd8e981` on `master`, baseline `a7e50ec5`. The debt collector analyzed all 15 target commits and challenged its own findings; this plan carries the result, plus the small fixes the operator asked for: the one item the run's ledger deferred, and four small corrections taken from the collector's rejected candidates. The repository is `runvil`, and every path below is relative to it.
 - Cleanup goals: one read-only proxy builder in the Lua crate instead of three copies; a refusal notice that no longer names a registered Plugin as missing; three doc corrections the run made necessary; a CI docs step that fails when a private-item doc link in `runvil-engine` breaks.
 - Non-goals: any run-log compatibility work (owner decision under D1-1); private-item docs gates for crates other than `runvil-engine`; any behavior change beyond D1-18's notice.
 - Success criteria:

@@ -98,7 +98,7 @@ crates/runvil-core-tests/
       real-tool-call.md
 ```
 
-- Move the user-created [`runvil-core/tests/valid/1.md`](C:/Users/Vinnie/src/cursor/runvil/crates/runvil-core/tests/valid/1.md) to `runvil-core-tests/prompts/valid/minimal.md` and use it as the canonical minimum prompt after version removal.
+- Move the user-created `crates/runvil-core/tests/valid/1.md` to `runvil-core-tests/prompts/valid/minimal.md` and use it as the canonical minimum prompt after version removal.
 - Register each fixture explicitly with `include_str!`; do not add directory discovery, TOML manifests, generated loaders, or build scripts.
 - Valid cases assert parsed structure. Invalid cases assert the error variant and a stable message fragment. Execution cases assert result, store effects, and exact `(execution, section, detail)` checkpoints without a live network or model.
 - Keep current inline tests for exact fence near-misses, individual malformed fields, instruction budgets, mock gateway wire behavior, and picker policy.

@@ -18,7 +18,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work:
-  - Repository `c:\Users\Vinnie\cursor\runvil2`. Every path below is relative to its root.
+  - Repository `../runvil2`. Every path below is relative to its root.
   - Target `f4f92899..6a0ad504`: `aeb31b78`, `7cabddf7`, `aa137b5e`, `dbd53ec5`, `e66d08fe`, `6a0ad504`. These are the six commits of [cppalliance/runvil#81](https://github.com/cppalliance/runvil/pull/81) on branch `vibe2`.
   - The baseline `f4f92899` is `upstream/master`. The disposition ref is `6a0ad504`, and the design record is `vibe/2026-09-27-1-fork-shared-ui-look.md`.
 - Cleanup goals:
@@ -70,17 +70,17 @@ isProject: false
 
 ## Technical Design
 
-- Install-root bound in [crates/build-ui/src/lib.rs](c:\Users\Vinnie\cursor\runvil2\crates\build-ui\src\lib.rs) (D1-1, D1-3):
+- Install-root bound in `../runvil2/crates/build-ui/src/lib.rs` (D1-1, D1-3):
   - Add a private helper `install_root(ui_dir: &Path) -> PathBuf`. It returns the directory holding `nearest_lockfile(ui_dir)`, or `normalize(ui_dir)` when there is no lockfile.
   - `find_esbuild` checks `node_modules/.bin/esbuild` (`esbuild.cmd` on Windows) in `normalize(ui_dir)` and each ancestor up to and including `install_root(ui_dir)`, never above it. The Gateway config UI then searches only its own `ui/`, and the Workshop UI searches `ui/` and `crates/workshop/`.
   - `workspace_members` reads `package.json` only in `normalize(ui_dir)` and its ancestors up to and including `install_root(ui_dir)`. The Workshop still finds `crates/workshop/package.json`. The Gateway reads only its own manifest and gets `None`, so a `package.json` above the checkout is never read.
   - The `find_esbuild` doc comment says where the search stops. The module doc's "there is no fallback" is true again and stays as written.
   - No signature changes, and neither the watch list nor the text of the missing-install error changes. `esbuild_command` (line 321) may take its error directory from `install_root`.
 - Palette token for the hover mix (D1-2):
-  - [crates/workshop/look/tokens.css](c:\Users\Vinnie\cursor\runvil2\crates\workshop\look\tokens.css): in the "Accent and semantics" block, after `--accent-dim` (line 95), add `--accent-bright: color-mix(in srgb, var(--accent) 88%, #ffffff);`. The name must not be one of the 13 deleted Gateway alias names, so `--accent-hover` is ruled out.
-  - [crates/workshop/look/controls.css](c:\Users\Vinnie\cursor\runvil2\crates\workshop\look\controls.css) line 48: `.button-primary:hover` uses `background: var(--accent-bright);`. The computed color is the same.
+  - `../runvil2/crates/workshop/look/tokens.css`: in the "Accent and semantics" block, after `--accent-dim` (line 95), add `--accent-bright: color-mix(in srgb, var(--accent) 88%, #ffffff);`. The name must not be one of the 13 deleted Gateway alias names, so `--accent-hover` is ruled out.
+  - `../runvil2/crates/workshop/look/controls.css` line 48: `.button-primary:hover` uses `background: var(--accent-bright);`. The computed color is the same.
 - Theming sentences (D1-2):
-  - [crates/workshop/look/AGENTS.md](c:\Users\Vinnie\cursor\runvil2\crates\workshop\look\AGENTS.md) line 7: replace "A designer themes the family by editing `semantic.css`." with a sentence saying two things. Colors, and every `look` component, are themed in `tokens.css`. `sizes.css` and `semantic.css` hold the size scale and the semantic aliases that Workshop UI component CSS reads as `--ws-*` tokens.
+  - `../runvil2/crates/workshop/look/AGENTS.md` line 7: replace "A designer themes the family by editing `semantic.css`." with a sentence saying two things. Colors, and every `look` component, are themed in `tokens.css`. `sizes.css` and `semantic.css` hold the size scale and the semantic aliases that Workshop UI component CSS reads as `--ws-*` tokens.
   - `AGENTS.md` line 89 and `.cursor/rules/workshop-spa.mdc` line 20, kept worded the same:
     - The opening rule applies to Workshop UI component CSS.
     - Replace "A designer themes the family by editing look/semantic.css." with a sentence saying that sizes and elevation are themed in `look/semantic.css`, and colors in `look/tokens.css`, which `look`'s own component sheets read directly.

@@ -450,7 +450,7 @@ Each work item ships its tests in the same commit. Unit tests pin the new types 
   - Note: the facade does not re-export `Pack`, so `ToolInfo`'s doc names `Pack::render` in plain text. An intra-doc link would fail `xtask api --check`.
   - Note: the discovery tools are modeled on Cursor's pair, `GetDynamicTools(namespace?, toolName?, pattern?)` with an RE2 pattern of at most 256 characters, and `CallDynamicTool(namespace, toolName, arguments, mcpDetails?)`.
   - Note: `ToolCallOrigin.section` and `ToolCallOrigin.execution` are the section's and the run's names, so two entries of one section share both. That is why the origin gains the entry id.
-  - Note: the plan was checked against `runvil` commit `c27899e7a` with a clean tree. Line numbers may drift, and symbol names are the reliable anchors. The repositories are `c:\Users\Vinnie\cursor\runvil` and `c:\Users\Vinnie\cursor\runvil-docs`.
+  - Note: the plan was checked against `runvil` commit `c27899e7a` with a clean tree. Line numbers may drift, and symbol names are the reliable anchors. The repositories are `runvil` and `../runvil-docs`.
 
 ### Deferred and Out of Scope
 
@@ -484,7 +484,7 @@ Each work item ships its tests in the same commit. Unit tests pin the new types 
   - UI types: `npm run typecheck --workspaces --if-present` in `crates/workshop` and `npm run typecheck` in `crates/gateway/config-ui/ui`;
   - supply chain: `cargo deny check` and `cargo audit` (both installed), and `cargo tree --locked -p gateway -e normal -i ring --depth 0` must find no `ring`, because the gateway links only the aws-lc-rs rustls backend.
 - Formatter check command: `cargo fmt --all --check` (rustfmt `style_edition = "2024"`; the pre-commit hook runs it). The TypeScript packages have no formatter or linter config; `tsc --noEmit` typechecks them.
-- Docs command: `$env:RUSTDOCFLAGS='-D warnings'; cargo doc --workspace --no-deps --all-features --exclude workshop --exclude workshop-server --exclude workshop-server-api`. With the same flags, CI also runs `cargo doc -p runvil --no-deps` and `cargo doc -p harness --no-deps` (default features, as consumers read them), `cargo doc --locked --no-deps --all-features -p runvil-engine --document-private-items`, and on Windows `cargo doc --locked --no-deps -p workshop-server --document-private-items`. The docs site books build from the sibling `runvil-docs` checkout: `$env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only` (mdBook is on PATH; `MDBOOK` overrides it).
+- Docs command: `$env:RUSTDOCFLAGS='-D warnings'; cargo doc --workspace --no-deps --all-features --exclude workshop --exclude workshop-server --exclude workshop-server-api`. With the same flags, CI also runs `cargo doc -p runvil --no-deps` and `cargo doc -p harness --no-deps` (default features, as consumers read them), `cargo doc --locked --no-deps --all-features -p runvil-engine --document-private-items`, and on Windows `cargo doc --locked --no-deps -p workshop-server --document-private-items`. The docs site books build from the sibling `runvil-docs` checkout: `$env:RUNVIL_DOCS='../runvil-docs'; cargo xtask site --books-only` (mdBook is on PATH; `MDBOOK` overrides it).
 - Test placement and naming conventions:
   - Unit tests: a small file keeps an inline `#[cfg(test)] mod tests { ... }` at its end (about 150 files do); otherwise the tests sit in a sibling `foo-tests.rs` wired as `#[cfg(test)] #[path = "foo-tests.rs"] mod tests;`, split further as `foo-tests-<label>.rs`. A module directory uses `foo/tests.rs`, which wires its splits as `#[path = "tests-<label>.rs"] mod <label>;` (for example `lua/src/tools/tests.rs`). Large suites get a `src/<module>/tests/` directory, one file per topic with `<topic>-<label>.rs` splits (for example `engine/src/execute/tests/debug_and_counts-infer-rounds.rs`).
   - Integration tests: one binary per crate at `tests/it/main.rs`, or `tests/suite/main.rs` for the `runvil` and `harness` facades, with topic modules beside `main.rs` and data in `tests/fixtures/`, `tests/prompts/`, or `tests/common/`. A few crates keep standalone targets: `gateway/stt/backend-whisper/tests/native_*.rs`, `gateway/stt/engine/tests/*.rs`, `gateway/cloud-providers/tests/sheet_binary.rs`, and `build-workshop/tests/interruption.rs`.
@@ -531,7 +531,7 @@ Each work item ships its tests in the same commit. Unit tests pin the new types 
 
 ## Execution Instructions
 
-The steps run in order, and each lands as one commit holding its code and its tests, with the step's name as the commit subject. Steps 4, 7, 9, and 13 commit in `c:\Users\Vinnie\cursor\runvil-docs`; every other step commits in `c:\Users\Vinnie\cursor\runvil`. Run each Tests command as written from `c:\Users\Vinnie\cursor\runvil`, one at a time, in Windows PowerShell 5.1, which has no `&&`. A command listed with an expected output passes when it prints that output; every other command passes when it exits 0.
+The steps run in order, and each lands as one commit holding its code and its tests, with the step's name as the commit subject. Steps 4, 7, 9, and 13 commit in `../runvil-docs`; every other step commits in `runvil`. Run each Tests command as written from `runvil`, one at a time, in Windows PowerShell 5.1, which has no `&&`. A command listed with an expected output passes when it prints that output; every other command passes when it exits 0.
 
 Components, in dependency order, each with its pieces:
 
@@ -694,10 +694,10 @@ While iterating, run `cargo nextest run --locked -p runvil-model-client -p runvi
 
 - Component: Per-section tool sets
 - Tests:
-  - `$env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only`
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n -i -F -e "rendered tool list" -e "rendered list" -e "dynamic list" -e "dynamic-list" -e "run's offering" -e "out of the offering" -e "out of its offering" -e "Engine chooses" -e "[A-Za-z0-9_.-]" -- src`, which prints nothing
+  - `$env:RUNVIL_DOCS='../runvil-docs'; cargo xtask site --books-only`
+  - `git -C ../runvil-docs grep -n -i -F -e "rendered tool list" -e "rendered list" -e "dynamic list" -e "dynamic-list" -e "run's offering" -e "out of the offering" -e "out of its offering" -e "Engine chooses" -e "[A-Za-z0-9_.-]" -- src`, which prints nothing
 
-Commit in `c:\Users\Vinnie\cursor\runvil-docs`. The guide describes step 3's behavior, so read the merge's rules and error text in runvil before writing them down.
+Commit in `../runvil-docs`. The guide describes step 3's behavior, so read the merge's rules and error text in runvil before writing them down.
 
 In `src/language/12-tools.md`:
 
@@ -833,11 +833,11 @@ While iterating, run `cargo nextest run --locked -p runvil-lua -p runvil-engine 
 
 - Component: Dynamic tool discovery
 - Tests:
-  - `$env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only`
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n -i -F -e "nothing reads" -e "model cannot reach" -- src/language/12-tools.md src/language/17-quick-reference.md`, which prints nothing
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -c -F -e "CallDynamicTool" -- src/language/12-tools.md src/language/17-quick-reference.md`, which prints a count for both files
+  - `$env:RUNVIL_DOCS='../runvil-docs'; cargo xtask site --books-only`
+  - `git -C ../runvil-docs grep -n -i -F -e "nothing reads" -e "model cannot reach" -- src/language/12-tools.md src/language/17-quick-reference.md`, which prints nothing
+  - `git -C ../runvil-docs grep -c -F -e "CallDynamicTool" -- src/language/12-tools.md src/language/17-quick-reference.md`, which prints a count for both files
 
-Commit in `c:\Users\Vinnie\cursor\runvil-docs`. Read step 6's tool text, parameters, and refusal text in runvil before quoting them.
+Commit in `../runvil-docs`. Read step 6's tool text, parameters, and refusal text in runvil before quoting them.
 
 - In `src/language/12-tools.md`, replace the text that says nothing reads the Dynamic Set yet, so the model cannot reach a dynamic tool (in the section on `tools.offer_dynamic`, and the cheat-sheet comment "which nothing reads yet"), and in `src/language/17-quick-reference.md` the `tools.offer_dynamic` row's "which the model cannot reach": describe the two discovery tools in their place.
 - Document both tools in `12-tools.md`:
@@ -912,11 +912,11 @@ While iterating, run `cargo nextest run --locked -p runvil-lua -p runvil-engine 
 
 - Component: Tool stats
 - Tests:
-  - `$env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only`
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n -F -e "tools.calls" -e "toolscalls" -- src plans`, which prints nothing
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n -F -e "## Calling tools from Lua and counting calls" -- src/language/12-tools.md`, which prints exactly one line
+  - `$env:RUNVIL_DOCS='../runvil-docs'; cargo xtask site --books-only`
+  - `git -C ../runvil-docs grep -n -F -e "tools.calls" -e "toolscalls" -- src plans`, which prints nothing
+  - `git -C ../runvil-docs grep -n -F -e "## Calling tools from Lua and counting calls" -- src/language/12-tools.md`, which prints exactly one line
 
-Commit in `c:\Users\Vinnie\cursor\runvil-docs`. Read step 8's error text in runvil before quoting it.
+Commit in `../runvil-docs`. Read step 8's error text in runvil before quoting it.
 
 - Every mention of `tools.calls` moves to `tools.stats` in `src/language/12-tools.md` (its counting headings "Counting calls with `tools.calls`" and "When `tools.calls` appears", its table of `tools` members, the sentence that says `calls` joins that table, the list of errors `pcall` catches, the cheat sheet, and every example that reads a count), `src/language/17-quick-reference.md`, `src/language/03-blocks-and-prose.md`, and `plans/build-language-guide.md`. Update the in-chapter links to each renamed heading. Keep the heading "Calling tools from Lua and counting calls" in `12-tools.md` unchanged, so its links from chapters 01, 03, 04, 05, 07, 08, 09, 13, 14, 15, and 17 stand.
 - `src/language/07-substitution.md` and `src/language/09-the-store.md` hold no literal `tools.calls`. Name `tools.stats` where they describe the section's call counts, such as 09's refused store fork that still counts toward the tool-call counts, and keep 07's `sys.model` passage, which ties `sys.model` to the section's first tool call and stays true.
@@ -1089,9 +1089,9 @@ While iterating, run `cargo nextest run --locked -p harness -p harness-runner -p
 
 - Component: Late rendering
 - Tests:
-  - `$env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only`
+  - `$env:RUNVIL_DOCS='../runvil-docs'; cargo xtask site --books-only`
 
-Commit in `c:\Users\Vinnie\cursor\runvil-docs`.
+Commit in `../runvil-docs`.
 
 Most of this step landed early, under the docs rule, in runvil-docs `c583376` ("Document what a Pack's render can change"), written before step 12's commit message. Check each bullet below against the guide and fix only what is still missing or wrong; when nothing is, change nothing, and the step is marked complete on its Tests line with no commit.
 

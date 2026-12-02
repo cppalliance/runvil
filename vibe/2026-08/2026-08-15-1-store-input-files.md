@@ -113,7 +113,7 @@ All five parameters are flat strings. Any model can fill this in.
 
 File input, file output:
 ```json
-{ "prompt": "papergate", "args": "Focus on ABI", "input_file": "c:/papers/p2996r7.md", "output_file": "c:/output/report.md" }
+{ "prompt": "papergate", "args": "Focus on ABI", "input_file": "papers/p2996r7.md", "output_file": "output/report.md" }
 ```
 
 Text input, inline output:
@@ -215,9 +215,9 @@ impl StoreRef {
 ## Execution References
 
 Load these before building:
-- `c:\Users\Vinnie\src\cursor\tools-public\rulebooks\rust-rulebook.md` - Rust coding standards (formatting, errors, API design, testing, docs)
-- `c:\Users\Vinnie\src\cursor\tools-public\rulebooks\vibe-rulebook.md` - Work loop: plan into testable commits, coder/review-and-fix/verify subagents
-- `c:\Users\Vinnie\src\cursor\tools-public\tools\architect.md` - Design doc updates (integrate into existing per-crate docs, not a new file)
+- `../tools-public/rulebooks/rust-rulebook.md` - Rust coding standards (formatting, errors, API design, testing, docs)
+- `../tools-public/rulebooks/vibe-rulebook.md` - Work loop: plan into testable commits, coder/review-and-fix/verify subagents
+- `../tools-public/tools/architect.md` - Design doc updates (integrate into existing per-crate docs, not a new file)
 
 ## Design Decisions (settled)
 

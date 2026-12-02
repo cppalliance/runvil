@@ -80,7 +80,7 @@ flowchart LR
 
 Everything a fresh session needs, nothing here requires the chat that wrote this plan.
 
-- **Repo**: `c:\Users\Vinnie\cursor\runvil` (a git repo; worktree was clean when this plan was written - verify with `git status` before step 1 and stop if dirty). All linked paths in this plan are relative to the workspace root `c:\Users\Vinnie\cursor`.
+- **Repo**: `runvil` (a git repo; worktree was clean when this plan was written - verify with `git status` before step 1 and stop if dirty). All linked paths in this plan are relative to the workspace root `..`.
 - **Governing rulebooks**: `tools-public/rulebooks/vibe-rulebook.md` (execution protocol; subagent dispatches name its `<rule-book>`, `<code-review>`, and `<commit-message>` tag blocks) and `tools-public/rulebooks/rust-rulebook.md` (Rust standards). Read both before step 1.
 - **House rules manifest** (vibe rule 3): `runvil/AGENTS.md` governs everything. Per-crate files bind their crates: `crates/runvil-transcribe/AGENTS.md`, `crates/runvil-gateway-local/AGENTS.md`, `crates/runvil-gateway/AGENTS.md`, `crates/runvil-gateway-client/AGENTS.md`, `crates/runvil-workshop-server/AGENTS.md`. tool-picker, mcp-server, cli, and dev have no crate-level file - the root governs them. The new crate gets `crates/runvil-progress/AGENTS.md` written in the sibling convention as part of step 1.
 - **Scratch files**: `vibe-ledger.md` and `vibe-review.md` live in `cabinet/_scratch/progress-rollout/` (create the directory at run start).

@@ -136,7 +136,7 @@ No React. All vanilla TS with Tiptap's framework-agnostic API.
 
 ## Rulebook Constraints
 
-All paths in this plan are relative to the workspace root `c:\Users\Vinnie\cursor`.
+All paths in this plan are relative to the workspace root `..`.
 
 Governing rule files for every dispatch (read before working; their rules bind):
 - `runvil/AGENTS.md` (repo root)
@@ -471,7 +471,7 @@ Recovered from the producing chat sessions by the plan ledger on 2026-09-04. Eve
 
 ## Origin and intent
 
-The creator chat opened with "Find the UI for the agent window here C:\Users\Vinnie\AppData\Local\Programs\cursor" - the first move was to read Cursor's installed source, not to design from imagination. The goal, verbatim: "I want to replicate the look and feel and behavior of Cursor's agent window, but in my runvil/crates/runvil-workshop/"
+The creator chat opened by asking to locate the agent window UI under `%LOCALAPPDATA%/Programs/cursor` - the first move was to read Cursor's installed source, not to design from imagination. The goal, verbatim: "I want to replicate the look and feel and behavior of Cursor's agent window, but in my runvil/crates/runvil-workshop/"
 
 The decisive scoping sentence: "I want a clone of Cursor's agent window, when it is in project mode (a visible workspace tree showing folders, not the glass shit). Dont just add everything, get the scaffold in place for what we currently support, which is I think just the chat." This is why the plan builds full visual surface (mode dropdown, token ring, mention chips) with stubbed or absent backends - everything visible, wired only where the backend exists.
 

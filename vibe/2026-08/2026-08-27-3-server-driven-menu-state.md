@@ -70,15 +70,15 @@ isProject: false
 
 # Server-Driven Menu State
 
-All paths are relative to the repository root `c:\Users\Vinnie\cursor\runvil` unless prefixed otherwise.
+All paths are relative to the repository root `runvil` unless prefixed otherwise.
 
 ## Execution protocol
 
 - Execute one numbered step per commit, code and tests in the same commit, in the order listed. Steps 1-9 are each independent of everything after them and of each other; steps 10, 11, and 13 are mutually independent and may build in any order among themselves; every other step depends on the steps before it.
 - Dispatch each step's coder and review subagents with these rulebook paths, instructing them to read each before working:
-  - `c:\Users\Vinnie\cursor\tools-public\rulebooks\rust-rulebook.md` for any step touching `crates/`
-  - `c:\Users\Vinnie\cursor\tools-public\rulebooks\typescript-rulebook.md` for any step touching `crates/runvil-ws-server/ui/src/`
-  - `c:\Users\Vinnie\cursor\tools-public\rulebooks\html-css-rulebook.md` for any step touching `.html` or `.css` files
+  - `../tools-public/rulebooks/rust-rulebook.md` for any step touching `crates/`
+  - `../tools-public/rulebooks/typescript-rulebook.md` for any step touching `crates/runvil-ws-server/ui/src/`
+  - `../tools-public/rulebooks/html-css-rulebook.md` for any step touching `.html` or `.css` files
 - AGENTS.md manifest (paths only; each dispatch names the root file plus every file on the ancestor chain of the step's touched files): `AGENTS.md` (root), `crates/runvil-ws-server/AGENTS.md`, `crates/runvil-ws-server/ui/AGENTS.md`, `crates/runvil-ws/AGENTS.md`. The gateway crate has no crate-level file; the root file governs it.
 - The server crate's binding rules, restated from its AGENTS.md: two-zone error policy (startup fails loudly; runtime degrades, never panics), one task owns each WebSocket, every pushed frame classified in the protocol module's delivery contract, module sizes gated by `crates/runvil-ws-server/module-ceilings.toml` (a new module needs a ceiling entry in the same commit; growth past +30 lines needs the ceiling raised in the same commit with the reason in the message).
 - The UI's binding rules, restated from its AGENTS.md: one-way layer imports (`ui` -> `services` -> `base`), no module-level mutable shared state (shared state lives in a service class with a change emitter, constructed in `main.ts`), vendored code under `ui/src/chat/` is never edited - extend it only through its plugin hooks.

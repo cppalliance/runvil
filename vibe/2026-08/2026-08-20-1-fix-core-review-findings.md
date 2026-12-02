@@ -58,7 +58,7 @@ isProject: false
 
 # Fix runvil-core review findings
 
-Source of truth for every finding: `cabinet/_output/code-review-runvil-core.md` (machine-readable: `cabinet/_scratch/code-review-runvil-core/final_findings.json`). All commits land on `master` in `c:\Users\Vinnie\src\cursor\runvil` (clean tree, tracks origin/master; do NOT push). Commit messages: lowercase imperative per repo history. Per AGENTS.md: prefer existing facilities, doc comments on public items, update docs when behavior changes.
+Source of truth for every finding: `cabinet/_output/code-review-runvil-core.md` (machine-readable: `cabinet/_scratch/code-review-runvil-core/final_findings.json`). All commits land on `master` in `runvil` (clean tree, tracks origin/master; do NOT push). Commit messages: lowercase imperative per repo history. Per AGENTS.md: prefer existing facilities, doc comments on public items, update docs when behavior changes.
 
 ## Pre-flight
 

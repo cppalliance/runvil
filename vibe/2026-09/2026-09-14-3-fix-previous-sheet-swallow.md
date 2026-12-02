@@ -11,7 +11,7 @@ isProject: false
 
 ## Product Requirements
 
-- Scope and target work: the provider-model-sheets run (`1537ecf2..970f3c29`, 12 commits) in `c:\Users\Vinnie\cursor\runvil`. One accepted debt: DEBT-PMS-1 (introduced by `8e27fe60`, interacting with `79d1d691`).
+- Scope and target work: the provider-model-sheets run (`1537ecf2..970f3c29`, 12 commits) in `runvil`. One accepted debt: DEBT-PMS-1 (introduced by `8e27fe60`, interacting with `79d1d691`).
 - The debt: `crates/shared-cloud-providers/src/main.rs` `previous_sheet` returns `None` on any `fetch_sheet` error (transport, non-success status, parse failure) with only a stderr note. With `previous: None`, `crates/shared-cloud-providers/src/sheet.rs` `stale_or_unavailable` records every failed provider fetch as `unavailable` with an empty model list, and the binary writes the sheet and exits 0. A transient outage or misconfigured `MODELS_SHEET_PREVIOUS_URL` therefore publishes a sheet that replaces last-known-good data with empty slices - defeating the "never drops data" contract in exactly the double-failure case it exists for, with no signal to the workflow to withhold publication.
 - Cleanup goals: a configured-but-unreachable or unparseable previous-sheet URL is fatal (nonzero exit, no output written); a genuinely absent release (URL unset, or HTTP 404) is tolerated as first run.
 - Non-goals: no schema, wire, or public-API changes; no changes to provider fetch/normalization; no changes to the aggregation workflow repo (not yet created); the 8 rejected candidates (R1-R8) stay as recorded.

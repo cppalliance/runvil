@@ -114,7 +114,7 @@ Fold each finding that stays inside the step's file set into the same commit. Re
 
 ### Step 7: design document
 
-After implementation is complete, generate the design document: spawn one subagent whose entire prompt is - read this plan at c:\Users\Vinnie\.cursor\plans\untrusted_global_and_vm_reorder_42176da9.plan.md, grep for `<design-doc>`, and follow the block inside it. Move the generated `design-runvil-store-and-vm-rework.md` into `crates/runvil-core/` beside `design-core.md`.
+After implementation is complete, generate the design document: spawn one subagent whose entire prompt is - read this plan at `vibe/2026-08/2026-08-18-3-untrusted-global-vm-reorder.md`, grep for `<design-doc>`, and follow the block inside it. Move the generated `design-runvil-store-and-vm-rework.md` into `crates/runvil-core/` beside `design-core.md`.
 
 <design-doc>
 OUTPUT A DESIGN DOCUMENT, NOT CODE. Write one markdown file, design-runvil-store-and-vm-rework.md,

@@ -24,7 +24,7 @@ isProject: false
 
 ### Context for a fresh reader
 
-- Repository: `c:\Users\Vinnie\cursor\runvil` (git, branch `master`). Paths are relative to it.
+- Repository: `runvil` (git, branch `master`). Paths are relative to it.
 - Baseline: commit `bc49d9670` (Close plan: easy-fixes). Every line number and count here was verified there; search by name if they have moved.
 - Shell: PowerShell on Windows. `$env:NAME='value'; <command>` sets a variable for the rest of the session, which is harmless for the gates below.
 - Terms:

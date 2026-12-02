@@ -72,7 +72,7 @@ Preserved review evidence in `cabinet/_scratch/runvil-crate-review/` and `cabine
 
 ## Fixed scope and order
 
-Review all Rust source, test, fixture, integration-test, and build-script files under [runvil](C:\Users\Vinnie\src\cursor\runvil), plus each crate's `Cargo.toml` and the root workspace [Cargo.toml](C:\Users\Vinnie\src\cursor\runvil\Cargo.toml), excluding generated build output and dependencies. Process crates strictly in this topological order:
+Review all Rust source, test, fixture, integration-test, and build-script files under `runvil`, plus each crate's `Cargo.toml` and the root workspace `Cargo.toml`, excluding generated build output and dependencies. Process crates strictly in this topological order:
 
 1. `runvil-tool-picker`
 2. `runvil-core`
@@ -83,19 +83,19 @@ Review all Rust source, test, fixture, integration-test, and build-script files 
 7. `runvil-dev`
 8. `runvil-mcp-server`
 
-The root [Cargo.toml](C:\Users\Vinnie\src\cursor\runvil\Cargo.toml), each crate manifest, existing crate design documents, and [rust-rulebook.md](C:\Users\Vinnie\src\cursor\tools-public\rulebooks\rust-rulebook.md) provide review context.
+The root `Cargo.toml`, each crate manifest, existing crate design documents, and `../tools-public/rulebooks/rust-rulebook.md` provide review context.
 
 Three rulebooks bind this pipeline and are cited by path, never copied into the plan or into a dispatched prompt:
 
-- [rust-rulebook.md](C:\Users\Vinnie\src\cursor\tools-public\rulebooks\rust-rulebook.md) is the review criteria, the API-design law (section 6), and the verification gate list (section 12).
-- [vibe-rulebook.md](C:\Users\Vinnie\src\cursor\tools-public\rulebooks\vibe-rulebook.md) sets the subagent loop, the code-review checks, and fix-forward completion.
-- [prompts-rulebook.md](C:\Users\Vinnie\src\cursor\tools-public\rulebooks\prompts-rulebook.md) sets dispatch-by-reference, capped returns, and the main-context token contract.
+- `../tools-public/rulebooks/rust-rulebook.md` is the review criteria, the API-design law (section 6), and the verification gate list (section 12).
+- `../tools-public/rulebooks/vibe-rulebook.md` sets the subagent loop, the code-review checks, and fix-forward completion.
+- `../tools-public/rulebooks/prompts-rulebook.md` sets dispatch-by-reference, capped returns, and the main-context token contract.
 
 ## Operating discipline (applies to every crate loop)
 
 Main context holds only: the plan, current crate name, current step, file inventory paths, artifact paths, bounded Git lines, and each subagent's capped return. Main context never holds: raw source, findings bodies, API-design bodies, diffs, or build and test logs. Every subagent reads large inputs from disk and returns at most 2000 tokens of distilled findings plus artifact paths; when a result exceeds that, it returns a summary plus the path to the full file.
 
-Dispatch every subagent by reference. Each task prompt carries the target file path, the three rulebook paths, the relevant artifact paths, and the task's few variable values. It does not inline rulebook text or criteria blocks. Each review task instructs the subagent to read [rust-rulebook.md](C:\Users\Vinnie\src\cursor\tools-public\rulebooks\rust-rulebook.md) from its path before analyzing.
+Dispatch every subagent by reference. Each task prompt carries the target file path, the three rulebook paths, the relevant artifact paths, and the task's few variable values. It does not inline rulebook text or criteria blocks. Each review task instructs the subagent to read `../tools-public/rulebooks/rust-rulebook.md` from its path before analyzing.
 
 Assemble multi-file inputs through the shell, not through the write tool. The synthesis agent receives its crate's findings as a single shell-concatenated file so the combined payload never travels as a tool-call argument.
 
@@ -118,7 +118,7 @@ Run this only after the recovery-and-reset section completes and `HEAD` is `66e7
 
 Launch one fresh subagent for every `.rs` file in the current crate, plus one for the crate's `Cargo.toml`. Agents may run in parallel within that crate, but no agent is reused and no next-crate work begins.
 
-Each `.rs` task prompt carries the target source path, the mirrored findings-file path to create, and the three rulebook paths. The agent reads its assigned source, relevant module ancestry and manifest context, and reads [rust-rulebook.md](C:\Users\Vinnie\src\cursor\tools-public\rulebooks\rust-rulebook.md) from its path before analyzing. It writes exactly one `*.findings.md` artifact containing:
+Each `.rs` task prompt carries the target source path, the mirrored findings-file path to create, and the three rulebook paths. The agent reads its assigned source, relevant module ancestry and manifest context, and reads `../tools-public/rulebooks/rust-rulebook.md` from its path before analyzing. It writes exactly one `*.findings.md` artifact containing:
 
 - The externally reachable public API contributed by the file, with signatures, visibility, contracts, and source locations. The authoritative crate surface comes from the `cargo public-api` baseline snapshot captured at baseline (`<scratch>/<crate>/public-api.baseline.txt`); the agent attributes those public items to the file it owns rather than reconstructing the surface from scratch. Test-only or private files explicitly record that they contribute no public API.
 - Rulebook violations and risks, each citing the specific rust-rulebook section, with evidence, severity, confidence, impact, and a concrete correction.

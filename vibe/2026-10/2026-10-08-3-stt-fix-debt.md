@@ -21,7 +21,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work:
-  - Repository `c:\Users\Vinnie\cursor\runvil2`, a linked git worktree on branch `vibe2`. Target: the nine commits whose `Plan:` trailer names `vibe/2026-10-08-2-stt-report-fixes.md`, from baseline `a1201da73` (excluded) to endpoint `14324ac77`: `3deaa3751`, `0a8307b2f`, `25ed6d17d`, `ca4530cf5`, `27a99bf2f`, `ced8a44e8`, `784913841`, `45061a024`, `14324ac77`.
+  - Repository `../runvil2`, a linked git worktree on branch `vibe2`. Target: the nine commits whose `Plan:` trailer names `vibe/2026-10-08-2-stt-report-fixes.md`, from baseline `a1201da73` (excluded) to endpoint `14324ac77`: `3deaa3751`, `0a8307b2f`, `25ed6d17d`, `ca4530cf5`, `27a99bf2f`, `ced8a44e8`, `784913841`, `45061a024`, `14324ac77`.
   - Disposition ref is the endpoint. The worktree was clean and is excluded.
   - Evidence came from reading code and history only. Nothing was built or run for the analysis.
   - That work fixed silent realtime session exits, forced-window word loss, the PCM double count, term hints on both routes, the `realtime-transcribe` model name on batch, and added a native long-speech test and its CI job. Its design record is `vibe/2026-10-08-2-stt-report-fixes.md`.
@@ -172,7 +172,7 @@ isProject: false
 
 ## Execution Instructions
 
-Work in the `c:\Users\Vinnie\cursor\runvil2` worktree on branch `vibe2`. Create no new branch and push nothing. The two steps are independent, so either order works. Each step is its own commit.
+Work in the `../runvil2` worktree on branch `vibe2`. Create no new branch and push nothing. The two steps are independent, so either order works. Each step is its own commit.
 
 <step-1>
 

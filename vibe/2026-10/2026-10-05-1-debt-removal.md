@@ -24,7 +24,7 @@ isProject: false
 ## Product Requirements
 
 - **Scope and target work**
-  - Repository `c:\Users\Vinnie\cursor\runvil`, branch `master`.
+  - Repository `runvil`, branch `master`.
   - Baseline `fd7737394` (merge base with `upstream/master`, equal to its tip). Endpoint `8f36fb553`. Disposition is the clean worktree, identical to the endpoint.
   - 13 target commits:
     - Supply chain: `e45d37ef3` (quiet cargo-deny in the pre-push hook), `c8b131725` (replace yanked `chacha20` 0.10.1, deny yanked crates)
