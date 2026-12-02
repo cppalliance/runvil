@@ -711,15 +711,15 @@ The repositories, their starting points, the tools, and the commands every gate 
   - `Remove-Item Env:CARGO_BUILD_WARNINGS -ErrorAction SilentlyContinue; cargo +nightly-2026-09-05 xtask api --check`, for the facade surface against `crates/runvil/public-api.txt`. The nightly is the one `crates/build-xtask/src/api/toolchain.rs` pins, and it is installed. Steps 2 and 5 first run the same command with `--bless`, which rewrites the listing; no other step blesses.
 - Formatter check command: `cargo fmt --all --check`.
 - Docs command: `$env:RUSTDOCFLAGS="-D warnings"`, then `cargo doc --workspace --no-deps --all-features --exclude workshop --exclude workshop-server --exclude workshop-server-api` and `cargo doc -p runvil --no-deps`. The workspace lints deny broken and private intra-doc links and unescaped backticks (root `Cargo.toml` lines 279-282).
-- Docs site build, for the `runvil-docs` commit only: `$env:RUNVIL_DOCS="c:\Users\Vinnie\cursor\runvil-docs"; cargo xtask site --books-only`. It needs `mdbook`, and v0.4.44 is installed. `cargo test -p build-user-guide` builds fake guides of its own and never reads `runvil-docs`, so the full suite covers it.
+- Docs site build, for the `runvil-docs` commit only: `$env:RUNVIL_DOCS="../runvil-docs"; cargo xtask site --books-only`. It needs `mdbook`, and v0.4.44 is installed. `cargo test -p build-user-guide` builds fake guides of its own and never reads `runvil-docs`, so the full suite covers it.
 - Test placement and naming conventions:
   - Unit tests sit in a sibling `<module>-tests.rs` wired with `#[cfg(test)] #[path = "<module>-tests.rs"] mod tests;`, as `crates/harness-internal/runner/src/registry-tests.rs` and `host-tests.rs` are, or in a `tests.rs` or `tests/` child, as `crates/workshop/server/src/agents/tests.rs` is.
   - Integration tests compile as one binary per crate at `tests/it/main.rs`, or at `tests/suite/main.rs` in `runvil` and `harness`, which declares each topic as a module. `crates/runvil-plugin/tests/it/main.rs` is `#![cfg(feature = "test-support")]` (line 5), so its tests run only under `--all-features`.
   - Test functions are snake_case sentences that state the behavior.
 - Directory map:
   - Repositories, each clean on `master` when this plan was written. Every line number in this plan refers to these commits. Where a cited line no longer matches, find the passage by its quoted text.
-    - `runvil` at `c:\Users\Vinnie\cursor\runvil`, commit `fc4a1c0ed`
-    - `runvil-docs` at `c:\Users\Vinnie\cursor\runvil-docs`, commit `5bead4f34`, with the language guide under `src/language/`
+    - `runvil` at `runvil`, commit `fc4a1c0ed`
+    - `runvil-docs` at `../runvil-docs`, commit `5bead4f34`, with the language guide under `src/language/`
   - In `runvil`, `crates/` holds all code, `AGENTS.md` is the root rulebook, `prompts/` holds the shipped prompts, `vibe/` holds dated plan records and `ACTIVE`, and `guide/` holds the documentation site's landing page and chrome. The shell is Windows PowerShell.
   - Four directories without a manifest of their own hold private crates: `crates/runvil-internal/` (the Engine's `types`, `parser`, `lua`, `engine`, `vfs`, and `model-client`), `crates/harness-internal/` (`runner`, package `harness-runner`), `crates/gateway/`, and `crates/workshop/`.
 - Component boundaries: `runvil-plugin` depends on `runvil-types`, `runvil-vfs`, and `serde_json` (`crates/runvil-plugin/Cargo.toml` lines 11-15). A `plugin-*` crate may depend only on `runvil-plugin`, `shared-*` crates, and outside libraries (`crates/build-xtask/src/product.rs` lines 19-22). `harness` depends on `harness-runner`, `runvil`, and `runvil-plugin` (`crates/harness/Cargo.toml` lines 14-16). `runvil-plugin` is an Engine crate for the Engine guards (`crates/build-xtask/src/engine_guards.rs` line 16) and the Engine clippy bans (`crates/runvil-plugin/clippy.toml`). `cargo test -p build-xtask` enforces these boundaries.
@@ -737,7 +737,7 @@ The repositories, their starting points, the tools, and the commands every gate 
 ### Step 1: Rulebook definitions [completed]
 
 - Component: rulebook
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`:
+- Tests: run in PowerShell from `runvil`:
   - `node --test crates/workshop/ui/test/docs-claims.mjs`
   - `git grep -n -E "Five words|\*\*Pack\*\*:|\*\*Plugin\*\*:|Pack lifecycle wording" -- AGENTS.md` prints four lines, one for each pattern
   - `git grep -n -E "Four words|named unit of tools|never capability|Plugin lifecycle wording" -- AGENTS.md` prints nothing
@@ -775,7 +775,7 @@ The repositories, their starting points, the tools, and the commands every gate 
 ### Step 2: Engine and facade names [completed]
 
 - Component: pack-rename
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order, after this step's `xtask api --bless`:
+- Tests: run in PowerShell from `runvil`, in this order, after this step's `xtask api --bless`:
   - `Remove-Item Env:CARGO_BUILD_WARNINGS, Env:RUSTDOCFLAGS -ErrorAction SilentlyContinue; cargo nextest run --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features`
   - `cargo nextest run --locked -p workshop -p workshop-server -p workshop-server-api`
   - `Push-Location crates/workshop/ui; npm test; Pop-Location`
@@ -835,7 +835,7 @@ The repositories, their starting points, the tools, and the commands every gate 
 ### Step 3: Plugin API and Harness names [completed]
 
 - Component: pack-rename
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order:
+- Tests: run in PowerShell from `runvil`, in this order:
   - `Remove-Item Env:CARGO_BUILD_WARNINGS, Env:RUSTDOCFLAGS -ErrorAction SilentlyContinue; cargo nextest run --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features`
   - `cargo nextest run --locked -p workshop -p workshop-server -p workshop-server-api`
   - `Push-Location crates/workshop/ui; npm test; Pop-Location`
@@ -871,7 +871,7 @@ The repositories, their starting points, the tools, and the commands every gate 
 ### Step 4: The mcp Pack with two static tools [completed]
 
 - Component: mcp-pack
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order:
+- Tests: run in PowerShell from `runvil`, in this order:
   - `Remove-Item Env:CARGO_BUILD_WARNINGS, Env:RUSTDOCFLAGS -ErrorAction SilentlyContinue; cargo nextest run --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features`
   - `cargo nextest run --locked -p workshop -p workshop-server -p workshop-server-api`
   - `Push-Location crates/workshop/ui; npm test; Pop-Location`
@@ -924,7 +924,7 @@ The repositories, their starting points, the tools, and the commands every gate 
 ### Step 5: Plugins install Packs [completed]
 
 - Component: plugin-entry-points
-- Tests: run in PowerShell from `c:\Users\Vinnie\cursor\runvil`, in this order, after this step's `xtask api --bless`:
+- Tests: run in PowerShell from `runvil`, in this order, after this step's `xtask api --bless`:
   - `Remove-Item Env:CARGO_BUILD_WARNINGS, Env:RUSTDOCFLAGS -ErrorAction SilentlyContinue; cargo nextest run --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features`
   - `cargo nextest run --locked -p workshop -p workshop-server -p workshop-server-api`
   - `Push-Location crates/workshop/ui; npm test; Pop-Location`
@@ -996,14 +996,14 @@ The repositories, their starting points, the tools, and the commands every gate 
 
 - Component: language-guide
 - Tests: run in PowerShell:
-  - From `c:\Users\Vinnie\cursor\runvil`: `$env:RUNVIL_DOCS="c:\Users\Vinnie\cursor\runvil-docs"; cargo xtask site --books-only`
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n -i plugin -- src`, with every hit read; each remaining one means a Plugin (an entry point that installs Packs) or a Plugin crate
+  - From `runvil`: `$env:RUNVIL_DOCS="../runvil-docs"; cargo xtask site --books-only`
+  - `git -C ../runvil-docs grep -n -i plugin -- src`, with every hit read; each remaining one means a Plugin (an entry point that installs Packs) or a Plugin crate
   - The old-slug check block below prints nothing
   - The fragment check block below prints `unresolved: 0`
 
 - Component placement: last of five. The guide quotes messages and Pack ids that Steps 2 and 5 fix, so it lands after Step 5. Check every quoted message and Pack id against the `runvil` code at that point, and stop and report any difference from the texts below.
 - Piece: one piece, built jointly. Heading renames and the links to them must change together for the anchor check, and the passages to rewrite overlap the passages to rename.
-- Work in `c:\Users\Vinnie\cursor\runvil-docs`, under `src/`. Do what Technical Design lists under "Language guide": the renames (unit-sense Plugin to Pack, `plugins:` to `uses:`, `plugins.*` to `packs.*`, `.plugin` to `.pack`, "Plugin id" to "Pack id", "bundled Plugins" to "bundled Packs", and the lowercase spots it lists), the quoted messages, the heading anchors and every link to them, and the rewrite of every passage in its four groups, found by reading every hit of `git grep -n -i -E "install|picks? (a|no|another) plugin id|chooses|browse|operator|extras|undeclared|not declared|declared or not|every usable|every installed|one segment|single segment|plain name|runvil/" -- src/language`.
+- Work in `../runvil-docs`, under `src/`. Do what Technical Design lists under "Language guide": the renames (unit-sense Plugin to Pack, `plugins:` to `uses:`, `plugins.*` to `packs.*`, `.plugin` to `.pack`, "Plugin id" to "Pack id", "bundled Plugins" to "bundled Packs", and the lowercase spots it lists), the quoted messages, the heading anchors and every link to them, and the rewrite of every passage in its four groups, found by reading every hit of `git grep -n -i -E "install|picks? (a|no|another) plugin id|chooses|browse|operator|extras|undeclared|not declared|declared or not|every usable|every installed|one segment|single segment|plain name|runvil/" -- src/language`.
 - What the rewritten passages say:
   - A Host calls Plugins. Each Plugin adds its Packs, zero or more, to the `PackRegistry`, and every registered Pack is built when the `HostContext` is created. The Host never installs a Pack itself, never picks which Packs to build, and never picks a Pack id.
   - A Pack id is always the second segment of its FQN (`runvil/web` is `web`), and it prefixes the Pack's tools (`web/fetch`). Remove the examples that install `web` as `browse` and `user-input` as `operator`.
@@ -1019,7 +1019,7 @@ The repositories, their starting points, the tools, and the commands every gate 
   - A prelude's chunk name in Lua errors: `@pack:<id>`.
 - Keep verbatim: `plans/build-language-guide.md`, a dated plan, and Lua's `table.pack` (`src/language/05-lua-environment.md` line 506) and `package` library (same file, lines 567-570).
 - Anchor check:
-  - At `5bead4f34`, `git -C c:\Users\Vinnie\cursor\runvil-docs grep -n -i -E "^#{1,6} .*plugin" -- src` lists 37 headings, each using Plugin in the unit sense, so each is renamed. Before renaming, rerun it and stop and report if the count differs.
+  - At `5bead4f34`, `git -C ../runvil-docs grep -n -i -E "^#{1,6} .*plugin" -- src` lists 37 headings, each using Plugin in the unit sense, so each is renamed. Before renaming, rerun it and stop and report if the count differs.
   - Eleven of them have incoming links, 80 in all. Their old slugs and link counts: `tool-objects-and-plugin-objects` (23), `offering-tools-with-toolsoffer-and-pluginsoffer` (20), `plugin-preludes` (14, a heading in two places), `tools-plugins-and-the-plugins-key` (8), `plugins-at-prepare` (4), `plugin-ids-tool-ids-and-wire-names` (4), `waiting-for-plugins-and-taking-the-snapshot` (2), `what-the-web-plugin-gives-a-prompt` (2), `when-the-web-plugin-is-missing-or-unavailable` (1), `errors-from-pluginsoffer` (1), and `the-tool-catalog-and-extra-plugins` (1). Point each of the 80 links at its heading's new slug.
   - Three headings say plugins only in lowercase, such as "Offering tools with `tools.offer` and `plugins.offer`" (`src/language/12-tools.md` line 788).
   - The docs site build drops a link's fragment and checks only that the linked file exists (`crates/build-xtask/src/site.rs`, `resolve`), so only the two blocks below catch a broken anchor. The fragment check computes mdBook's slug for every heading under `src/` and prints each link fragment that names no heading; it printed `unresolved: 0` at `5bead4f34`. It does not check that the heading sits in the linked file, so the old-slug check covers the renamed headings.
@@ -1027,13 +1027,13 @@ The repositories, their starting points, the tools, and the commands every gate 
 Old-slug check block:
 
 ```powershell
-foreach ($s in 'tool-objects-and-plugin-objects', 'offering-tools-with-toolsoffer-and-pluginsoffer', 'plugin-preludes', 'tools-plugins-and-the-plugins-key', 'plugins-at-prepare', 'plugin-ids-tool-ids-and-wire-names', 'waiting-for-plugins-and-taking-the-snapshot', 'what-the-web-plugin-gives-a-prompt', 'when-the-web-plugin-is-missing-or-unavailable', 'errors-from-pluginsoffer', 'the-tool-catalog-and-extra-plugins') { git -C c:\Users\Vinnie\cursor\runvil-docs grep -n -F "#$s" -- src }
+foreach ($s in 'tool-objects-and-plugin-objects', 'offering-tools-with-toolsoffer-and-pluginsoffer', 'plugin-preludes', 'tools-plugins-and-the-plugins-key', 'plugins-at-prepare', 'plugin-ids-tool-ids-and-wire-names', 'waiting-for-plugins-and-taking-the-snapshot', 'what-the-web-plugin-gives-a-prompt', 'when-the-web-plugin-is-missing-or-unavailable', 'errors-from-pluginsoffer', 'the-tool-catalog-and-extra-plugins') { git -C ../runvil-docs grep -n -F "#$s" -- src }
 ```
 
 Fragment check block:
 
 ```powershell
-$root = 'c:\Users\Vinnie\cursor\runvil-docs\src'
+$root = '../runvil-docs/src'
 $slugs = @{}
 Get-ChildItem $root -Recurse -Filter *.md | ForEach-Object {
   $fence = $false
@@ -1057,7 +1057,7 @@ $bad = Get-ChildItem $root -Recurse -Filter *.md | Select-String -Pattern '\]\([
 $bad
 ```
 
-- Commit: one commit in `runvil-docs`, made once every test above passes, in that repository's usual form (`git -C c:\Users\Vinnie\cursor\runvil-docs log -3` shows it). Push nothing.
+- Commit: one commit in `runvil-docs`, made once every test above passes, in that repository's usual form (`git -C ../runvil-docs log -3` shows it). Push nothing.
 - Stop and report, instead of improvising, when a test fails for a reason this plan does not cover, a cited passage cannot be found by its line or its quoted text, or the step would need a change this plan rules out.
 
 </step-6>

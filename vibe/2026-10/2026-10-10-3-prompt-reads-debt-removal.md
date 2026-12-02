@@ -27,7 +27,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work
-  - Debt analysis target: the `vibe/2026-10-10-2-prompt-namespace-reads.md` plan, baseline `abe218a36`, endpoint and disposition ref `460da3f9e`, target commits `475fc39cb`, `4dc155672`, `7a80775b7`, `460da3f9e` in `c:\Users\Vinnie\cursor\runvil`.
+  - Debt analysis target: the `vibe/2026-10-10-2-prompt-namespace-reads.md` plan, baseline `abe218a36`, endpoint and disposition ref `460da3f9e`, target commits `475fc39cb`, `4dc155672`, `7a80775b7`, `460da3f9e` in `runvil`.
   - The user expanded the scope: every unrelated pre-existing finding is fixed here, and the rejected candidates were evaluated for adoption (one adopted).
 - Cleanup goals
   - Remove the orphaned `items` parameter of the parser's `synthetic_section` test helper (C-1).
@@ -57,7 +57,7 @@ isProject: false
   - D1-14: H1's visible set (the whole top-level slice) is spelled out at three sites with the same comment: `engine/src/execute/section_context-construct.rs` line 171 (`new_live_h1`), `engine/src/execute/scheduler/walk.rs` line 290 (`resolve_chain_target`'s H1 branch), and `engine/src/execute/scheduler/h1.rs` line 148 (`end_live_h1_at_jump`). Target state: one helper beside `visible_sections`, so one module computes every visible set.
   - D1-15: `engine/src/heading_address.rs::resolve_sibling` resolves over siblings and direct children. Target state: renamed `resolve_visible`, pairing with `find_visible`.
   - C-3: `lua/src/globals.rs` module doc (lines 29 to 33) says "A frontmatter tool alias installs as a global of its own name, so the parser refuses one that is reserved", and `parser/src/parse.rs` line 32 lists "a tool alias is a reserved name" under `Frontmatter` errors. The frontmatter has only `plugins`, `args`, and `models`, the parser never calls `reserved_name`, and only `lua/src/prelude.rs` checks reserved names (for Plugin prelude globals). Target state: both docs state what is true.
-  - D1-16: 133 tracked plan files under `vibe/` carry frontmatter todos reading `status: pending` (5 of them also `status: in_progress`), though every one is closed. The vibe coder (`c:\Users\Vinnie\cursor\tools-public\planning\vibe-coder.md`, Run Sequence step 5) marks progress only in step headings and never touches todos. Target state: the close step marks the plan copy's todos completed, and every closed plan's todos read `completed`.
+  - D1-16: 133 tracked plan files under `vibe/` carry frontmatter todos reading `status: pending` (5 of them also `status: in_progress`), though every one is closed. The vibe coder (`../tools-public/planning/vibe-coder.md`, Run Sequence step 5) marks progress only in step headings and never touches todos. Target state: the close step marks the plan copy's todos completed, and every closed plan's todos read `completed`.
 - Rejected candidate counts (21 total; 1 adopted above)
   - residual-but-acceptable 7 (D1-1, D1-2, D1-4, D1-7, D1-8, D1-9, C-2): intended contract or bounded cost with no demonstrated consequence; C-2 adopted anyway.
   - weak/speculative 3 (D1-3, C-4, C-6): no consequence shown.
@@ -95,7 +95,7 @@ isProject: false
   - `parser/src/parse.rs` `# Errors`: drop "a tool alias is a reserved name," from the `Frontmatter` list.
 - Test name (C-2): `call_and_list_inside_a_fanout_arm_reject_non_visible_sections` becomes `call_raises_and_list_reads_nil_for_non_visible_sections_in_a_fanout_arm`; body and doc comment unchanged.
 - Plan history (D1-16):
-  - `c:\Users\Vinnie\cursor\tools-public\planning\vibe-coder.md`, Run Sequence step 5 becomes: "Set every frontmatter todo `status:` in <PLAN PATH> to `completed`, then commit that change with the deletion of `vibe/ACTIVE` with subject `Close plan: <words>`, a blank line, and the plan's `Plan:` trailer." Append one attribution line at the file's end in the existing form: `*2026-10-10 - Claude Opus 5.5 (Cursor agent). Close step marks the plan copy's todos completed.*`
+  - `../tools-public/planning/vibe-coder.md`, Run Sequence step 5 becomes: "Set every frontmatter todo `status:` in <PLAN PATH> to `completed`, then commit that change with the deletion of `vibe/ACTIVE` with subject `Close plan: <words>`, a blank line, and the plan's `Plan:` trailer." Append one attribution line at the file's end in the existing form: `*2026-10-10 - Claude Opus 5.5 (Cursor agent). Close step marks the plan copy's todos completed.*`
   - `vibe/`: in every tracked plan file except the one `vibe/ACTIVE` names, within the YAML frontmatter only (line 1 `---` through the next line that is exactly `---`), lines matching `^(\s+)status: (pending|in_progress)\s*$` become `$1status: completed`. Each file keeps its line endings and its final newline, and no other byte changes. Git stores every tracked file with LF; in the worktree `vibe/2026-10-09-3-models-loop-in-rust.md` is CRLF, and `vibe/2026-09/2026-09-26-4-store-into-vfs.md` holds two lone CR bytes that make git classify it as binary.
 - Cross-repository commits: edits to `tools-public` are committed in that repository as their own commits, staging only the named file. Sub-agents leave them unstaged; the session running the step commits them after the coding sub-agent returns and before that step's `runvil` commit, and amends them after any later round that changes them. Nothing is pushed.
 - No public interface, persisted or wire format, component ownership, dependency direction, or trust boundary changes.
@@ -117,7 +117,7 @@ isProject: false
   - `git grep -n -E "^\s+status: (pending|in_progress)\s*$" -- vibe` lists only the active plan's lines.
   - `git diff --text --numstat -- vibe` shows equal added and deleted counts per file, and every changed line in `git diff --text -U0 -- vibe`, apart from the `---` and `+++` file headers, matches `^[-+]\s+status: `. Without `--text`, git shows the binary-classified plan file as `-` and hides its changes.
   - `git ls-files --eol vibe` still shows every tracked file `i/lf` except `vibe/2026-09/2026-09-26-4-store-into-vfs.md` (`i/-text`), with `w/crlf` only on `vibe/.cursorignore` and `vibe/2026-10-09-3-models-loop-in-rust.md`.
-  - `rg -n -F "Set every frontmatter todo" c:\Users\Vinnie\cursor\tools-public\planning\vibe-coder.md` finds exactly one line, in Run Sequence step 5.
+  - `rg -n -F "Set every frontmatter todo" ../tools-public/planning/vibe-coder.md` finds exactly one line, in Run Sequence step 5.
 - Exit gate
   - `cargo nextest run --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features`, then `cargo nextest run --locked -p workshop -p workshop-server -p workshop-server-api`
   - both clippy runs with `CARGO_BUILD_WARNINGS=deny`: `cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features` and `cargo clippy -p workshop -p workshop-server -p workshop-server-api --all-targets`
@@ -223,7 +223,7 @@ isProject: false
 - Component: Plan history
 - Placement: third. It depends on no other component. It follows the code components so the 133-file data edit stays out of the `[WIP] Plan:` seed commit that Step 1 amends, and it precedes the last step so that step's exit gate runs once after every work item lands.
 - Pieces: the vibe coder close step (forward) and the `vibe/` history flip (backward), built jointly because they are the two halves of D1-16 and share one set of checks. Inside the step, the `tools-public` commit comes first, then the `runvil` commit.
-- `c:\Users\Vinnie\cursor\tools-public\planning\vibe-coder.md`:
+- `../tools-public/planning/vibe-coder.md`:
   - Run Sequence step 5, today "Commit the deletion of `vibe/ACTIVE` with subject `Close plan: <words>`, a blank line, and the plan's `Plan:` trailer.", becomes "Set every frontmatter todo `status:` in <PLAN PATH> to `completed`, then commit that change with the deletion of `vibe/ACTIVE` with subject `Close plan: <words>`, a blank line, and the plan's `Plan:` trailer."
   - Append after the existing `*2026-09-08 - GPT-5.6 Sol (Cursor agent)*` line, separated from it by one blank line: `*2026-10-10 - Claude Opus 5.5 (Cursor agent). Close step marks the plan copy's todos completed.*`
   - The coding sub-agent leaves the file unstaged. The session commits `planning/vibe-coder.md` alone in `tools-public` after the sub-agent returns and before this step's `runvil` commit, and amends that commit after any later round that changes the file. Nothing is pushed.
@@ -236,7 +236,7 @@ isProject: false
   - `git grep -n -E "^\s+status: (pending|in_progress)\s*$" -- vibe` lists only the active plan copy's lines.
   - `git diff --text --numstat -- vibe` shows equal added and deleted counts per file, and every added or removed line in `git diff --text -U0 -- vibe`, apart from the `---` and `+++` file headers, matches `^[-+]\s+status: `. The `--text` flag is required: git classifies `vibe/2026-09/2026-09-26-4-store-into-vfs.md` as binary because of its lone CR bytes, so without it numstat prints `-` for that file and the line check cannot see its changes.
   - `git ls-files --eol vibe` still shows every tracked file `i/lf` except `vibe/2026-09/2026-09-26-4-store-into-vfs.md` (`i/-text`), with `w/crlf` only on `vibe/.cursorignore` and `vibe/2026-10-09-3-models-loop-in-rust.md`.
-  - `rg -n -F "Set every frontmatter todo" c:\Users\Vinnie\cursor\tools-public\planning\vibe-coder.md` finds exactly one line, in Run Sequence step 5.
+  - `rg -n -F "Set every frontmatter todo" ../tools-public/planning/vibe-coder.md` finds exactly one line, in Run Sequence step 5.
 - Commit: the `tools-public` commit of `planning/vibe-coder.md` alone, then one `runvil` commit with the flipped `vibe/` files.
 
 </step-3>

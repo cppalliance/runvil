@@ -154,7 +154,7 @@ Assumption corrections the sweep surfaced (all folded into the steps): `resolve_
 
 ### Step 8: design document
 
-After implementation is complete, generate the design document: spawn one subagent whose entire prompt is - read this plan at c:\Users\Vinnie\.cursor\plans\fanout_collection_items_44b6589f.plan.md, grep for `<design-doc>`, and follow the block inside it. Move the generated `design-runvil-section-marker-and-fanout-collections.md` into `crates/runvil-core/` beside `design-core.md`.
+After implementation is complete, generate the design document: spawn one subagent whose entire prompt is - read this plan at `vibe/2026-08/2026-08-18-4-fanout-collection-items.md`, grep for `<design-doc>`, and follow the block inside it. Move the generated `design-runvil-section-marker-and-fanout-collections.md` into `crates/runvil-core/` beside `design-core.md`.
 
 <design-doc>
 OUTPUT A DESIGN DOCUMENT, NOT CODE. Write one markdown file, design-runvil-section-marker-and-fanout-collections.md,

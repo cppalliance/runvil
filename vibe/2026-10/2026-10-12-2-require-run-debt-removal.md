@@ -21,7 +21,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work
-  - Repository: `c:\Users\Vinnie\cursor\runvil`. Baseline `43245d4b5` (`upstream/master` as of the last fetch, also the merge base). Endpoint and disposition `67be02738` (`HEAD`, clean worktree).
+  - Repository: `runvil`. Baseline `43245d4b5` (`upstream/master` as of the last fetch, also the merge base). Endpoint and disposition `67be02738` (`HEAD`, clean worktree).
   - Target: the eight commits of the require run, `22e2701c2`, `42282ddfe`, `60aa72619`, `278ab4c0a`, `2aa8d4e18`, `1cd835acb`, `019d1b7ee`, `67be02738`. Design record: `vibe/2026-10-12-1-require-replaces-lua-shared.md`.
   - All paths below are under `crates/runvil-internal/` unless stated.
 - Cleanup goals

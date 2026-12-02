@@ -32,7 +32,7 @@ isProject: false
 
 ## Product Requirements
 
-Six debts were added or worsened by the 30 commits in `upstream/master..HEAD` on `c:\Users\Vinnie\cursor\runvil` and are still present at `HEAD` (`0997cd78`). Three concern architecture checks and error rendering, two concern lost compile-time and enumeration guarantees, and one concerns a trust-tier boundary that nothing enforces. This work removes all six and adds the one check that keeps the tier boundary from drifting again. No wire format, HTTP status, error code, or route path changes.
+Six debts were added or worsened by the 30 commits in `upstream/master..HEAD` on `runvil` and are still present at `HEAD` (`0997cd78`). Three concern architecture checks and error rendering, two concern lost compile-time and enumeration guarantees, and one concerns a trust-tier boundary that nothing enforces. This work removes all six and adds the one check that keeps the tier boundary from drifting again. No wire format, HTTP status, error code, or route path changes.
 
 - Problem and users: the maintainers of this workspace. Four architecture checks in `crates/build-xtask` silently under-report; one error concept renders three different ways across `crates/harness/runner`, `crates/gateway/app`, and `crates/gateway/cloud-providers`; a compile-time exhaustiveness check over `Event` became a conditional runtime panic; fourteen modules outside `crates/gateway/app/src/admin/walled/` depend on modules inside it, which makes the trust-tier directory an unreliable signal; and nine error newtypes across seven crates hide the third-party causes they wrap.
 - Goals:

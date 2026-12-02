@@ -37,7 +37,7 @@ isProject: false
 
 # Stage 1: The Window
 
-Build the first deliverable of the Runvil Workbench per the design notes at `c:\Users\Vinnie\.cursor\plans\runvil_workbench_notes_8491f808.plan.md` (read its "Running this plan" section first; it governs). Stage 1 is defined there as: server crate plus shell crate plus a chat panel - streaming conversation with Claude through the gateway, local models too, and push-to-talk voice from day one - with a raw append-only JSONL tape recording every request and response from the first commit.
+Build the first deliverable of the Runvil Workbench per the design notes in the untracked external Cursor plan draft `runvil_workbench_notes_8491f808.plan.md` outside this repository (read its "Running this plan" section first; it governs). Stage 1 is defined there as: server crate plus shell crate plus a chat panel - streaming conversation with Claude through the gateway, local models too, and push-to-talk voice from day one - with a raw append-only JSONL tape recording every request and response from the first commit.
 
 ## What is being built
 

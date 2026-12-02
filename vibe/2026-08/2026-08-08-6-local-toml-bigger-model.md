@@ -1,12 +1,12 @@
 ---
 name: local.toml bigger model
-overview: Create inherited local profiles under `C:\Users\Vinnie\cursor\` (common/gemma/qwen), wire HF_TOKEN for official Gemma downloads, and purge stale model caches in `~/.runvil` and the runvil repo.
+overview: Create inherited local profiles under `../` (common/gemma/qwen), wire HF_TOKEN for official Gemma downloads, and purge stale model caches in `~/.runvil` and the runvil repo.
 todos:
   - id: hf-token-download
     content: "Gateway: send HF_TOKEN/HUGGING_FACE_HUB_TOKEN on Hugging Face downloads"
     status: completed
   - id: write-profile-hierarchy
-    content: Write C:\Users\Vinnie\cursor\{common,gemma,qwen}.toml with include inheritance
+    content: Write ../{common,gemma,qwen}.toml with include inheritance
     status: completed
   - id: purge-stale-caches
     content: Purge stale ~/.runvil and repo .model-cache leftovers against the keep-set
@@ -18,19 +18,19 @@ isProject: false
 
 ## Layout
 
-Directory: `C:\Users\Vinnie\cursor\` (outside the repo; not committed).
+Directory: `../` (the parent workspace directory outside the repo; not committed).
 
 | File | Role |
 |---|---|
-| [`common.toml`](C:\Users\Vinnie\cursor\common.toml) | Shared server, queue, Brave search |
-| [`gemma.toml`](C:\Users\Vinnie\cursor\gemma.toml) | `include = ["common.toml"]` + official Gemma 3 27B IT QAT Q4_0 |
-| [`qwen.toml`](C:\Users\Vinnie\cursor\qwen.toml) | `include = ["common.toml"]` + Qwen3.5-9B Q4_K_M (existing pin) |
+| `../common.toml` | Shared server, queue, Brave search |
+| `../gemma.toml` | `include = ["common.toml"]` + official Gemma 3 27B IT QAT Q4_0 |
+| `../qwen.toml` | `include = ["common.toml"]` + Qwen3.5-9B Q4_K_M (existing pin) |
 
 Serve a leaf file, not common:
 
 ```text
-runvil-gateway serve C:\Users\Vinnie\cursor\gemma.toml
-runvil-gateway serve C:\Users\Vinnie\cursor\qwen.toml
+runvil-gateway serve ../gemma.toml
+runvil-gateway serve ../qwen.toml
 ```
 
 Includes resolve relative to the file (gateway design). Array merge: child `[[local_model]]` appends; same `name` replaces.

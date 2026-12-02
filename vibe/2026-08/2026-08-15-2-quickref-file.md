@@ -118,8 +118,8 @@ Per-prompt overrides still work via `[prompts.NAME]` blocks (e.g. `enabled = fal
 ## Execution References
 
 Load these before building:
-- `c:\Users\Vinnie\src\cursor\tools-public\rulebooks\rust-rulebook.md` - Rust coding standards
-- `c:\Users\Vinnie\src\cursor\tools-public\rulebooks\vibe-rulebook.md` - Work loop: per-step commits, coder/review/verify subagents
+- `../tools-public/rulebooks/rust-rulebook.md` - Rust coding standards
+- `../tools-public/rulebooks/vibe-rulebook.md` - Work loop: per-step commits, coder/review/verify subagents
 
 ## Constraints
 

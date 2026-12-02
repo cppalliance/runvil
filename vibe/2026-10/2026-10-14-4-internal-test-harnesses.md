@@ -39,7 +39,7 @@ isProject: false
 
 ### Context for a fresh reader
 
-- Repository: `c:\Users\Vinnie\cursor\runvil` (git). Paths are relative to it unless they start with `../`.
+- Repository: `runvil` (git). Paths are relative to it unless they start with `../`.
 - Run with the vibe coder (`../tools-public/planning/vibe-coder.md`). It owns the plan copy under `vibe/`, `vibe/ACTIVE`, and the close commit. Use `internal-test-harnesses` as the plan's vibe name, so the close commit is `Close plan: internal-test-harnesses`. The rulebook-fix plan waits for that commit.
 - Shell: PowerShell on Windows. Run cargo commands one at a time, since they share the target directory's lock, and don't append `2>&1`. Judge a cargo step by its result lines and `$LASTEXITCODE`.
 - Before editing a crate, read the root `AGENTS.md` and the nearest `AGENTS.md` above the crate, if there is one. Among the crates this plan touches, `crates/runvil-internal/engine`, `lua`, `types`, and `vfs` have their own, `crates/harness-gateway-client` has one, and `crates/workshop/run-log` falls under `crates/workshop/AGENTS.md`.
@@ -54,7 +54,7 @@ isProject: false
     - "No-Trace Fence Rule, Review Fixes, and Facade Test Harness" (`vibe/2026-10-14-1-no-trace-fence.md`, closed at `30a66c78d`). Besides its fence work, it built the facade harness (below). The harness answers timers at once, which removed the timer sleep in `crates/runvil/tests/suite/effect.rs`, and the `greeter` example (`crates/runvil/examples/greeter.rs`) now answers a timer with `EffectAnswer::Timer` at once.
     - "Facade Suite Dedup" (`vibe/2026-10-14-2-facade-suite-dedup.md`, closed at `ba9ee1f6c`). It made `tempfile` a dev-dependency of `crates/runvil`, the engine, and vfs, replacing three hand-written `TempDir` helpers, the facade's clock-named one in `prepare.rs` among them. It loosened the vfs crate's zero-dependency rule to allow dev-dependencies, and moved `every_shipped_prompt_parses_offline` into the engine suite's `parsing.rs`.
     - "Cache Sidecar Ordering, Strict Lua Fences, and Leftover Traces" (`vibe/2026-10-14-3-sidecar-strict-fences.md`, closed at `3b1ea0db1`). It made every non-exact Lua fence a parse error and grew the parser's fence tests in `src/tests/h1_fences.rs` and `src/tests/section_fences.rs`.
-  - The rulebook-fix plan, "Rust Rulebook Fixes for the Engine Crates" (`C:\Users\Vinnie\.cursor\plans\rulebook_fix_commits_e2ab1cdf.plan.md`), runs after this plan's close commit. It has eleven commits, one per audit unit, and changes production error types and APIs. Its tokio, determinism, and test-setup findings move to this plan, as "Taken over from the rulebook-fix plan" under Technical Design lists. Nothing in this plan edits that plan.
+  - The rulebook-fix plan, "Rust Rulebook Fixes for the Engine Crates" (`vibe/2026-10/2026-10-15-2-rulebook-fixes.md`), runs after this plan's close commit. It has eleven commits, one per audit unit, and changes production error types and APIs. Its tokio, determinism, and test-setup findings move to this plan, as "Taken over from the rulebook-fix plan" under Technical Design lists. Nothing in this plan edits that plan.
 - State at `3b1ea0db1`:
   - The facade's one remaining determinism site is the clock-built stamp in `crates/runvil/tests/suite/timestamp.rs`. The **vfs and TempRoot** item clears it, in its `TempRoot` commit.
   - tokio in the engine:

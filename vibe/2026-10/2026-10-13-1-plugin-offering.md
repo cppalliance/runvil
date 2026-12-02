@@ -21,9 +21,9 @@ isProject: false
 
 ### Context for a fresh reader
 
-- Repository: `c:\Users\Vinnie\cursor\runvil` (git). Paths are relative to it unless they start with `../` or a drive letter.
+- Repository: `runvil` (git). Paths are relative to it unless they start with `../` or a drive letter.
 - Baseline: commit `ba4a63beb` (Fix broken and redundant doc links in the Lua crate), after `Close plan: require-run-debt-removal` (`fb84079f1`). Citations were checked at `ba4a63beb`; search by name if a line has moved.
-- This plan is stage 1 of the late-bound Plugin offering design (`C:\Users\Vinnie\.cursor\plans\late-bound_plugin_offering_d2575252.plan.md`), which covers stage 2: model-shaped rendering, listed and unlisted tools, and name clashes. This plan ships only the offering part, built so stage 2 adds to it without undoing any of it.
+- This plan is stage 1 of the late-bound Plugin offering design (drafted externally in Cursor as `late-bound_plugin_offering_d2575252.plan.md` outside this repository, with unified offering archived at `vibe/2026-10/2026-10-23-1-one-offer-api.md`), which covers stage 2: model-shaped rendering, listed and unlisted tools, and name clashes. This plan ships only the offering part, built so stage 2 adds to it without undoing any of it.
 - It follows the `require` plan, which landed (`vibe/2026-10-12-1-require-replaces-lua-shared.md`): a required section runs in the caller's own environment, so a `plugins.offer` inside it applies to the section that requires it.
 - Shell: PowerShell on Windows. Set an environment variable for one command with `$env:NAME='value'; <command>`.
 - Before editing, read the root `AGENTS.md` and the `AGENTS.md` of each crate a step touches; the Engine crates `crates/runvil-internal/lua`, `engine`, and `types` each have one.
@@ -343,8 +343,8 @@ Authors offer a Plugin whole with `plugins.offer`, in the section the call runs 
   - Risk: `Environment::plugins` is a facade addition. An embedder that doesn't call it keeps today's visibility: declared Plugins and Plugins with a tool.
   - Risk: Step 2's test migration is the plan's largest part. About 60 Engine fixture uses move from the run-wide list to explicit offers, beside the moved prompts and the `Arc<ToolSet>` holders.
   - Note: the late-bound plan's stage 2 builds on `ToolRuntime.plugins` and the roster, renders each offered Plugin when a round is built, and adds the `tools.offer` error that names a Plugin's listed tools.
-  - Note: the subagents plan (`C:\Users\Vinnie\.cursor\plans\subagents_plugin_5d2a8f61.plan.md`) was written against the earlier design and reads `ToolSet.always_plugins` and `ToolRuntime.withheld`, which this plan doesn't add. It needs updating before it runs.
-  - Note: the model-shaped tool rendering plan (`C:\Users\Vinnie\.cursor\plans\model-shaped_tool_rendering_a6781f33.plan.md`) is history; the late-bound plan's stage 2 supersedes it.
+  - Note: the subagents plan (an untracked external Cursor plan draft `subagents_plugin_5d2a8f61.plan.md` outside this repository) was written against the earlier design and reads `ToolSet.always_plugins` and `ToolRuntime.withheld`, which this plan doesn't add. It needs updating before it runs.
+  - Note: the model-shaped tool rendering plan (an untracked external Cursor plan draft `model-shaped_tool_rendering_a6781f33.plan.md` outside this repository) is history; the late-bound plan's stage 2 supersedes it.
   - Note: the guide books under `guide/books/` hold no chapters yet, and the separate `runvil-docs` repository documents an older tools API and gets its own update.
 
 ### Deferred and Out of Scope

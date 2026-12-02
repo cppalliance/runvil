@@ -55,7 +55,7 @@ Runvil prompts can't reach MCP servers today. This work adds one Plugin crate th
   - Both local servers, `pinecone-search` and `wg21-wiki`, are installed as unavailable with the not-supported reason, and a prompt that declares one is refused with that reason.
   - The API surface check, the dependency checks, and every exit criterion in the Testing Plan pass.
 - Constraints:
-  - Work happens in the linked worktree `c:\Users\Vinnie\cursor\runvil2`, on its current branch `vibe2`, and no branch is created. On 2026-10-08 `vibe2` was at `3f4de6a15` with a clean worktree: `upstream/master` (`4471d3812`) plus the four speech-to-text commits `58fc9d97c` through `3f4de6a15` from local `master`. The main checkout `c:\Users\Vinnie\cursor\runvil` is where the operator's speech-to-text work happens. Nothing in this work runs git there or touches any file under `crates/gateway/stt/`.
+  - Work happens in the linked worktree `../runvil2`, on its current branch `vibe2`, and no branch is created. On 2026-10-08 `vibe2` was at `3f4de6a15` with a clean worktree: `upstream/master` (`4471d3812`) plus the four speech-to-text commits `58fc9d97c` through `3f4de6a15` from local `master`. The main checkout `runvil` is where the operator's speech-to-text work happens. Nothing in this work runs git there or touches any file under `crates/gateway/stt/`.
   - Plugin crates may depend only on `runvil-plugin`, `shared-*` crates, `workspace-hack`, and outside libraries (`crates/build-xtask/src/product.rs`; stated in the `## Invariants` of `crates/plugin-web/src/lib.rs`). So `plugin-mcp` cannot name `plugin-web`.
   - `plugin-mcp` references no repository crate except `runvil-plugin` and the structural crates every member depends on. The operator: "I do not want this crate to reference anything in the repo outside the plugin api crate, if possible", then: "structural crate dependencies like xhack or build ceiling, those are ok." What that means in practice:
     - A Plugin crate whose only product dependency is `runvil-plugin` passes the boundary rules (`crates/build-xtask/src/product.rs` lines 274-294).
@@ -201,7 +201,7 @@ fn ready(&self) -> PluginFuture<'_, Result<(), ToolError>> {
   - The 2-minute startup deadline and the 5-minute call deadline are fixed constants. The startup deadline is a parameter of the crate-private connect function, so a unit test can drive it with a short value. The public path always passes the constant.
   - Every output is untrusted, and entry values never appear in reasons or logs, as the Functional Specification states.
   - Change rules every step follows:
-    - Work only in `c:\Users\Vinnie\cursor\runvil2`. Run no git command in `c:\Users\Vinnie\cursor\runvil`, and touch nothing under `crates/gateway/stt/`.
+    - Work only in `../runvil2`. Run no git command in `runvil`, and touch nothing under `crates/gateway/stt/`.
     - Stay inside the public API budget and the dependency budget above. A change that needs anything outside them stops and reports what it needs and why.
     - Non-test code writes no protocol mechanics: no JSON-RPC framing, event-stream parsing, session headers, or tool-list paging. rmcp provides them, and a missing rmcp hook stops the change.
     - Tests reach no network beyond loopback, spawn no real MCP server, and never call `std::env::set_var`. `plugin-mcp`'s integration tests use only `PACKAGE`, `testing::TestCall`, and the hand-written fixture.
@@ -471,7 +471,7 @@ Four components, in dependency order:
 
 The steps form one chain of five commits on one branch, so they run in order. Step 1 and Step 2 stay separate commits, because each is a complete change with its own tests, and Step 5 shares nothing with the others.
 
-Before the run's first commit, the session that runs the steps prepares `c:\Users\Vinnie\cursor\runvil2`. Nothing here is committed:
+Before the run's first commit, the session that runs the steps prepares `../runvil2`. Nothing here is committed:
 
 - Confirm `vibe2` is checked out, the worktree is clean, and `3f4de6a15` is an ancestor of `HEAD`. No branch is created. When `vibe/ACTIVE` names this plan, the run is resuming and skips this setup.
 - Run the Testing Plan's first exit criterion there, in order: `npm ci --prefix crates/workshop`, `npm ci --prefix crates/gateway/config-ui/ui`, `cargo build --locked -p gateway --no-default-features`, then `node tools/stage-gateway-sidecar.mjs stage --target x86_64-pc-windows-msvc --source target/debug/runvil-gateway.exe`. Their outputs are gitignored.

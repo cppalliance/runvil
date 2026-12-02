@@ -18,7 +18,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work
-  - Repository: `runvil` (`c:\Users\Vinnie\cursor\runvil`), branch `master`, at `f877f4244`, which equals `origin/master`. The four commits of `vibe/2026-10-08-3-debt-removal-mcp-cursor.md` (`1026c0f13`, `d7e37932b`, `c762c310f`, `f877f4244`) are already pushed. This plan adds commits on top and rewrites no history.
+  - Repository: `runvil` (`runvil`), branch `master`, at `f877f4244`, which equals `origin/master`. The four commits of `vibe/2026-10-08-3-debt-removal-mcp-cursor.md` (`1026c0f13`, `d7e37932b`, `c762c310f`, `f877f4244`) are already pushed. This plan adds commits on top and rewrites no history.
   - The operator asked to address four follow-ups from that run: the leftover Search with Google text (F1), the Gateway config panel's native right-click menu (F2), a late text chunk after Stop (F3), and the doubtful `Design:` trailer on `d7e37932b` (F4). F1 is new: Step 1 of that run claimed "no references remain" from a single-line search that missed a phrase split across two comment lines.
 - Cleanup goals and non-goals
   - Goals: no mention of the removed menu row remains in Workshop source or in the closed plan record it was copied from (F1); the Gateway config panel no longer shows the host webview's native context menu, matching the rest of the Workshop (F2); F3 and F4 are closed with their evidence and decisions recorded.

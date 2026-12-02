@@ -50,7 +50,7 @@ The Workshop family needs a visual layer it owns, so its products look alike wit
   - Gateway installs, typechecks, builds, and tests with unchanged results.
   - A new family package joins by adding one `workspaces` entry, with no CI workflow edit and no `node_modules` ignore line.
 - Constraints:
-  - Target repository: `runvil2` (at `c:\Users\Vinnie\cursor\runvil2`). Every path in this plan is relative to its root, and the survey, file lists, and line numbers were taken from it. The sibling `runvil` and `runvil3` checkouts are not targets.
+  - Target repository: `runvil2` (at `../runvil2`). Every path in this plan is relative to its root, and the survey, file lists, and line numbers were taken from it. The sibling `runvil` and `runvil3` checkouts are not targets.
   - `crates/shared-ui` is copied, never moved or deleted.
   - No file under `crates/gateway/` changes, and Gateway's `npm ci` lines in CI stay as they are.
   - The fork may drift from `shared-ui`; there is no sync obligation.

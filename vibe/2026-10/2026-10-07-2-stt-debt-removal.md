@@ -39,7 +39,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work
-  - Repository `c:\Users\Vinnie\cursor\runvil`, branch `engine-names-only-caller`. Target `3e917d209..19c32230f`: baseline `upstream/master` (`3e917d209`, local ref as last fetched), endpoint and disposition `19c32230f`, clean worktree.
+  - Repository `runvil`, branch `engine-names-only-caller`. Target `3e917d209..19c32230f`: baseline `upstream/master` (`3e917d209`, local ref as last fetched), endpoint and disposition `19c32230f`, clean worktree.
   - The 55 target commits are:
     - Engine caller naming: `28bb8f7ab` through `0a367c8f8`.
     - The STT two-model upgrade: `a5ea520db` through `f5a0ade20`, plan `vibe/2026-10-06-1-stt-two-model-upgrade.md`.

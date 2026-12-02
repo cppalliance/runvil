@@ -174,7 +174,7 @@ Each step is one commit, worked as the rulebook loop: Code (coder subagent, disp
 
 ### Step 7: design document
 
-- Code: spawn one subagent whose entire prompt is - read this plan at c:\Users\Vinnie\.cursor\plans\collapse_the_fanout_arm_engine_*.plan.md (use the actual path of this file), grep for `<design-doc>`, and follow the block inside it. Move the generated `design-runvil-arm-engine-collapse.md` into `crates/runvil-core/` beside `design-core.md`. If the plan carries no key design choices, write no document and return the reason.
+- Code: spawn one subagent whose entire prompt is - read this plan at `vibe/2026-08/2026-08-19-1-collapse-fanout-arm-engine.md`, grep for `<design-doc>`, and follow the block inside it. Move the generated `design-runvil-arm-engine-collapse.md` into `crates/runvil-core/` beside `design-core.md`. If the plan carries no key design choices, write no document and return the reason.
 - Test: none (documentation deliverable).
 - Docs: the design document is the deliverable.
 - Commit: "add the arm-engine-collapse design document".

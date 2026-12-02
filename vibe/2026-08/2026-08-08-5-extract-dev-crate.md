@@ -21,8 +21,8 @@ isProject: false
 
 Governing rulebooks (load before coding or reviewing):
 
-- [`tools-public/rulebooks/vibe-rulebook.md`](c:\Users\Vinnie\src\cursor\tools-public\rulebooks\vibe-rulebook.md)
-- [`tools-public/rulebooks/rust-rulebook.md`](c:\Users\Vinnie\src\cursor\tools-public\rulebooks\rust-rulebook.md)
+- `../tools-public/rulebooks/vibe-rulebook.md`
+- `../tools-public/rulebooks/rust-rulebook.md`
 
 House conventions come from existing leaf bins ([`runvil-cli`](runvil/crates/runvil-cli/), [`runvil-core-tests`](runvil/crates/runvil-core-tests/)): hand-rolled args (no clap), `anyhow` in binaries, workspace-inherited package fields and `[lints] workspace = true`, unit tests in the same file as the code.
 

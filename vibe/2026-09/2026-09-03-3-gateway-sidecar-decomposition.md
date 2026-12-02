@@ -73,7 +73,7 @@ Connection-file pattern, Jupyter-style:
 - Tests: file written after bind, removed on shutdown, stale pid detected, wrong key detected, lock-race loser attaches.
 
 ### 2. Gateway first-run config generation
-- Move the default `gateway.toml` + `profiles/default.toml` generation from [workshop/src/discover.rs](c:\Users\Vinnie\cursor\runvil\crates\workshop\src\discover.rs) into the gateway's boot path, so a bare `gateway.exe` first run self-provisions exactly as the shell does today.
+- Move the default `gateway.toml` + `profiles/default.toml` generation from `crates/workshop/src/discover.rs` into the gateway's boot path, so a bare `gateway.exe` first run self-provisions exactly as the shell does today.
 - The generated default changes shape at the same time: sidecar bind becomes `127.0.0.1:0`, the `[workshop]` section disappears, and the `[[stt_model]]` pair stays (STT is no longer workshop-gated, so the `STT_REQUIRES_WORKSHOP` startup refusal in runner.rs is removed). The discover.rs tests that assert port 8081 and the `[workshop]` section are rewritten as gateway boot tests, not moved verbatim.
 - The shell stops generating config; it just launches the gateway.
 
@@ -113,7 +113,7 @@ Binary renames (land first, they ripple through everything below):
 - `gateway.exe` -> `runvil-gateway.exe` (gateway `[[bin]]` name), `workshop.exe` -> `runvil-workshop.exe` (workshop bin + `tauri.conf.json` productName/mainBinaryName). The shell launches the gateway by the new name from beside its own executable.
 - Release packaging, the `workshop-latest` updater endpoint artifacts, and CI dist wiring (the release profile that turns on the gateway `workshop` feature today) follow the new names.
 
-Componentized installer (the template is already a fully custom [installer.nsi](c:\Users\Vinnie\cursor\runvil\crates\workshop\installer.nsi), so this is ordinary NSIS section work):
+Componentized installer (the template is already a fully custom `crates/workshop/installer.nsi`, so this is ordinary NSIS section work):
 - Add `MUI_PAGE_COMPONENTS` with three sections: **Gateway** (`runvil-gateway.exe`, arrives as a Tauri `externalBin`), **Workshop** (`runvil-workshop.exe`, the main binary), **STT** (no files - see below). All three are independently checkable: Gateway-only is the headless server install, Workshop-only is a client that attaches to a gateway over LAN via explicit `workshop.toml` config.
 - The template's install/uninstall sections currently key everything off `MAINBINARYNAME`; they are restructured so each executable is installed, checked-at-install (`CheckIfAppIsRunning`), and deleted by its own section. Shortcuts, the finish-page Run checkbox, and the AppUserModelId follow the Workshop section (skipped when Workshop is unchecked).
 - **STT is a config gate, not files.** The native runtime is already a separate runtime-loaded artifact: `whisper.dll` and the models download on demand via the artifact store (`provision_whisper_library`, gateway-local). The checkbox writes a registry value under the product key; the gateway's first-run config generation (piece 2) reads it and includes or omits the `[[stt_model]]` entries. Unchecked = STT never provisions, nothing downloads. Bare `gateway.exe` runs outside the installer default to STT on. The installer stays small.
@@ -148,7 +148,7 @@ Thirteen steps in dependency order; each is the largest slice of behavior one se
 
 ## Execution
 
-This plan runs on the Full path of [vibe-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\vibe-rulebook.md); all Rust work follows [rust-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\rust-rulebook.md). Executors read both before starting. This plan is self-contained: every decision made in chat during its design has been folded in (rule 5).
+This plan runs on the Full path of `../tools-public/rulebooks/vibe-rulebook.md`; all Rust work follows `../tools-public/rulebooks/rust-rulebook.md`. Executors read both before starting. This plan is self-contained: every decision made in chat during its design has been folded in (rule 5).
 
 - **Preconditions:** the runvil worktree is clean and pushed before step 1; a dirty tree stops the run with a report to the user.
 - **Step 0 (no commit):** a survey subagent returns the rules manifest - the root AGENTS.md plus every nested AGENTS.md with the directory each governs. Every Coder and Review-and-Fix dispatch carries the manifest paths for the files its step touches, with the instruction to read them first.

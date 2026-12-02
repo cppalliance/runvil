@@ -55,7 +55,7 @@ isProject: false
 
 # Runvil Workshop UI overhaul
 
-All paths below are relative to `runvil/` (the repo at `c:\Users\Vinnie\cursor\runvil`). The UI lives in `crates/runvil-ws-server/ui/`; the desktop shell is `crates/runvil-ws/`; the in-process server is `crates/runvil-ws-server/src/`.
+All paths below are relative to `runvil/` (the repo at `runvil`). The UI lives in `crates/runvil-ws-server/ui/`; the desktop shell is `crates/runvil-ws/`; the in-process server is `crates/runvil-ws-server/src/`.
 
 ## House rules (binding on every step)
 

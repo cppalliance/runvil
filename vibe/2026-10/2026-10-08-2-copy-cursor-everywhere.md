@@ -72,8 +72,8 @@ The Workshop is a Cursor-style workbench for Runvil. Every surface that has a Cu
   - Every test suite named in Testing Plan passes.
 - Constraints:
   - The reference is Cursor 3.22.12 on Windows with the Cursor Dark theme:
-    - its IDE workbench bundle, `C:\Users\Vinnie\AppData\Local\Programs\cursor\resources\app\out\vs\workbench\workbench.desktop.main.css` and `workbench.desktop.main.js`, where newer UI styles are compiled class rules embedded in the JS
-    - its theme, `C:\Users\Vinnie\AppData\Local\Programs\cursor\resources\app\extensions\theme-cursor\themes\cursor-dark-color-theme.json`
+    - its IDE workbench bundle, `%LOCALAPPDATA%/Programs/cursor/resources/app/out/vs/workbench/workbench.desktop.main.css` and `workbench.desktop.main.js`, where newer UI styles are compiled class rules embedded in the JS
+    - its theme, `%LOCALAPPDATA%/Programs/cursor/resources/app/extensions/theme-cursor/themes/cursor-dark-color-theme.json`
     - Copy the IDE workbench and its workspace-sidebar agent, not `workbench.glass.main.*`.
   - Reading a value Technical Design doesn't list:
     - Read byte windows from the bundle (`rg -o -b ".{0,400}PATTERN.{0,400}"`), never whole lines.
@@ -243,7 +243,7 @@ A shared foundation in `@workshop/look` comes first: Cursor's IDE token values, 
     - `agent-panel.ts`, `agent-menu.ts`
     - `agent.contribution.ts`: the title "Agent Session" at line 26 becomes "New Agent"
     - the new `transcript/` files
-  - Retire `tool-call-card.ts`, `tool-call-card.css`, and `crates/workshop/ui/test/tool-call-card.mjs`. Move them to the workspace's trash folder, `c:\Users\Vinnie\cursor\cabinet\_trash\`, and stage their removal.
+  - Retire `tool-call-card.ts`, `tool-call-card.css`, and `crates/workshop/ui/test/tool-call-card.mjs`. Move them to the workspace's trash folder, `../cabinet/_trash/`, and stage their removal.
   - `crates/workshop/ui/src/parts/chatbox/`:
     - `chat-box.ts`, `chat-box-view.ts`, `chat-box.css`
     - `types.ts`
@@ -944,7 +944,7 @@ Four components, in dependency order:
 
 The steps form one chain of ten commits on one branch, so they run in order.
 
-Before the run's first commit, the session that runs the steps prepares `c:\Users\Vinnie\cursor\runvil`. Nothing here is committed:
+Before the run's first commit, the session that runs the steps prepares `runvil`. Nothing here is committed:
 
 - Confirm `master` is checked out, the worktree is clean, and `a1201da73` is an ancestor of `HEAD`. No branch is created. When `vibe/ACTIVE` names this plan, the run is resuming and skips this setup.
 - Run `npm ci --prefix crates/workshop` and `npm ci --prefix crates/gateway/config-ui/ui`, then `cargo build --locked -p gateway --no-default-features` and `node tools/stage-gateway-sidecar.mjs stage --target x86_64-pc-windows-msvc --source target/debug/runvil-gateway.exe`, so the Workshop cargo runs in Steps 5 and 10 can build the desktop app. Their outputs are gitignored. After Step 10's gate, remove the sidecar with `node tools/stage-gateway-sidecar.mjs remove --target x86_64-pc-windows-msvc`.
@@ -959,7 +959,7 @@ Rules for every step:
 - Each step rechecks its own surface against the reference after Step 1's tier alias, and changes the tests that pin old Workshop behavior in the same commit.
 - UI commands run from `crates/workshop` unless a step says otherwise. Run `npm run build --workspace ui` before `npm test --workspace ui`, because the boot helper loads `dist/`. A focused run is `node --test test/<name>.mjs` from `crates/workshop/ui`.
 - Each step's **Tests** bullet lists the commands its verification runs as written. Its **Test cases** bullet lists the behaviors its new or changed tests cover.
-- Retired files move to `c:\Users\Vinnie\cursor\cabinet\_trash\` and their removal is staged; nothing is deleted outright.
+- Retired files move to `../cabinet/_trash/` and their removal is staged; nothing is deleted outright.
 - Commit subjects are short imperative sentences with no prefix.
 
 <step-1>

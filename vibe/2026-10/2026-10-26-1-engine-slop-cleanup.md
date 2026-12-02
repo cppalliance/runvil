@@ -388,7 +388,7 @@ Components, in dependency order:
   - `node --test crates/workshop/ui/test/docs-claims.mjs`
 - Commit: one commit, subject "Correct the engine's doc comments and README to match the code"
 
-Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `c:\Users\Vinnie\cursor\runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
+Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `../runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
 
 Work items, applied in this order:
 
@@ -466,7 +466,7 @@ Pinned tests that must stay green, beside each item's Check:
   - `Remove-Item Env:CARGO_BUILD_WARNINGS -ErrorAction SilentlyContinue; cargo +nightly-2026-09-05 xtask api --check`
 - Commit: one commit, subject "Simplify the run inputs, run state, and section frame, and drop the shim modules"
 
-Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `c:\Users\Vinnie\cursor\runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
+Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `../runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
 
 Work items, applied in this order (W23 needs W5 and W14):
 
@@ -545,7 +545,7 @@ Pinned tests that must stay green, beside each item's Check:
   - `node --test crates/workshop/ui/test/docs-claims.mjs`
 - Commit: one commit, subject "Merge the scheduler's effect maps and reshape the task arena"
 
-Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `c:\Users\Vinnie\cursor\runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
+Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `../runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
 
 These items reshape the scheduler's core types. Apply them one at a time, in this order, and run `cargo nextest run --locked -p runvil-engine --all-features` after each before starting the next:
 
@@ -603,7 +603,7 @@ Pinned tests that must stay green, beside each item's Check:
   - `node --test crates/workshop/ui/test/docs-claims.mjs`
 - Commit: one commit, subject "Install a chain's access at birth and fold its parked and entered state into single values"
 
-Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `c:\Users\Vinnie\cursor\runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
+Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `../runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
 
 R-18 reshapes `Chain` again after W12. Apply W12, run `cargo nextest run --locked -p runvil-engine --all-features`, and only then apply W25:
 
@@ -649,7 +649,7 @@ Pinned tests that must stay green, beside each item's Check:
   - `cargo bench -p runvil-engine --features test-support --no-run`
 - Commit: one commit, subject "Share one rendering rule and one set of position types, and rename the task arena's entries"
 
-Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `c:\Users\Vinnie\cursor\runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
+Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `../runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
 
 Work items, applied in this order (W26 moves the position types into the `heading_address` module W16 edits):
 
@@ -715,7 +715,7 @@ Pinned tests that must stay green, beside each item's Check:
   - `Remove-Item Env:CARGO_BUILD_WARNINGS -ErrorAction SilentlyContinue; cargo +nightly-2026-09-05 xtask api --check`
 - Commit: one runvil commit, subject "Reshape the facade's run limits, context, results, errors, and requirements"; the guide edits stay outside it (see below)
 
-Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `c:\Users\Vinnie\cursor\runvil-docs`; W19's `src/language/` paths are in runvil-docs. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
+Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `../runvil-docs`; W19's `src/language/` paths are in runvil-docs. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
 
 Work items, applied in this order:
 
@@ -777,7 +777,7 @@ Pinned tests that must stay green, beside each item's Check:
   - `node --test crates/workshop/ui/test/docs-claims.mjs`
 - Commit: one runvil commit, subject "Restructure the engine's errors and give model failures their own Lua kinds"; the guide edits stay outside it (see below)
 
-Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `c:\Users\Vinnie\cursor\runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
+Paths are relative to `crates/runvil-internal/engine/src/` unless they start with `crates/`, name a repository-root file, or start with `runvil-docs/`, the sibling repository at `../runvil-docs`. Line numbers cite `9f6f8080e`; earlier steps shift them, so find each site by the item it names and treat the number as a hint. Work item labels (W1 to W28) and finding ids (S, V, R) name parts of this plan; a reference to an item outside this step names work another step owns.
 
 Work items, applied in this order (W27 needs W21 and W22, and W28 needs W27):
 
@@ -827,9 +827,9 @@ Pinned tests that must stay green, beside each item's Check:
 
 Refreshed outline, once the step's code is complete. Nothing from it is committed:
 
-- Build the before outline from the scope commit in a temporary worktree: `git worktree add "$env:TEMP\runvil-base" 9f6f8080e`, run the outline command below from that root with `<dir>` set to `$env:TEMP\runvil-outline-before`, then `git worktree remove "$env:TEMP\runvil-base"`.
-- Build the after outline from the runvil root with `<dir>` set to `$env:TEMP\runvil-outline-after`.
-- Outline command (vibelight is not on PATH; the release build is at `c:\Users\Vinnie\cursor\vibelight\target\release\vibelight.exe`): `vibelight crates/runvil-internal/engine --follow "**" --profile analysis --facts --order modules --kill-list counts --md-source-links on --members impl --md-out <dir>/outlines --html-out <dir>/html`.
+- Resolve the vibelight binary from the checkout root first (`$vibelight = (Resolve-Path ../vibelight/target/release/vibelight.exe).Path`), then build the before outline from the scope commit in a temporary worktree: `git worktree add "$env:TEMP\runvil-base" 9f6f8080e`, run the outline command below from that worktree root with `<dir>` set to `$env:TEMP\runvil-outline-before`, then `git worktree remove "$env:TEMP\runvil-base"`.
+- Build the after outline from the checkout root with `<dir>` set to `$env:TEMP\runvil-outline-after`.
+- Outline command (vibelight is not on PATH; use `$vibelight` resolved from `../vibelight/target/release/vibelight.exe` at the checkout root): `& $vibelight crates/runvil-internal/engine --follow "**" --profile analysis --facts --order modules --kill-list counts --md-source-links on --members impl --md-out <dir>/outlines --html-out <dir>/html`.
 - Diff the two `runvil_engine.md` files, ignoring `Source:` lines: `git diff --no-index -I '^Source:' <before file> <after file>`.
 - Summarize the diff's changed declarations and doc comments in the step's return, and name any change that matches no item of the Technical Design or of this plan's work items, so the run can confirm each planned change appears and nothing else.
 

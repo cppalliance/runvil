@@ -24,9 +24,9 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work
-  - Repository `c:\Users\Vinnie\cursor\runvil`. The target is every commit whose `Plan:` trailer names `vibe/2026-10-09-3-models-loop-in-rust.md`: `9ca61463b`, `5a676d1cc`, `7da8ff2ee`, `c0a72484f`, `04266ff27`, `e49618385`, and `2a8e9aedd`, over the baseline `b5ea5d9b4`. The endpoint and disposition ref are both `2a8e9aedd`. The worktree was clean and excluded.
+  - Repository `runvil`. The target is every commit whose `Plan:` trailer names `vibe/2026-10-09-3-models-loop-in-rust.md`: `9ca61463b`, `5a676d1cc`, `7da8ff2ee`, `c0a72484f`, `04266ff27`, `e49618385`, and `2a8e9aedd`, over the baseline `b5ea5d9b4`. The endpoint and disposition ref are both `2a8e9aedd`. The worktree was clean and excluded.
   - Evidence came from the target diffs, the endpoint tree, and the design record `vibe/2026-10-09-3-models-loop-in-rust.md`. An independent analysis and challenge pass produced it, and the main context reconciled the result.
-  - Analysis limit: the guide commit `44ff253` lives in `c:\Users\Vinnie\cursor\runvil-docs`, outside this repository. Only its marker commit `5a676d1cc` was analyzed.
+  - Analysis limit: the guide commit `44ff253` lives in `../runvil-docs`, outside this repository. Only its marker commit `5a676d1cc` was analyzed.
 - Cleanup goals and non-goals
   - Goal: the loop trampoline always terminates on a loop raise, even when author code has rebound the `error` global (C-1).
   - Goal: `ChatResult` carries only the fields the loop reads (D1-1).
@@ -233,7 +233,7 @@ isProject: false
 
 - Component: none
 - Covers: C-1 and D1-20, which carry the plan's only behavior change and its regression test. Frontmatter todo: `c1-capture-error`.
-- Repository: `c:\Users\Vinnie\cursor\runvil`, at `2a8e9aedd` with a clean worktree. Every line number below is at `2a8e9aedd`.
+- Repository: `runvil`, at `2a8e9aedd` with a clean worktree. Every line number below is at `2a8e9aedd`.
 - Artifacts:
   - `crates/runvil-internal/engine/src/execute/tests/models_loop_contract.rs`: one new `#[tokio::test(flavor = "multi_thread", worker_threads = 2)]` case with a full-sentence snake_case name, the same runtime as its pattern, so the timed cancel can fire while the unfixed shim spins on the other worker; built on the sleep-then-cancel pattern of `a_local_tool_cancelled_mid_handler_reports_no_failed_tool_call` in the peer `models_loop_contract-rounds.rs`. The file is 357 lines, so the case fits under the 500-line ceiling; the flat-peer fallback below applies only if it would not.
   - `crates/runvil-internal/lua/src/__impl_coro.lua`:
@@ -267,7 +267,7 @@ isProject: false
 
 - Component: none
 - Covers: D1-1 with C-2, C-3, D1-15, and D1-2, then the plan's exit checks. Changes no behavior and touches no file Step 1 edits. Frontmatter todos: `d1-1-chatresult-fields`, `d1-2-messages-doc`, and `exit-checks`.
-- Repository: `c:\Users\Vinnie\cursor\runvil`, with Step 1's commit on top of `2a8e9aedd`. Line numbers below are at `2a8e9aedd`.
+- Repository: `runvil`, with Step 1's commit on top of `2a8e9aedd`. Line numbers below are at `2a8e9aedd`.
 - Artifacts:
   - `crates/runvil-internal/lua/src/protocol/answer.rs`:
     - Remove `ChatResult::model` (line 130) and `ChatResult::metrics` (line 132) with their doc comments, and any import the removal leaves unused, such as `CallMetrics`. Leave every other field and `impl mlua::UserData for ChatResult {}` as they are.

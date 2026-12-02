@@ -32,7 +32,7 @@ Built per [tools-public/how-to/how-to-vibe.md](tools-public/how-to/how-to-vibe.m
 
 Guiding constraint from the author: every commit makes progress on its own. Each capability is defined, wired into `web_fetch`, and tested end-to-end in the same commit, and carries its own final error handling. No commit builds unused scaffolding that a later commit exists to realize.
 
-To generate the design document: spawn one subagent whose entire prompt is - read this plan at `c:\Users\Vinnie\.cursor\plans\webfetch_crate_extraction_cf3b8853.plan.md`, grep for `<design-doc>`, and follow the block inside it. It writes `design-webfetch.md` (prose only, no code) into the crate directory.
+To generate the design document: spawn one subagent whose entire prompt is - read this plan at `vibe/2026-07/2026-07-29-4-webfetch-crate-extraction.md`, grep for `<design-doc>`, and follow the block inside it. It writes `design-webfetch.md` (prose only, no code) into the crate directory.
 
 ## House rules (load first)
 

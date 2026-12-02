@@ -27,7 +27,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work:
-  - Repository `c:\Users\Vinnie\cursor\runvil2`, branch `vibe2`.
+  - Repository `../runvil2`, branch `vibe2`.
   - Six commits, baseline `475b96214ad8f423b382e74e326ff6be84dedc72` (parent of `20aace8ee`), endpoint `02029270146d0d49bf788fe4b68d62c8bef2a6c6`. All six name the plan `vibe/2026-10-08-1-mcp-client-plugin.md`: `20aace8ee` (Plugin contract names the tokio runtime service), `e37308797` (`Plugin::ready` and the Harness readiness wait), `1004599c6` (the `plugin-mcp` crate), `c74899f70` (Workshop installs servers from a named `mcp.json`), `c9ed649bf` (remove the reserved Lua `mcp` request), `020292701` (close plan).
   - Disposition ref is the endpoint. The worktree is excluded. The repository `HEAD` is `3013586da`, which descends from the endpoint.
 - Cleanup goals:

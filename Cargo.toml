@@ -50,7 +50,7 @@ libraries = [{ git = "https://github.com/cppalliance/dylints", rev = "982b297ede
 # differs from this workspace's.
 [workspace.metadata.workshop]
 git = "https://github.com/cppalliance/runvil-workshop"
-rev = "6f8ed26d438be9e4bf4296b36f1e6e42de13f28f"
+rev = "a3bc9517846f5f8df17907491fb61daebb1c486a"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

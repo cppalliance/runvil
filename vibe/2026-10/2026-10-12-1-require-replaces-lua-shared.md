@@ -16,7 +16,7 @@ Prompt authors need a way to write library code once and reuse it across section
 - Problem and users:
   - Prompt authors write reusable library code and reusable prompt text, and want it available to any section that needs it, including nested task workers.
   - Today a prompt can hold one `lua shared` block, placed under the H1 (`crates/runvil-internal/parser/src/fence.rs` lines 30-77). Runvil replays it as the first chunk of every section's Lua environment, before the section's own code (`crates/runvil-internal/engine/src/execute/section_vm.rs` lines 96-105 and 145-161). The H1 and task sections started by `tasks.spawn` or `tasks.fanout` take the same setup path (`crates/runvil-internal/engine/src/execute/scheduler/tasks.rs` lines 1-9; `crates/runvil-internal/engine/src/execute/tests/scheduler/fanout/arms.rs` lines 73-112).
-  - The late-bound Plugin offering design, as written, makes its `always_` forms H1-only, so an `always_` call in `lua shared` would run, and raise, in every section (`C:\Users\Vinnie\.cursor\plans\late-bound_plugin_offering_d2575252.plan.md`, Behavior). Inheritance, where child sections take their parent's model choice and tool offers, was considered as a replacement for the `always_` forms, and it is not a clear win: its problems have no settled answers, and the answers on hand are not clearly better. The offering plan now retires the `always_` forms instead, and each section gets shared offers by requiring a shared section.
+  - The late-bound Plugin offering design, as written, makes its `always_` forms H1-only, so an `always_` call in `lua shared` would run, and raise, in every section (`vibe/2026-10/2026-10-13-1-plugin-offering.md`, Behavior, drafted externally in Cursor as `late-bound_plugin_offering_d2575252.plan.md`). Inheritance, where child sections take their parent's model choice and tool offers, was considered as a replacement for the `always_` forms, and it is not a clear win: its problems have no settled answers, and the answers on hand are not clearly better. The offering plan now retires the `always_` forms instead, and each section gets shared offers by requiring a shared section.
 - Goals:
   - Library code lives in an ordinary section and runs in each section that requires it.
   - A library can hand back a value, such as a table of functions, so helpers stay out of the global namespace.
@@ -31,7 +31,7 @@ Prompt authors need a way to write library code once and reuse it across section
   - Prompts, tests, and docs in this repository use `require` for shared code, and `lua shared` is gone.
   - Shared setup, such as offers and a model choice, can come from a library that the H1 requires, with no library code replayed into other sections.
 - Constraints:
-  - This plan lands before the late-bound Plugin offering plan: `C:\Users\Vinnie\.cursor\plans\late-bound_plugin_offering_d2575252.plan.md`.
+  - This plan lands before the late-bound Plugin offering plan: `vibe/2026-10/2026-10-13-1-plugin-offering.md` (drafted externally in Cursor as `late-bound_plugin_offering_d2575252.plan.md`, with unified offering archived at `vibe/2026-10/2026-10-23-1-one-offer-api.md`).
   - Runvil's Lua environment loads only the string, table, and math libraries, so `require` is free for Runvil to define (`crates/runvil-internal/lua/src/vm.rs` lines 262-264).
   - Library code must be able to do anything a section can, including suspending calls.
   - Breaking existing prompts is acceptable.
@@ -292,7 +292,7 @@ Every decision serves one aim: reusable library code that runs only where an aut
 
 ## Execution Instructions
 
-Seven steps in three components take Runvil from `lua shared` to `require`. This plan lands before the late-bound Plugin offering plan (`C:\Users\Vinnie\.cursor\plans\late-bound_plugin_offering_d2575252.plan.md`). The original three work items map to Steps 1-5 (add `require` alongside `lua shared`), Step 6 (move tests to `require`), and Step 7 (remove `lua shared`). Each of Steps 5, 6, and 7 ends a work item and runs the whole suite, and Step 7 checks the Testing Plan's exit criteria. Every other step leaves its crates' tests passing.
+Seven steps in three components take Runvil from `lua shared` to `require`. This plan lands before the late-bound Plugin offering plan (`vibe/2026-10/2026-10-13-1-plugin-offering.md` (drafted externally in Cursor as `late-bound_plugin_offering_d2575252.plan.md`, with unified offering archived at `vibe/2026-10/2026-10-23-1-one-offer-api.md`)). The original three work items map to Steps 1-5 (add `require` alongside `lua shared`), Step 6 (move tests to `require`), and Step 7 (remove `lua shared`). Each of Steps 5, 6, and 7 ends a work item and runs the whole suite, and Step 7 checks the Testing Plan's exit criteria. Every other step leaves its crates' tests passing.
 
 Components, in dependency order:
 

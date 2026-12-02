@@ -326,7 +326,7 @@ Acceptance: both new tests pass; the existing tests listed in the Testing Plan p
 ### Step 3: correct the two guide chapters [completed]
 
 - Component: `runvil-docs-guide`
-- Tests: from the `runvil` repository root with `RUNVIL_DOCS` set to `c:\Users\Vinnie\cursor\runvil-docs`:
+- Tests: from the `runvil` repository root with `RUNVIL_DOCS` set to `../runvil-docs`:
   - `cargo xtask site --books-only`
 
 Carries Item 9 (S2-5, S2-8). One commit, in the `runvil-docs` clone, because that clone is its own repository; the plan's decision record requires the guide edits to land there under their own commit. Nothing in the `runvil` repository changes, so this step produces no commit there.

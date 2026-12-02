@@ -21,7 +21,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work:
-  - Repository: `c:\Users\Vinnie\cursor\runvil`, branch `master`. Paths are relative to it, and line numbers were read at `9cdef9389`; search by name if they have moved.
+  - Repository: `runvil`, branch `master`. Paths are relative to it, and line numbers were read at `9cdef9389`; search by name if they have moved.
   - Target: the three commits whose trailer is `Plan: vibe/2026-10-11-6-tool-call-cap.md`:
     - `1f7f88dd7` Report the tool calls each step withdraws
     - `1b8184f7d` Run at most the cap of tool calls, oldest first

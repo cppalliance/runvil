@@ -808,10 +808,10 @@ Phase 0 migrates every handle-first call and adds tests for the new forms and th
 
 - Before starting:
   - Read `AGENTS.md` at the repository root and `crates/runvil-internal/lua/AGENTS.md`. `AGENTS.md` files may be stale. Where a line in any `AGENTS.md` conflicts with this plan, the step that meets the conflict deletes that line, preferring deletion to rewording; a conflict whose resolution is unclear returns blocked for the owner.
-  - Check that `git -C c:\Users\Vinnie\cursor\runvil rev-parse --short HEAD` prints `b5ea5d9b4`, the commit every line number in this plan was checked against, and that `git -C c:\Users\Vinnie\cursor\runvil-docs status --short` prints nothing. If HEAD differs, re-check the cited lines of every file a step names before editing, and correct the plan where they moved.
+  - Check that `git -C . rev-parse --short HEAD` prints `b5ea5d9b4`, the commit every line number in this plan was checked against, and that `git -C ../runvil-docs status --short` prints nothing. If HEAD differs, re-check the cited lines of every file a step names before editing, and correct the plan where they moved.
   - The messages refactor has landed, stopgap included (commits `d7a051f06` to `8ac23f411`, then `b5ea5d9b4`). Step 1 removes the stopgap's guessing rule and drain guard, and Step 4 removes the rest.
   - Line numbers are `master`'s at `b5ea5d9b4`, before Step 1, unless a step says otherwise. Each step moves code, so every later step finds a cited passage by its content.
-  - Run commands from `c:\Users\Vinnie\cursor\runvil`, except where Step 2 names `c:\Users\Vinnie\cursor\runvil-docs`.
+  - Run commands from `runvil`, except where Step 2 names `../runvil-docs`.
   - Coding, review, and fix sub-agents read only Technical Design, Project Survey, and their own step. Each step therefore restates, verbatim, each Testing Plan test it owns and each Functional Specification rule or text it relies on. Where a step says "as Technical Design declares", that declaration is the spec.
 - Gates:
   - The verification set, run after every step that edits `runvil`, is the `## Verification` list in `AGENTS.md`:
@@ -893,8 +893,8 @@ Phase 0 migrates every handle-first call and adds tests for the new forms and th
 - Component: Handle methods
 
 - Piece: the guide, the component's second piece. It depends only on Step 1, whose forms and texts it describes.
-- Repository: the separate repository `c:\Users\Vinnie\cursor\runvil-docs`. This step runs as a vibe step across two repositories:
-  - The coding, review, fix, and commit-message dispatches for this step name `c:\Users\Vinnie\cursor\runvil-docs` as the repository and the active plan by its absolute path.
+- Repository: the separate repository `../runvil-docs`. This step runs as a vibe step across two repositories:
+  - The coding, review, fix, and commit-message dispatches for this step name `../runvil-docs` as the repository and the active plan by its absolute path.
   - Its provisional `[WIP] Step 2:` commit, every fix amended into it, and its final message live in `runvil-docs`. On resume, a `[WIP] Step 2:` commit at the `runvil-docs` HEAD is discarded under the same rules as one in `runvil` before the step reruns.
   - Its plan marker is committed in `runvil` as a commit of its own that holds only the marker, with subject `Record the guide update for handle methods`, a body that names the `runvil-docs` commit hash, and the `Plan:` trailer.
 - House rules, from `runvil-docs/CONTRIBUTING.md`: no em-dash or double-dash, four-backtick code fences, and one line per paragraph.
@@ -918,7 +918,7 @@ Phase 0 migrates every handle-first call and adds tests for the new forms and th
   - `10-models.md` lines 232 to 297, 409, 416, and 429, the last an error bullet with the `handle?` text. Line 232 states the rule that model handles have no methods, which the methods overturn for model handles only; tool handles keep it, and the message list stays the other object with methods;
   - `11-conversations.md` lines 221, 250, 255, 416, and 564, the last the `handle?` loop error text. Line 255 has said "a userdata first argument is taken as the handle" since before lists became userdata;
   - `17-quick-reference.md` line 69, which says a model handle has no methods, and lines 74 to 76.
-- Changes from the messages refactor's open follow-up (`c:\Users\Vinnie\cursor\runvil\vibe\2026-10-09-2-messages-userdata-refactor.md`, lines 21 and 779 to 795, whose Functional Specification is the source for these behaviors), restated verbatim:
+- Changes from the messages refactor's open follow-up (`vibe/2026-10-09-2-messages-userdata-refactor.md`, lines 21 and 779 to 795, whose Functional Specification is the source for these behaviors), restated verbatim:
   - `src/language/11-conversations.md`:
     - lines 36 and 52: the list is a `messages.new()` list owned by the Engine, not a plain Lua table;
     - line 118: `models.loop` refuses a hand-written array, with its error text, and `list:append` validates the record and drops fields beyond the four instead of appending it unchanged;
@@ -929,7 +929,7 @@ Phase 0 migrates every handle-first call and adds tests for the new forms and th
     - a passage on `replace(first, last, records...)` and its bounds, and on record views: a record read from a list is read-only, its `type()` is `userdata`, and changes go through `replace`.
   - `src/language/17-quick-reference.md`, the `messages` table (lines 83 to 97): add `list:replace`, `#list`, and `list[i]` rows; `list:append` validates the record and drops extra fields instead of appending it unchanged; the `record.*` rows read a read-only view.
   - Also, as Technical Design adds, chapter 11 line 129 and the list's `pairs` behavior, which commit `b5ea5d9b4` set: a `pairs` loop over a list stops at the record count it started with, so a loop that appends to the list ends, while `ipairs` reads the live list, so the two visit different records when the loop edits the list.
-- Tests: the books build, run as written: `Push-Location c:\Users\Vinnie\cursor\runvil; $env:RUNVIL_DOCS = 'c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only; Pop-Location`.
+- Tests: the books build, run as written: `Push-Location ../runvil; $env:RUNVIL_DOCS = '../runvil-docs'; cargo xtask site --books-only; Pop-Location`.
 - Verify: the books build above rebuilds cleanly (`runvil-docs/CONTRIBUTING.md`, line 7). The `runvil` code is unchanged since Step 1, so the Project Survey's commands are not rerun for this step, and the marker commit changes only the plan.
 - Commit, in `runvil-docs`: `Describe handle methods and the Rust-backed messages list`.
 
@@ -945,7 +945,7 @@ Phase 0 migrates every handle-first call and adds tests for the new forms and th
 - Rules for every test here, from Testing Plan and Execution Instructions, verbatim:
   - The end-to-end ones go in `crates/runvil-internal/engine/src/execute/tests/models_loop_contract.rs`, driven with `TokioDriver` over `ScriptedChat` or `OverflowClient`, or with the serial `Run` for the dropped-call case, reusing the loop fixtures in `execute/tests/models_loop.rs` (lines 29 to 125) and the model-task fixtures in `execute/tests/model_tasks.rs` and `model_task_notices.rs`. The one shape no real round produces, an answer with no empty detail, goes in `crates/runvil-internal/engine/src/lua/tests/models_loop_contract.rs`, with canned answers rendered through `Answer::into_envelope`. Every one of them uses only `messages.new()` lists and their builders and asserts only what an author or the caller sees: the list, the returned or raised value, the effects, and the events. Phase 1 keeps every argument behavior, so every characterization case passes on both sides of it.
   - A light userdata for the compactor gap comes from a JSON null in a structured tool's result (`StructuredFixtureTool`, `execute/tests/fixtures.rs`, lines 83 to 94), which mlua turns into a null light userdata.
-  - Through the public Lua surface only. A failing test is a wrong test, unless the shim contradicts the guide (the chapters in `c:\Users\Vinnie\cursor\runvil-docs\src\language\`, as Step 2 left them), which is reported rather than fixed: the test pins what the shim does, neither the shim nor the guide changes, and the step's report names the contradiction for the owner.
+  - Through the public Lua surface only. A failing test is a wrong test, unless the shim contradicts the guide (the chapters in `../runvil-docs/src/language/`, as Step 2 left them), which is reported rather than fixed: the test pins what the shim does, neither the shim nor the guide changes, and the step's report names the contradiction for the owner.
 - Changes:
   - New `crates/runvil-internal/engine/src/execute/tests/models_loop_contract.rs`, registered in `execute/tests.rs` with `mod models_loop_contract;` beside `mod models_loop;` and `mod models_loop_compactors;` (lines 395 and 396). It is a flat peer rather than a third `models_loop-*` sibling of `execute/tests/models_loop.rs`, which already has two (lines 20 to 24), because a third would force the group into a `models_loop/` directory (`AGENTS.md`, line 63).
   - New `crates/runvil-internal/engine/src/lua/tests/models_loop_contract.rs`, registered in `engine/src/lua/tests.rs` (lines 15 to 19).

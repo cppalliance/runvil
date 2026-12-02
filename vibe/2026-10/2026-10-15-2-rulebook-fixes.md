@@ -64,7 +64,7 @@ An audit of the seven Engine crates against the Rust rulebook found about 110 pr
   - Each commit passes the checks in Dependencies and verification.
   - Step 11 passes the full exit criteria.
 - Constraints:
-  - Baseline: the runvil repository (`c:\Users\Vinnie\cursor\runvil`) at `852bb51b3` on `master`. The internal-crate test harnesses plan (repository copy `vibe/2026-10-14-4-internal-test-harnesses.md`) closed at `b9126c55d`. Step 0's re-consolidation was done against `852bb51b3` on 2026-10-15, and "Re-consolidation record" in the Decision Record lists what it changed. Every `~Lnn` line hint is current at that commit. Earlier plans this one builds on:
+  - Baseline: the runvil repository (`runvil`) at `852bb51b3` on `master`. The internal-crate test harnesses plan (repository copy `vibe/2026-10-14-4-internal-test-harnesses.md`) closed at `b9126c55d`. Step 0's re-consolidation was done against `852bb51b3` on 2026-10-15, and "Re-consolidation record" in the Decision Record lists what it changed. Every `~Lnn` line hint is current at that commit. Earlier plans this one builds on:
     - The no-trace plan (`vibe/2026-10-14-1-no-trace-fence.md`) rewrote the parser's fence handling and the facade test suite into a shared harness, removed the retired-symbol lint, and added `runvil::json`.
     - The facade-suite-dedup plan (`vibe/2026-10-14-2-facade-suite-dedup.md`) made `tempfile` a dev-dependency of the facade, engine, and vfs, and loosened the vfs zero-dependency rule to allow dev-dependencies. The harness plan later replaced `tempfile` in test code with a std-only `TempRoot`, so vfs has no dev-dependencies at `852bb51b3`.
     - The sidecar-strict-fences plan (`vibe/2026-10-14-3-sidecar-strict-fences.md`) made every non-exact Lua fence a parse error.
@@ -111,7 +111,7 @@ Callers see corrected error kinds and messages, a facade that grows without brea
 A few workspace-wide conventions and shared types keep the 11 commits consistent. The crate that defines a type owns every finding about it and updates all its callers. A type that one step introduces and a later step uses is defined exactly as below, so independent agents agree.
 
 - Rules every step follows. The run's coding, review, and fix agents read only this Technical Design, the Project Survey, and their own step, so every rule they need is here:
-  - Run every command from the repository root, `c:\Users\Vinnie\cursor\runvil`, in PowerShell. Run cargo commands one at a time, because they share the target directory's lock, and never append `2>&1`. Judge a cargo command by its result lines and `$LASTEXITCODE`.
+  - Run every command from the repository root, `runvil`, in PowerShell. Run cargo commands one at a time, because they share the target directory's lock, and never append `2>&1`. Judge a cargo command by its result lines and `$LASTEXITCODE`.
   - Before editing a crate, read the root `AGENTS.md` and the nearest `AGENTS.md` above the crate. The engine, lua, types, and vfs crates have their own, and so do `crates/workshop` and `crates/workshop/server`.
   - Engine crate text, the facade included, says "the caller". It never names the Host, a Host application, or a Harness crate or type, in prose, strings, or code names. `node --test crates/workshop/ui/test/docs-claims.mjs` rejects them.
   - A manifest change that alters `Cargo.lock` commits the refreshed lock. `--locked` commands refuse a stale lock until a cargo command without `--locked`, such as the clippy gate, rewrites it.

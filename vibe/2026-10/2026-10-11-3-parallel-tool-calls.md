@@ -30,7 +30,7 @@ isProject: false
 
 ### Context for a fresh reader
 
-- Repository: `c:\Users\Vinnie\cursor\runvil` (git). Paths are relative to it unless they start with `../`.
+- Repository: `runvil` (git). Paths are relative to it unless they start with `../`.
 - Baseline: commit `e62bd6d77` (Close plan: native-docs-debt-removal). Every line number and count here was verified at that commit; search by name if they have moved.
 - Shell: PowerShell on Windows. Set an environment variable for one command with `$env:NAME='value'; <command>`.
 - Terms from `AGENTS.md`: the Engine runs prompts and performs no I/O; the Harness steps it and performs its effects; a Plugin is a package of tools installed under a local name.
@@ -41,7 +41,7 @@ isProject: false
   - *task built-ins*: `task`, `task_cancel`, `task_status`, and `await_tasks`, which the Engine answers itself after a section calls `tools.allow_tasks`.
   - *batch*: the leading catalog calls of a round's unanswered calls, issued together, even when there is only one.
   - *wire name*: a tool id with `/` and `.` replaced by `_`; the model sees only wire names.
-- This plan is Parts 1 and 2 of the subagents plan (`C:\Users\Vinnie\.cursor\plans\section()_lua_global_49057d1f.plan.md`), landed on their own. That plan still describes both parts in its own words, and where the two differ, this plan wins. Its later `subagents` part builds on the batch here and deletes the four built-ins. Nothing in this plan needs that plan's text.
+- This plan is Parts 1 and 2 of the subagents plan (an untracked external Cursor plan draft `section()_lua_global_49057d1f.plan.md` outside this repository), landed on their own. That plan still describes both parts in its own words, and where the two differ, this plan wins. Its later `subagents` part builds on the batch here and deletes the four built-ins. Nothing in this plan needs that plan's text.
 - Plan record and commits:
   - When execution starts, copy this plan to `vibe/` as `2026-10-<dd>-<n>-parallel-tool-calls.md`, using the next free number for that day (the latest record is `vibe/2026-10-11-2-native-docs-debt-removal.md`). Mark each step `[completed]` in that copy as it lands.
   - Each commit message has a one-line summary, a body, `Design:` lines, and a `Plan: vibe/<file>` trailer.

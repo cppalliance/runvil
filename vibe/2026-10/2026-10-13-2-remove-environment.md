@@ -15,7 +15,7 @@ isProject: false
 
 ### Context for a fresh reader
 
-- Repository: `c:\Users\Vinnie\cursor\runvil` (git). Paths are relative to it.
+- Repository: `runvil` (git). Paths are relative to it.
 - Baseline: `7502bf8b4` (`Close plan: plugin-offering`), which is also `origin/master`. Citations were checked there; search by name if a line has moved. "Today" and "as today" in this plan mean the code at this commit.
 - Target work analyzed: `2286da760..7502bf8b4`, eight commits:
   - the plugin-offering plan (`vibe/2026-10-13-1-plugin-offering.md`): `a01be9154`, `6a4e414bc`, `1c82e5d51`, `1ec8b5215`, `ba6a741f4`, `7502bf8b4`

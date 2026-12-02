@@ -55,7 +55,7 @@ isProject: false
   - the outline reports no test or bench declarations, so reachability is settled by search
   - the outline carries no `Unconnected types` section, so vestige leads come from `Used by` alone
   - 208 source files at 1769 KB, so analysis splits along module sections
-  - `runvil-docs` is its own git checkout at `c:\Users\Vinnie\cursor\runvil-docs`, so a drift fix there is a separate commit
+  - `runvil-docs` is its own git checkout at `../runvil-docs`, so a drift fix there is a separate commit
 
 - **Stats:** 116 findings, 86 accepted, 30 rejected, 78 cheap, 8 substantial, 0 operator decisions outstanding.
 - **Goals:**
@@ -456,7 +456,7 @@ Doc edits only, in the engine repository, so they commit here rather than with t
 - Component: Drift
 - Tests: `RUNVIL_DOCS=<path> cargo xtask site --books-only` from the engine repository, then `node --test crates/workshop/ui/test/docs-claims.mjs`. `RUNVIL_DOCS` names the docs checkout; `MDBOOK` names the mdBook binary and defaults to `mdbook` on PATH.
 
-`runvil-docs` is its own git checkout at `c:\Users\Vinnie\cursor\runvil-docs`, latest edit 2026-10-27, so this is a separate commit in a separate repository. It cannot share a commit with any step above. All three edits are guide-side: the guide's own chapters settle each case, and code stays put.
+`runvil-docs` is its own git checkout at `../runvil-docs`, latest edit 2026-10-27, so this is a separate commit in a separate repository. It cannot share a commit with any step above. All three edits are guide-side: the guide's own chapters settle each case, and code stays put.
 
 - **`src/language/01-what-a-prompt-is.md`, line 604.** Qualify the absolute so it covers the calls a block makes, and add that a prelude's install-time call runs inside the Engine and reports only its event. This matches `12-tools.md:2767`, and the shim install order at `src/execute/section_vm.rs:196` settles the conflict in `12-tools.md`'s favor.
 - **`src/language/16-limits-and-errors.md`, after line 1093.** Add one table row: `| InvalidParts | a caller built a tool call or completion from parts the validating constructors refuse | no |`. The table lists twelve of thirteen `CompletionErrorKind`s, and `InvalidParts` reaches a run record as `invalid_parts`.
@@ -469,6 +469,6 @@ Doc edits only, in the engine repository, so they commit here rather than with t
 </step-10>
 Each step is one commit against a green suite. Run the step's own `Tests` line before committing; a doc-only step runs the crate suite and the rustdoc gate, because `RUSTDOCFLAGS=-D warnings` is what fails on a broken link or a stale intra-doc reference. Never merge a doc sentence into a code commit, and never split one step across two commits.
 
-Steps 9 and 10 land in separate repositories. Step 10's commit belongs to the `runvil-docs` checkout at `c:\Users\Vinnie\cursor\runvil-docs`, so it cannot be part of the engine repository's history. The step numbers order the plan, not a single repository's log.
+Steps 9 and 10 land in separate repositories. Step 10's commit belongs to the `runvil-docs` checkout at `../runvil-docs`, so it cannot be part of the engine repository's history. The step numbers order the plan, not a single repository's log.
 
 </execution-plan>

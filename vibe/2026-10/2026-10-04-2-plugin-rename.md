@@ -264,7 +264,7 @@ The owner chose Plugin over Addon and Extension, and asked for one defined term 
 - Docs command:
   - With `RUSTDOCFLAGS=-D warnings` set (PowerShell: `$env:RUSTDOCFLAGS="-D warnings"`), run `cargo doc --workspace --no-deps --all-features --exclude workshop --exclude workshop-server --exclude workshop-server-api`, then `cargo doc -p runvil --no-deps` and `cargo doc -p harness --no-deps`.
   - Facade surface: `cargo +nightly-2026-09-05 xtask api --check`. `cargo +nightly-2026-09-05 xtask api --bless` rewrites `crates/runvil/public-api.txt`. The pin lives in `crates/build-xtask/src/api/toolchain.rs`.
-  - Guide: `cargo xtask site --books-only`, with `RUNVIL_DOCS` set to `c:\Users\Vinnie\cursor\runvil-docs` (PowerShell: `$env:RUNVIL_DOCS="c:\Users\Vinnie\cursor\runvil-docs"`).
+  - Guide: `cargo xtask site --books-only`, with `RUNVIL_DOCS` set to `../runvil-docs` (PowerShell: `$env:RUNVIL_DOCS="../runvil-docs"`).
 - Test placement and naming conventions:
   - Unit tests sit in an inline `#[cfg(test)] mod tests`, or in a sibling `foo-tests.rs` wired as `#[cfg(test)] #[path = "foo-tests.rs"] mod tests;` (for example `crates/runvil-internal/types/src/capabilities-tests.rs`).
   - Each crate has one integration binary: `tests/it/main.rs` (in `harness-runner`, `harness-capabilities`, and `workshop-server`) or `tests/suite/main.rs` (in `harness` and `runvil`). It holds one module per topic plus a `support.rs`. Prompt fixtures sit under `tests/prompts/`.
@@ -278,7 +278,7 @@ The owner chose Plugin over Addon and Extension, and asked for one defined term 
   - `guide/`: the docs site's chrome, landing page, and `books/<book>/book.toml`. The chapter text lives in the `runvil-docs` checkout.
   - `vibe/`: dated plans at the top level, older months in `2026-07/`, `2026-08/`, and `2026-09/`, and the gitignored `scratch/`. `vibe/.cursorignore` hides the subfolders from root-level Cursor search.
   - `.github/workflows/`: CI, release, site, and nightly jobs. `.cursor/rules/`: two Workshop rule files.
-  - `runvil-docs` (`c:\Users\Vinnie\cursor\runvil-docs`) is its own git repository with default branch `master`. Chapters sit under `src/<book>/`, alongside `src/introduction.md`. Its `SUMMARY.md` and the guide exports are generated at build time into `target/`, never committed.
+  - `runvil-docs` (`../runvil-docs`) is its own git repository with default branch `master`. Chapters sit under `src/<book>/`, alongside `src/introduction.md`. Its `SUMMARY.md` and the guide exports are generated at build time into `target/`, never committed.
 - Component boundaries:
   - The Engine is sans-I/O, and the Harness reaches it only through the `runvil` facade.
     - `runvil-engine` depends on `lua`, `parser`, `model-client`, `types`, and `vfs`.
@@ -391,7 +391,7 @@ The owner chose Plugin over Addon and Extension, and asked for one defined term 
     - other senses, such as model capabilities in the gateway plans and Tauri capabilities in the Tauri migration plan
   - Leave out entirely: `vibe/scratch/`, `vibe/ACTIVE`, and this plan's repository copy.
   - Split the work across three sub-agents: the top level plus `2026-07` and `2026-08`; `2026-09-28-2` plus `2026-09-13-1`; the rest of `2026-09`.
-- Guide, in `c:\Users\Vinnie\cursor\runvil-docs` on `master`:
+- Guide, in `../runvil-docs` on `master`:
   - Rename five headings, and update the 18 links that target them:
     - `src/language/04-how-a-prompt-runs.md` line 472, "Capability activation", becomes `#plugin-activation`
     - `05-lua-environment.md` line 723, "Declaring the capability", becomes `#declaring-the-plugin`

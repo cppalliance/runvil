@@ -30,7 +30,7 @@ isProject: false
 
 ### Context for a fresh reader
 
-- Repository: `c:\Users\Vinnie\cursor\runvil` (git). Every path in this plan is relative to it.
+- Repository: `runvil` (git). Every path in this plan is relative to it.
 - Baseline: commit `e7c376a04` ("Tidy up vibe/ plans"). Line numbers are from that commit, so search by name if they have moved.
 - Terms defined in `AGENTS.md`:
   - The Engine runs prompts and performs no I/O itself.
@@ -54,7 +54,7 @@ isProject: false
 - Plan record and commits:
   - When execution starts, copy this plan to `vibe/` as `2026-10-<dd>-<n>-package-registry.md`, using the next free number for that day. The latest plan record is `vibe/2026-10-10-3-prompt-reads-debt-removal.md`.
   - Mark each step `[completed]` in that copy as it lands.
-  - Write each commit message by `c:\Users\Vinnie\cursor\.cursor\rules\commit.mdc`. Recent commits carry a one-line summary, a body, `Design:` lines, and a `Plan: vibe/<file>` trailer.
+  - Write each commit message by `../.cursor/rules/commit.mdc`. Recent commits carry a one-line summary, a body, `Design:` lines, and a `Plan: vibe/<file>` trailer.
   - Close with a commit `Close plan: package-registry` carrying the same trailer.
   - Nothing is pushed.
 

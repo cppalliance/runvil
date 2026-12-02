@@ -33,7 +33,7 @@ isProject: false
 
 ### Context for a fresh reader
 
-- Repository: `c:\Users\Vinnie\cursor\runvil` (git). Paths are relative to it unless they start with `../`.
+- Repository: `runvil` (git). Paths are relative to it unless they start with `../`.
 - Baseline: `7476ed81d` (`Close plan: remove-hakari`), equal to `origin/master`. Every citation was checked there; search by name if a line has moved.
 - Shell: PowerShell on Windows. Run cargo commands one at a time, since they share the target directory's lock, and don't append `2>&1`. Judge a cargo step by its result lines and `$LASTEXITCODE`.
 - Before editing a crate, read the root `AGENTS.md` and that crate's `AGENTS.md` if it has one (engine, lua, types, and vfs do).

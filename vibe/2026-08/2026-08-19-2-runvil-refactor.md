@@ -9,7 +9,7 @@ isProject: false
 
 From the 83 review notes in `runvil/review-notes.md` (committed; the decisions source of truth). Ordered by dependency. Each step names its files, behavior, and test.
 
-Repo: `c:\Users\Vinnie\src\cursor\runvil`. Crate under change: `runvil-core` (`crates/runvil-core/src/`). Integration prompts: `crates/runvil-core-tests/prompts/`.
+Repo: `runvil`. Crate under change: `runvil-core` (`crates/runvil-core/src/`). Integration prompts: `crates/runvil-core-tests/prompts/`.
 
 Done: step 2 (rename `walk_section_blocks` -> `run_one_section_impl`), commit `2c55b19`, 767 tests green.
 

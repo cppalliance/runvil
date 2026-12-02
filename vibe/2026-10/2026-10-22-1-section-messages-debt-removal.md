@@ -29,7 +29,7 @@ isProject: false
 - Scope and target work:
   - Repository `runvil`, baseline `aca75013f` (`upstream/master`, also the merge base), endpoint `1e808b41f` (`HEAD`), disposition at the endpoint (worktree clean and excluded).
   - Target: the 9 commits of the section-messages plan, `df3f01c78` through `1e808b41f`. Design record: [vibe/2026-10-21-1-section-messages.md](runvil/vibe/2026-10-21-1-section-messages.md).
-  - On 2026-10-22, Vinnie expanded the scope beyond the debt the analysis kept to three more items: D1-22, M-1, and D1-20 with a summarizing policy. M-1 and D1-20 also reach the language guide in `runvil-docs` (`c:\Users\Vinnie\cursor\runvil-docs`, `src/language/`).
+  - On 2026-10-22, Vinnie expanded the scope beyond the debt the analysis kept to three more items: D1-22, M-1, and D1-20 with a summarizing policy. M-1 and D1-20 also reach the language guide in `runvil-docs` (`../runvil-docs`, `src/language/`).
 - Cleanup goals:
   - remove the `OverflowReason` items the target orphaned or left unused, and the stale prose beside them;
   - make an uncaught direct `compactors.fail(reason)` end the run the same way a compactor-raised one does;
@@ -154,10 +154,10 @@ end
   - turn 3 overflows the precheck and its retry succeeds;
   - it asserts that the last record reads `a3` and `messages[1].meta.summary` is true.
 - Guide (`runvil-docs`), run in PowerShell:
-  - `Get-ChildItem c:\Users\Vinnie\cursor\runvil-docs\src -Recurse -Filter *.md | Select-String -Pattern ([string][char]0x2014)` prints nothing;
-  - ``git -C c:\Users\Vinnie\cursor\runvil-docs grep -n -F -e 'run error kind `Lua`, not `ContextExhausted`' -e "pcall(compactors.fail, 'precheck')" -- src`` prints nothing;
+  - `Get-ChildItem ../runvil-docs/src -Recurse -Filter *.md | Select-String -Pattern ([string][char]0x2014)` prints nothing;
+  - ``git -C ../runvil-docs grep -n -F -e 'run error kind `Lua`, not `ContextExhausted`' -e "pcall(compactors.fail, 'precheck')" -- src`` prints nothing;
   - if a heading changes, every `#<old slug>` link is updated;
-  - from `runvil` with `$env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'`: `cargo xtask site --books-only` builds and its link check passes.
+  - from `runvil` with `$env:RUNVIL_DOCS='../runvil-docs'`: `cargo xtask site --books-only` builds and its link check passes.
 - Exit gates after each `runvil` commit, run from `runvil` in PowerShell:
   - `cargo fmt --all --check`;
   - with `$env:CARGO_BUILD_WARNINGS='deny'`: `cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features` and `cargo clippy -p workshop -p workshop-server -p workshop-server-api --all-targets`;
@@ -272,7 +272,7 @@ Each component is one piece built as one sequential step: the piece's code and i
 ### Step 1: Remove the unused OverflowReason items and their stale prose [completed]
 
 - Component: `OverflowReason cleanup`
-- Tests (run from `c:\Users\Vinnie\cursor\runvil` in PowerShell):
+- Tests (run from `runvil` in PowerShell):
   - `git grep -n -e "OverflowReason::ALL" -e "impl std::error::Error for OverflowReason" -e "whole active compactor contract" -e "only shipped policy" -- crates` (passes when it prints nothing)
   - `cargo nextest run --locked -p runvil-lua --all-features -E 'test(/compactors/)'`
   - `cargo fmt --all --check`
@@ -304,7 +304,7 @@ Each component is one piece built as one sequential step: the piece's code and i
 ### Step 2: End the run as context exhaustion on an uncaught direct compactors.fail [completed]
 
 - Component: `Direct fail classification`
-- Tests (run from `c:\Users\Vinnie\cursor\runvil` in PowerShell):
+- Tests (run from `runvil` in PowerShell):
   - `cargo nextest run --locked -p runvil-engine --all-features -E 'test(/an_uncaught_direct_compactors_fail_ends_the_run_as_context_exhausted/)'`
   - `cargo fmt --all --check`
   - `$env:CARGO_BUILD_WARNINGS='deny'; cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features`
@@ -339,7 +339,7 @@ Each component is one piece built as one sequential step: the piece's code and i
 ### Step 3: Summarize older chat turns when a turn overflows [completed]
 
 - Component: `Chat agent compaction`
-- Tests (run from `c:\Users\Vinnie\cursor\runvil` in PowerShell):
+- Tests (run from `runvil` in PowerShell):
   - `cargo nextest run --locked -p workshop-server -E 'test(/gate_context_overflow_summarizes_older_turns/)'`
   - `cargo nextest run --locked -p runvil-engine --all-features -E 'test(/the_chat_agent_shape/)'`
   - `cargo fmt --all --check`
@@ -384,16 +384,16 @@ Each component is one piece built as one sequential step: the piece's code and i
 
 - Component: `Language guide`
 - Tests (run in PowerShell):
-  - `Get-ChildItem c:\Users\Vinnie\cursor\runvil-docs\src -Recurse -Filter *.md | Select-String -Pattern ([string][char]0x2014)` (passes when it prints nothing)
-  - ``git -C c:\Users\Vinnie\cursor\runvil-docs grep -n -F -e 'run error kind `Lua`, not `ContextExhausted`' -e "pcall(compactors.fail, 'precheck')" -- src`` (passes when it prints nothing)
-  - from `c:\Users\Vinnie\cursor\runvil`: `$env:RUNVIL_DOCS='c:\Users\Vinnie\cursor\runvil-docs'; cargo xtask site --books-only` (passes when it builds and its link check passes)
+  - `Get-ChildItem ../runvil-docs/src -Recurse -Filter *.md | Select-String -Pattern ([string][char]0x2014)` (passes when it prints nothing)
+  - ``git -C ../runvil-docs grep -n -F -e 'run error kind `Lua`, not `ContextExhausted`' -e "pcall(compactors.fail, 'precheck')" -- src`` (passes when it prints nothing)
+  - from `runvil`: `$env:RUNVIL_DOCS='../runvil-docs'; cargo xtask site --books-only` (passes when it builds and its link check passes)
 
-- Commit in `runvil-docs` (`c:\Users\Vinnie\cursor\runvil-docs`): "Document the direct compactors.fail run error and the chat agent's compactor".
+- Commit in `runvil-docs` (`../runvil-docs`): "Document the direct compactors.fail run error and the chat agent's compactor".
 - Depends on Steps 2 and 3, whose behavior it documents: an uncaught direct `compactors.fail(reason)` now ends the run as `ContextExhausted` with its reason, and the Workshop chat agent passes a summarizing compactor to `models.loop`.
 - Run mechanics, because this step's commit lives in a second repository:
-  - the code, review, fix, and commit-message dispatches name `c:\Users\Vinnie\cursor\runvil-docs` as the repository and the `runvil` vibe copy as the plan file, and the provisional `[WIP] Step 4:` commit and its final message live in `runvil-docs`;
+  - the code, review, fix, and commit-message dispatches name `../runvil-docs` as the repository and the `runvil` vibe copy as the plan file, and the provisional `[WIP] Step 4:` commit and its final message live in `runvil-docs`;
   - the review's component base is the `runvil-docs` parent of this step's commit;
-  - Verify runs with `c:\Users\Vinnie\cursor\runvil` as the repository, at scope `FULL` with diff base `none`, and the Tests commands above name `runvil-docs` explicitly;
+  - Verify runs with `runvil` as the repository, at scope `FULL` with diff base `none`, and the Tests commands above name `runvil-docs` explicitly;
   - the ` [completed]` marker on this heading lands in the `runvil` close commit, since this step has no `runvil` commit to amend. On resume, a `runvil-docs` HEAD subject starting with `[WIP] Step 4:` is this step's provisional commit, and a finalized step 4 commit in `runvil-docs` under an unmarked heading means only the mark and the close remain.
 - In `src/language/11-conversations.md`:
   - delete the direct-call paragraph and its workaround block (lines 2499-2506, from "A direct call to `compactors.fail` outside any loop or compaction ends the run differently." through "This block ends the run with run error kind `ContextExhausted` and the reason `precheck`.");

@@ -28,11 +28,11 @@ isProject: false
 
 # Auto-generate config, gateway cache API, status bar, and skinning
 
-This plan touches both the runvil-gateway and the runvil workbench crates. It assumes the stage-1 build is complete (commits through `cb00dee` on master in the runvil repo at `c:\Users\Vinnie\cursor\runvil`).
+This plan touches both the runvil-gateway and the runvil workbench crates. It assumes the stage-1 build is complete (commits through `cb00dee` on master in the runvil repo at `runvil`).
 
 ## Context for a fresh reader
 
-The runvil workspace (`c:\Users\Vinnie\cursor\runvil`) contains:
+The runvil workspace (`runvil`) contains:
 - `crates/runvil-gateway` - a local model gateway serving OpenAI-compatible chat completions, with local GGUF provisioning via hf-hub
 - `crates/runvil-wb-server` - an axum HTTP server: chat proxy to the gateway via WebSocket, append-only tape, push-to-talk voice with whisper-rs transcription, dark Cursor-like UI served as embedded static assets
 - `crates/runvil-wb` - a desktop shell (wry/tao window) that spawns the server in-process
@@ -313,13 +313,13 @@ At startup, after the gateway heartbeat reports connected:
 
 ## Key paths
 
-- Workspace root: `c:\Users\Vinnie\cursor\runvil`
+- Workspace root: `runvil`
 - Gateway crate: `crates/runvil-gateway/`
 - Workbench server: `crates/runvil-wb-server/`
 - Workbench shell: `crates/runvil-wb/`
 - UI assets: `crates/runvil-wb-server/ui/`
 - Decision log: `design/design-runvil-wb-1.md`
-- Rulebooks: `c:\Users\Vinnie\cursor\tools-public\rulebooks/` (vibe-rulebook.md, rust-rulebook.md, html-css-rulebook.md)
+- Rulebooks: `../tools-public/rulebooks/` (vibe-rulebook.md, rust-rulebook.md, html-css-rulebook.md)
 
 
 ---

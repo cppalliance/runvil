@@ -59,7 +59,7 @@ The gateway's speech-to-text has six defects. An external evaluation found them 
   - Repository convention (`AGENTS.md`, Principles): error messages are concise and self-contained, and name required against actual.
   - Repository convention (`AGENTS.md`, Structural Rules): source directories are flat, a subdirectory needs three or more files, and one or two related files sit beside the parent as `foo-bar.rs` with a `#[path]` attribute.
   - Nothing is pushed. Local commits only.
-  - Work happens in the linked git worktree `c:\Users\Vinnie\cursor\runvil2`, on its current branch `vibe2`, and no branch is created. On 2026-10-08 `vibe2` was at `a1201da73`, the same commit as local `master`, with a clean worktree, no `vibe/ACTIVE`, and an empty diff against `master` under `crates/gateway/stt`. The main checkout `c:\Users\Vinnie\cursor\runvil` stays untouched: run no git command there.
+  - Work happens in the linked git worktree `../runvil2`, on its current branch `vibe2`, and no branch is created. On 2026-10-08 `vibe2` was at `a1201da73`, the same commit as local `master`, with a clean worktree, no `vibe/ACTIVE`, and an empty diff against `master` under `crates/gateway/stt`. The main checkout `runvil` stays untouched: run no git command there.
 - Open questions: None
 
 ## Functional Specification
@@ -456,7 +456,7 @@ These decisions settle the choices the evaluation left open, favoring the smalle
   - A new integration test in the same file with a scripted final decoder that returns one word whenever `finalized()` is non-empty on a forced window and the full text otherwise. After the commit, the completed transcript still holds the words of the terminal window's new audio. It fails before the fix.
 - Verification:
   - Confirm both tests fail with the fix reverted. Run the STT crate tests (`cargo nextest run --locked -p gateway-stt -p gateway-stt-engine -p gateway-stt-backend-whisper -p gateway-whisper-ffi --all-features`) and `cargo fmt --all --check`.
-  - Run the native test on this machine, which has a CUDA build, and expect no run of 5 or more missing words on any of the six clips: `cargo test --locked -p gateway-stt --all-features --test it realtime_long_speech -- --ignored --test-threads=1`, with the output redirected to a file. Set these environment variables first: `RUNVIL_WHISPER_LIBRARY` to `C:\Users\Vinnie\.runvil\whisper.cpp\b4938-windows-x86_64-cuda\whisper.dll`, `RUNVIL_WHISPER_MODEL` to `C:\Users\Vinnie\.runvil\models\e922de510e76c373\ggml-base.en.bin`, `RUNVIL_WHISPER_FINAL_MODEL` to `C:\Users\Vinnie\.runvil\models\4ecc88617e5be84c\ggml-small.en.bin`, `RUNVIL_SILERO_MODEL` to `C:\Users\Vinnie\.runvil\models\9a828abd96a0a3ca\ggml-silero-v6.2.0.bin`, `RUNVIL_WHISPER_BACKEND` to `cuda`, and `RUNVIL_LONG_SPEECH_CLIPS` to the unzipped fixture directory from Step 5. That directory holds `clips.json` and the six WAV files and sits beside `stt-long-speech-1.zip` on this machine. If it is gone, unzip the zip whose SHA256 is recorded in `crates/gateway/stt/README.md`.
+  - Run the native test on this machine, which has a CUDA build, and expect no run of 5 or more missing words on any of the six clips: `cargo test --locked -p gateway-stt --all-features --test it realtime_long_speech -- --ignored --test-threads=1`, with the output redirected to a file. Set these environment variables first: `RUNVIL_WHISPER_LIBRARY` to `~/.runvil/whisper.cpp/b4938-windows-x86_64-cuda/whisper.dll`, `RUNVIL_WHISPER_MODEL` to `~/.runvil/models/e922de510e76c373/ggml-base.en.bin`, `RUNVIL_WHISPER_FINAL_MODEL` to `~/.runvil/models/4ecc88617e5be84c/ggml-small.en.bin`, `RUNVIL_SILERO_MODEL` to `~/.runvil/models/9a828abd96a0a3ca/ggml-silero-v6.2.0.bin`, `RUNVIL_WHISPER_BACKEND` to `cuda`, and `RUNVIL_LONG_SPEECH_CLIPS` to the unzipped fixture directory from Step 5. That directory holds `clips.json` and the six WAV files and sits beside `stt-long-speech-1.zip` on this machine. If it is gone, unzip the zip whose SHA256 is recorded in `crates/gateway/stt/README.md`.
 - Commit: `Stop conditioning forced final windows on unsettled history` (local only)
 
 </step-7>
@@ -486,7 +486,7 @@ These decisions settle the choices the evaluation left open, favoring the smalle
 
 </step-8>
 
-Before the run's first commit, the session that runs the steps checks `c:\Users\Vinnie\cursor\runvil2`. Nothing here is committed:
+Before the run's first commit, the session that runs the steps checks `../runvil2`. Nothing here is committed:
 
 - Confirm `vibe2` is checked out, the worktree is clean, `a1201da73` is an ancestor of `HEAD`, and `vibe/ACTIVE` is absent. When `vibe/ACTIVE` names this plan, the run is resuming and skips this check.
 - Build output for the STT crates may be cold in this worktree. The first `cargo` run can rebuild whisper's native dependencies, so allow for that before the first test run.

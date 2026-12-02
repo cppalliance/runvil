@@ -54,7 +54,7 @@ The Workshop SPA's framework (commands, menus, keybindings, context keys, servic
   - Dictation recording lights and dims the red LED exactly as before.
   - The default layout, the tree tab without a close button, the run tab shimmer, and multiple agent instances all behave as before.
 - Constraints:
-  - Target repository: `runvil` at `C:\Users\Vinnie\cursor\runvil`, on `master`. The operator redirected the run here from the `runvil2` worktree, which sat at the same commit. Every path in this plan is relative to its root. The base is `master` at `ee28be77` ("Close plan: look-fork-debts"). `vibe2`, which carries the look fork and its debt removal, was rebased onto `master`'s Engine commits and fast-forwarded into `master`. The Engine commits don't touch the Workshop TypeScript packages, so every file and line reference below, taken from the pre-rebase tree, still applies.
+  - Target repository: `runvil` at `runvil`, on `master`. The operator redirected the run here from the `runvil2` worktree, which sat at the same commit. Every path in this plan is relative to its root. The base is `master` at `ee28be77` ("Close plan: look-fork-debts"). `vibe2`, which carries the look fork and its debt removal, was rebased onto `master`'s Engine commits and fast-forwarded into `master`. The Engine commits don't touch the Workshop TypeScript packages, so every file and line reference below, taken from the pre-rebase tree, still applies.
   - `platform` is TypeScript browser code only. It has no `Cargo.toml`, like `crates/workshop/ui` and `crates/workshop/look`; `workshop-server`'s build script bundles whatever `ui` imports. Node and npm are build-time and test-time tools only.
   - Recording must not break. User: "be certain you dont break recording".
   - No saved-layout compatibility is required. User: "I dont care about saved layouts, no one is using this yet!"
@@ -256,7 +256,7 @@ The existing suites are the invariant. Tests follow the modules they cover, and 
   - `npm ls dockview @workshop/platform` shows one copy of each. This is a one-time check, not a committed test.
   - `cargo build -p workshop-server` succeeds, and editing a `platform` file reruns its build script. `build-ui` watches every workspace member (`crates/build-ui/src/lib.rs` lines 150-157), so adding `platform` to `workspaces` covers it.
   - `git status` is clean after install, build and test.
-  - Before the operator visual check, delete the local saved workspace, so the app starts from the default layout. Today `C:\Users\Vinnie\.runvil\last-workspace` names `C:\Users\Vinnie\.runvil\workspaces\test.rvwork`; delete that file and the pointer. The schema bump makes this redundant, but the user asked for it.
+  - Before the operator visual check, delete the local saved workspace, so the app starts from the default layout. Today `~/.runvil/last-workspace` names `~/.runvil/workspaces/test.rvwork`; delete that file and the pointer. The schema bump makes this redundant, but the user asked for it.
   - The operator checks listed in the Functional Specification's acceptance criteria all pass.
 
 </verification-contract>
@@ -709,7 +709,7 @@ Five components, built in dependency order. The first four are each useful on th
   - `close-commands.mjs` passes with the type id. When the Move row's title changes, `tab-menu.mjs` and `menu-spec.mjs` pin the new tab-menu title and the unchanged menubar title.
   - Component gate: at `crates/workshop`, `npm ci`, `npm run typecheck --workspaces --if-present`, `npm run build --workspace ui` and `npm test --workspaces --if-present`; then `cargo build -p workshop-server`; then a clean `git status`.
 - Plan exit, after the plan closes. The orchestrating session does this, never a coding, fix or verification round:
-  - Move `C:\Users\Vinnie\.runvil\workspaces\test.rvwork` and the `C:\Users\Vinnie\.runvil\last-workspace` pointer aside, recoverably, so the app starts from the default layout.
+  - Move `~/.runvil/workspaces/test.rvwork` and the `~/.runvil/last-workspace` pointer aside, recoverably, so the app starts from the default layout.
   - The operator checks: the default layout, the tree tab, the run shimmer, multiple agents, and relaunch-restore of a layout saved after the change; the tab menu on editor, run and agent tabs, and none on the tree; the X on an unsaved editor prompts; Delete on a focused tree tab does nothing and on an unsaved editor tab prompts; the mic lights and dims the red LED, including with two agent panels open and after a restored layout mounts an agent panel; dictation errors still show on the status bar; the activity LED pulses green and holds amber.
 
 </step-10>

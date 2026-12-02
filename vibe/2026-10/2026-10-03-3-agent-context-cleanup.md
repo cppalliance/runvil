@@ -76,7 +76,7 @@ Runvil is at version 0 and changes fast: one vibe-coding session can land a hund
   - Every crate inherits one strict workspace lint table, the enforcement this plan names exists, and the `AGENTS.md` text it replaces is gone.
   - No Rust file in any crate exceeds 500 lines, a violation fails the build with split guidance, and no `pub(crate)` or `pub(super)` item is wider than its uses need.
 - Constraints:
-  - Changes land in the `runvil` repository (`c:\Users\Vinnie\cursor\runvil`), with two named exceptions. Archived rustdoc pages and `tools/cicerone` go to an archive outside this repository. Guide chapters go to the `runvil-docs` repository (`c:\Users\Vinnie\cursor\runvil-docs`). Touch nothing else in the surrounding workspace folder `c:\Users\Vinnie\cursor`.
+  - Changes land in the `runvil` repository (`runvil`), with two named exceptions. Archived rustdoc pages and `tools/cicerone` go to an archive outside this repository. Guide chapters go to the `runvil-docs` repository (`../runvil-docs`). Touch nothing else in the surrounding workspace folder `..`.
   - Retired files are removed with git, and the history keeps them. In the user's words: "override the workspace rule. we have git."
   - Installers must not break: the Tauri desktop build of `crates/workshop/desktop`, and the cargo-dist release of `crates/gateway/app` configured in `dist-workspace.toml`.
   - The development machine runs Windows with PowerShell. The toolchain is the unpinned `stable` channel (`rust-toolchain.toml`), currently Cargo 1.99.
@@ -119,12 +119,12 @@ Enforcement moves out of prose and into the compiler, clippy, cargo-deny, and th
 - Rules every step follows:
   - Find each edit by its quoted text. Line numbers and counts in this plan are as of 2026-10-03, and they drift.
   - Remove retired files with `git rm`, because the history keeps them.
-  - Commit edits to `runvil-docs` (`c:\Users\Vinnie\cursor\runvil-docs`) in that repository first, as separate commits, and push each one right away. The run does every push itself, and it never asks the operator to push.
+  - Commit edits to `runvil-docs` (`../runvil-docs`) in that repository first, as separate commits, and push each one right away. The run does every push itself, and it never asks the operator to push.
   - Sub-agents never stage or commit in any repository. They delete retired files from the worktree outright, never moving them to `cabinet/_trash/`, because the user overrode that workspace rule for this plan ("we have git"). The step's runvil commit records each removal, which is what `git rm` means in this plan. They write sibling-repository copies unstaged. The session running the step commits and pushes `runvil-docs` after the coding sub-agent returns and before the step's runvil commit, and again after any later round that changes it.
   - The last step pushes runvil after full verification passes. It then starts the site workflow with `gh workflow run site.yml`, and watches that run and the CI run for the pushed commit with `gh run watch` until both succeed. A failure in either is fixed in that same step.
   - A step that spans many crates divides the work among parallel sub-agents, one crate group each, with disjoint files. Every sub-agent leaves its changes unstaged, and the step's coding agent merges them, runs the step's checks, and returns as usual.
   - Parallel sub-agents share one worktree and one Cargo target directory. Each compiles only its own packages, and when a build fails only in files another sub-agent owns, it waits and retries instead of editing them. A pass that breaks a crate on purpose while it compiles, such as Step 9's narrow-then-restore loop, walks crates in dependency order in one sub-agent or scripted walker, or runs each sub-agent in its own git worktree whose diff the step's coding agent applies to the main worktree.
-  - Touch nothing else in `c:\Users\Vinnie\cursor`.
+  - Touch nothing else in `..`.
   - New prose uses no em dashes and no double dashes, and it follows the Engine, Harness, and Host vocabulary that `crates/workshop/ui/test/docs-claims.mjs` checks.
   - Until the tidy ceiling is retired, it still binds the 23 crates whose crate doc carries `## Invariants`. A change that pushes one of their files past 500 lines splits the file first, under the split rule.
   - Doctest removal rule:
@@ -329,7 +329,7 @@ The user settled each decision below in conversation, and their words are quoted
   - Cargo applies `[env]` to the compiler processes it runs. That should make `clippy-driver` honor `CLIPPY_DISABLE_DOCS_LINKS`, but this is unverified, so confirm that the docs-link line disappears.
   - `CARGO_BUILD_WARNINGS` might not cover rustdoc warnings, so rustdoc steps keep `RUSTDOCFLAGS="-D warnings"` unless that's verified. Cargo ignores `build.warnings` under `--message-format=json`, which rust-analyzer uses, so the editor still shows warnings.
   - Whether the Tauri bundler or cargo-dist reads `description` is unverified. That's why it stays on both shipped binaries.
-  - `runvil-docs` sits at `c:\Users\Vinnie\cursor\runvil-docs`, inside the workspace folder. An agent opened on `c:\Users\Vinnie\cursor` can still read the guides there, so vibe with `runvil` opened as its own workspace. The repository is public (`git@github.com:cppalliance/runvil-docs`, default branch `master`) and holds only `README.md` and `LICENSE`.
+  - `runvil-docs` sits at `../runvil-docs`, inside the workspace folder. An agent opened on `..` can still read the guides there, so vibe with `runvil` opened as its own workspace. The repository is public (`git@github.com:cppalliance/runvil-docs`, default branch `master`) and holds only `README.md` and `LICENSE`.
   - Edits to `runvil-docs` are committed in that repository, separately from runvil's commits.
   - `core.hooksPath` is a per-clone git setting, and this plan sets it only in this clone. The hooks are bash scripts, which Git for Windows runs.
   - The 500-line limit as of 2026-10-03:
@@ -367,7 +367,7 @@ The user settled each decision below in conversation, and their words are quoted
 - Full-suite test command: `cargo nextest run --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features`, then `cargo test --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features --doc`, then `cargo nextest run --locked -p workshop -p workshop-server -p workshop-server-api` and `cargo test --doc -p workshop -p workshop-server -p workshop-server-api`. UI: `npm test --workspaces --if-present` from `crates/workshop`, and `npm test` from `crates/gateway/config-ui/ui`. Nightly-only fixtures: `cargo +nightly-2026-09-05 nextest run --locked -p build-xtask --run-ignored only`.
 - Linter command: `cargo clippy --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-targets --all-features -- -D warnings` and `cargo clippy -p workshop -p workshop-server -p workshop-server-api --all-targets -- -D warnings`; never a standalone `cargo check --workspace` beside them. Also `cargo deny check` (pre-push and CI), and UI typechecks `npm run typecheck --workspaces --if-present` from `crates/workshop` and `npm run typecheck` from `crates/gateway/config-ui/ui`.
 - Formatter check command: `cargo fmt --all --check` (also the pre-commit hook).
-- Docs command: with `RUSTDOCFLAGS=-D warnings` set (PowerShell: `$env:RUSTDOCFLAGS="-D warnings"`), `cargo doc --workspace --no-deps --all-features --exclude workshop --exclude workshop-server --exclude workshop-server-api`, then the default-feature facade docs `cargo doc -p runvil --no-deps` and `cargo doc -p harness --no-deps`. User guide: with `RUNVIL_DOCS` set to `c:\Users\Vinnie\cursor\runvil-docs` (PowerShell: `$env:RUNVIL_DOCS="c:\Users\Vinnie\cursor\runvil-docs"`; ignored until the guides move), `cargo xtask site --books-only`. Facade surface: `cargo +nightly-2026-09-05 xtask api --check` (the pin lives in `crates/build-xtask/src/api/toolchain.rs`).
+- Docs command: with `RUSTDOCFLAGS=-D warnings` set (PowerShell: `$env:RUSTDOCFLAGS="-D warnings"`), `cargo doc --workspace --no-deps --all-features --exclude workshop --exclude workshop-server --exclude workshop-server-api`, then the default-feature facade docs `cargo doc -p runvil --no-deps` and `cargo doc -p harness --no-deps`. User guide: with `RUNVIL_DOCS` set to `../runvil-docs` (PowerShell: `$env:RUNVIL_DOCS="../runvil-docs"`; ignored until the guides move), `cargo xtask site --books-only`. Facade surface: `cargo +nightly-2026-09-05 xtask api --check` (the pin lives in `crates/build-xtask/src/api/toolchain.rs`).
 - Test placement and naming conventions:
   - Unit tests sit in `#[cfg(test)] mod tests` inline (about 380 files), or in a sibling `foo-tests.rs` wired as `#[cfg(test)] #[path = "foo-tests.rs"] mod tests;`, or in a `src/<module>/tests/` directory once there are three or more test files.
   - Integration tests are one binary per crate: `crates/<crate>/tests/it/main.rs` or `tests/suite/main.rs`, with one module per topic beside it plus a `support.rs`.
@@ -413,7 +413,7 @@ The work runs as 9 steps in four components. Each step is one runvil commit hold
 - Rules for every step:
   - Find each edit by its quoted text. Line numbers and line counts below are as of 2026-10-03 and drift.
   - Verify with the Project Survey commands for the crates the step touches, plus `cargo fmt --all --check` and the checks the step names. Each step repeats this in its own checks.
-  - Remove retired files with `git rm`; the history keeps them. Touch nothing in `c:\Users\Vinnie\cursor` outside `runvil` and `runvil-docs`.
+  - Remove retired files with `git rm`; the history keeps them. Touch nothing in `..` outside `runvil` and `runvil-docs`.
   - Write new prose without em dashes or double dashes, in the Engine, Harness, and Host vocabulary that `crates/workshop/ui/test/docs-claims.mjs` checks.
   - Until Step 8 removes it, the tidy ceiling still binds the 23 crates with the `## Invariants` marker. A step that grows one of their files past 500 lines splits it under the split rule in Technical Design.
   - Sub-agents never stage or commit, and the session running the step commits and pushes the sibling repository, as the rules in Technical Design set out.
@@ -534,7 +534,7 @@ The work runs as 9 steps in four components. Each step is one runvil commit hold
   - Update the module doc's build order.
 - Each `guide/books/<book>/book.toml` gains a `description` under `[book]`.
 - Remove `guide/landing/index.html` and `guide/landing/img/`, and drop the image and product-table styles from `guide/landing/style.css`.
-- Guide move, in `c:\Users\Vinnie\cursor\runvil-docs` (`git@github.com:cppalliance/runvil-docs`, default branch `master`):
+- Guide move, in `../runvil-docs` (`git@github.com:cppalliance/runvil-docs`, default branch `master`):
   - Copy `guide/src/language/`, `guide/src/gateway/`, `guide/src/workshop/`, and `guide/src/introduction.md` into `src/`, and `guide/CONTRIBUTING.md` to the root, as a plain copy with no history.
   - Commit there first and push `master` right away, before this step's runvil commit, because the site workflow checks that repository out. Then `git rm` those paths from runvil.
 - What stays in runvil: `guide/landing/`, `guide/chrome/`, `guide/books/*/book.toml`, `crates/build-user-guide`, and `crates/build-xtask/src/site.rs`. Point each `book.toml`'s `git-repository-url` at `https://github.com/cppalliance/runvil-docs`.
@@ -556,8 +556,8 @@ The work runs as 9 steps in four components. Each step is one runvil commit hold
 - Checks:
   - The Project Survey commands for `build-xtask` and `build-user-guide`, plus `cargo fmt --all --check`.
   - `cargo nextest run --locked -p build-user-guide -p build-xtask` and `cargo test -p build-xtask`.
-  - With `RUNVIL_DOCS` set to `c:\Users\Vinnie\cursor\runvil-docs`: `cargo xtask site --books-only` passes its link check, and `cargo xtask site` builds, writes the landing page with all seven rows, passes its link check, and lands the exports in `target/site/`.
-  - `git -C c:\Users\Vinnie\cursor\runvil-docs status -sb` shows `master` with no unpushed commit.
+  - With `RUNVIL_DOCS` set to `../runvil-docs`: `cargo xtask site --books-only` passes its link check, and `cargo xtask site` builds, writes the landing page with all seven rows, passes its link check, and lands the exports in `target/site/`.
+  - `git -C ../runvil-docs status -sb` shows `master` with no unpushed commit.
 
 </step-4>
 
@@ -777,10 +777,10 @@ The work runs as 9 steps in four components. Each step is one runvil commit hold
   - `cargo test -p build-xtask` fails on each probe: `unsafe_code` expected outside the four allowed crates (`crates/gateway/app`, `crates/gateway/stt/whisper-ffi`, `crates/gateway-api-discovery`, and `crates/workshop/desktop`), a crate without `[lints] workspace = true`, a crate whose `build.rs` doesn't call `build_ceiling::check()`, a `workspace-hack` file over 500 lines, and a compiled code block in a doc comment.
   - `cargo deny check` fails with serde_json's `preserve_order` turned on, and clippy fails on a `std::panic::set_hook` call in a library crate.
   - Revert every probe.
-  - With `RUNVIL_DOCS` set to `c:\Users\Vinnie\cursor\runvil-docs`, `cargo xtask site` builds, writes the seven-row landing table, and passes its link check.
+  - With `RUNVIL_DOCS` set to `../runvil-docs`, `cargo xtask site` builds, writes the seven-row landing table, and passes its link check.
   - `tools/cicerone.md` and `tools/cicerone/` no longer exist in runvil.
 - Push and watch, once every check above passes. The session, not a sub-agent, does this after Step 9's commit message is final and the run's `Close plan` commit is made, so nothing provisional is pushed. A fix after the push lands as a new commit, never an amend.
-  - Push runvil from `c:\Users\Vinnie\cursor\runvil` with `git push`.
+  - Push runvil from `runvil` with `git push`.
   - Start the site workflow with `gh workflow run site.yml`.
   - Find the CI run for the pushed commit (`gh run list --workflow ci.yml --commit <sha>`) and the new site run (`gh run list --workflow site.yml --limit 1`), and watch each with `gh run watch <run-id> --exit-status` until both succeed.
   - Fix any failure in this step: read it with `gh run view <run-id> --log-failed`, fix the cause, rerun the checks for what the fix touches, make a new commit, push, start the site workflow again, and watch both new runs until they succeed.

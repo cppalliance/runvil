@@ -69,18 +69,18 @@ isProject: false
 
 ## What we are building (level 1)
 
-Restructure `crates/runvil-ws-server` (Rust server + embedded TS UI) and `crates/runvil-ws` (tao/wry shell) in the repo `c:\Users\Vinnie\cursor\runvil` so they follow the idioms prescribed by the report "Human Code Organization vs Runvil Workshop: What to Steal" (2026-08-26, in-repo at [design/compare-ui-stack-human-idioms.md](c:\Users\Vinnie\cursor\runvil\design\compare-ui-stack-human-idioms.md); currently untracked - step 0 commits it). Phase 1 is pure structure: files move, code is extracted, wire behavior and rendered output stay identical, and every existing test passes. Phase 2 adds the report's behavior changes (Findings 7-9), each with new tests. The result is committed one green step at a time on `master`.
+Restructure `crates/runvil-ws-server` (Rust server + embedded TS UI) and `crates/runvil-ws` (tao/wry shell) in the repo `runvil` so they follow the idioms prescribed by the report "Human Code Organization vs Runvil Workshop: What to Steal" (2026-08-26, in-repo at `design/compare-ui-stack-human-idioms.md`; currently untracked - step 0 commits it). Phase 1 is pure structure: files move, code is extracted, wire behavior and rendered output stay identical, and every existing test passes. Phase 2 adds the report's behavior changes (Findings 7-9), each with new tests. The result is committed one green step at a time on `master`.
 
 ## Binding references
 
 The executor loads these before work and treats them as the spec, in this precedence order:
 
-1. This plan, then [runvil/AGENTS.md](c:\Users\Vinnie\cursor\runvil\AGENTS.md) ("do more with less" outranks tidiness; every public item gets `///` docs; update README when public surface changes; say in the commit which existing facility was considered when adding machinery).
+1. This plan, then `AGENTS.md` ("do more with less" outranks tidiness; every public item gets `///` docs; update README when public surface changes; say in the commit which existing facility was considered when adding machinery).
 2. The idiom report above (in-repo at `design/compare-ui-stack-human-idioms.md`) - its findings, refactor notes, and guardrails.
-3. [tools-public/rulebooks/vibe-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\vibe-rulebook.md) - governs the execution loop.
-4. [tools-public/rulebooks/rust-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\rust-rulebook.md) - governs every Rust edit.
-5. [tools-public/rulebooks/html-css-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\html-css-rulebook.md) - governs the CSS split and any HTML touched.
-6. [zed/docs/src/languages/typescript.md](c:\Users\Vinnie\cursor\zed\docs\src\languages\typescript.md) - TS tooling guidance; it motivates the `node --test` runner choice (auto-debuggable when `@types/node` is present, Node 20+).
+3. `../tools-public/rulebooks/vibe-rulebook.md` - governs the execution loop.
+4. `../tools-public/rulebooks/rust-rulebook.md` - governs every Rust edit.
+5. `../tools-public/rulebooks/html-css-rulebook.md` - governs the CSS split and any HTML touched.
+6. `../zed/docs/src/languages/typescript.md` - TS tooling guidance; it motivates the `node --test` runner choice (auto-debuggable when `@types/node` is present, Node 20+).
 
 AGENTS.md forbids outside-repo references; the idiom report now lives in the repo, so the operator-authorized exceptions are exactly the four external guidance documents (items 3-6) plus the scratch directory named below.
 

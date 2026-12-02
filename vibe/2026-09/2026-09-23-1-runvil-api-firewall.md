@@ -443,7 +443,7 @@ The design is a pure facade, package `runvil`, over private crates in `crates/ru
 - Component: container-rename
 - Component order: first of five (container-rename, facade-firewall, surface-checks, surface-closure, facade-docs). It comes first because the facade takes the directory `crates/runvil/` that the container holds today. The rename changes paths only, so the tree builds before and after it.
 - Piece: rename, the only piece in this component, built as one step.
-- Baseline, taken before any edit. Write it to the scratch file `C:/Users/Vinnie/cursor/cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/baseline.md`, creating the directory if needed, with each command beside its result. Nothing from it is committed; Steps 3, 4, and 13 compare against it:
+- Baseline, taken before any edit. Write it to the scratch file `../cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/baseline.md`, creating the directory if needed, with each command beside its result. Nothing from it is committed; Steps 3, 4, and 13 compare against it:
   - Count tests per partition. `default-members` in the root `Cargo.toml` is only `crates/gateway/app`, so a bare `cargo nextest list` counts only the gateway. Run `cargo nextest list --locked --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features` and `cargo nextest list --locked -p workshop -p workshop-server -p workshop-server-api`, and record the doctest counts from `cargo test --workspace --exclude workshop --exclude workshop-server --exclude workshop-server-api --all-features --doc` and `cargo test --doc -p workshop -p workshop-server -p workshop-server-api`.
   - Run the standard gates below, plus `cargo deny check` and `cargo hakari verify`, and record pass or fail for each. `cargo xtask api --check` and the facade docs build don't exist yet.
 - Standard gates, which every commit in this plan must pass (from `AGENTS.md`, Verification):
@@ -482,7 +482,7 @@ The design is a pure facade, package `runvil`, over private crates in `crates/ru
 - Component: facade-firewall
 - Component order: second. It needs the directory that Step 1 freed. It also has to come before the checks, which read the facade and the internal crates at their final paths.
 - Piece: facade crate. The three pieces of this component (facade crate, consumer migration, Engine relocation) are sequential. Dependents can't migrate to a crate that doesn't exist, and container privacy blocks the relocation until no outside crate depends on the old crates.
-- Surface audit. Write it to the scratch file `C:/Users/Vinnie/cursor/cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/surface-audit.md`. It is not committed; Steps 3, 4, and 8 read it:
+- Surface audit. Write it to the scratch file `../cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/surface-audit.md`. It is not committed; Steps 3, 4, and 8 read it:
   - List every `runvil_api_runtime::`, `runvil_api_types::`, and `shared_vfs::` path used by crates outside the Engine, including their tests, benches, doc examples, and manifests with each dependency kind. Group the paths by role, and mark each use as non-test code or test-only (tests, benches, test helpers, doc examples). Only non-test uses justify a re-export. Each test-only use of an item nothing else justifies is recorded as an outside test to rewrite in Step 3.
   - List the imports of the runtime's `tests/suite/` (`main.rs`, `support.rs`, and nine topic modules) and `benches/models_loop`, which move to the facade in Step 4. Mark every test that needs an item outside the public surface; per the Decision Record, those tests move into the Engine instead.
   - Record the defining crate of every item, because each facade `pub use` names the defining crate's path.
@@ -531,7 +531,7 @@ The design is a pure facade, package `runvil`, over private crates in `crates/ru
 
 - Component: facade-firewall
 - Piece: consumer migration. It comes after the facade crate, whose re-exports it imports, and before the relocation. It is one step because the two test partitions are the one test set that covers it.
-- Manifests: every dependency of every kind (normal, dev, build, target) on `runvil-api-runtime`, `runvil-api-types`, or `shared-vfs` becomes a dependency on `runvil`, with its rationale comment updated. The crates, per the surface audit that Step 2 wrote to `C:/Users/Vinnie/cursor/cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/surface-audit.md`:
+- Manifests: every dependency of every kind (normal, dev, build, target) on `runvil-api-runtime`, `runvil-api-types`, or `shared-vfs` becomes a dependency on `runvil`, with its rationale comment updated. The crates, per the surface audit that Step 2 wrote to `../cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/surface-audit.md`:
   - `harness-runner`, `harness-models`, `harness-sessions`, `harness-webfetch`, `harness-web-search`
   - `harness-plugins`: the normal dependency, plus a dev-dependency on `runvil` with `features = ["test-support"]` that replaces today's runtime dev-dependency (`Cargo.toml` line 27)
   - `harness-log`, which uses it as a dev-dependency
@@ -542,7 +542,7 @@ The design is a pure facade, package `runvil`, over private crates in `crates/ru
 - Outside tests the audit recorded as using an item nothing else justifies are rewritten to use only the facade's surface or their own crate's helpers, never by adding a re-export. The one exception is the forwarded `test-support` drivers (`Performers`, `drive_tokio`), which `harness-plugins` keeps using until the deferred work removes them.
 - Run `cargo hakari generate`.
 - Tests:
-  - the standard gates, with both test counts at or above the baseline in `C:/Users/Vinnie/cursor/cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/baseline.md`
+  - the standard gates, with both test counts at or above the baseline in `../cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/baseline.md`
   - `rg` for the six old crate names (kebab and snake spellings) over the manifests and `.rs` files under `crates/harness/` and `crates/workshop/` returns nothing, comments included. Other places still name the old crates on purpose: root `Cargo.toml`, `Cargo.lock`, `crates/build-xtask/`, and `.config/hakari.toml` until Steps 4 and 5, and prose (`AGENTS.md`, READMEs, `guide/`, `tools/document.md`, and comments in `crates/harness-api/src/lib.rs` and `crates/gateway/app/src/dialect.rs`) until Step 13
 - Commit: the consumer migration.
 
@@ -559,7 +559,7 @@ The design is a pure facade, package `runvil`, over private crates in `crates/ru
 - Suite and bench:
   - move `tests/suite/`, the `[[test]]` declaration (lines 61-63), `benches/models_loop`, and its `[[bench]]` declaration (lines 65-68) to `crates/runvil/`, and merge the suite's `main.rs` with the facade's `auto_traits` module
   - rewrite their imports to `runvil::` paths only
-  - tests that the surface audit (Step 2's `C:/Users/Vinnie/cursor/cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/surface-audit.md`) marked as needing a non-surface item move into the Engine's unit tests under `crates/runvil-internal/engine/src/execute/tests/`, changing only their paths
+  - tests that the surface audit (Step 2's `../cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/surface-audit.md`) marked as needing a non-surface item move into the Engine's unit tests under `crates/runvil-internal/engine/src/execute/tests/`, changing only their paths
   - the prompt fixtures under `tests/prompts/` move with the suite. If an Engine unit test also reads them, they stay in the Engine and the suite points at them by relative path.
   - the suite's and bench's dev-dependencies move to the facade manifest
 - Facade:
@@ -580,7 +580,7 @@ The design is a pure facade, package `runvil`, over private crates in `crates/ru
   - `cargo nextest run --locked -p runvil --all-features --test suite`, with the suite's test count unchanged apart from tests moved into the Engine
   - `cargo bench --locked -p runvil --all-features --no-run`
   - `cargo test -p build-xtask`, which now proves no outside crate depends on any runvil crate but `runvil`
-  - the standard gates, with test counts at or above the baseline in `C:/Users/Vinnie/cursor/cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/baseline.md`
+  - the standard gates, with test counts at or above the baseline in `../cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/baseline.md`
 - Commit: the relocation, the moved suite and bench, and the final public-crate lists.
 
 </step-4>
@@ -685,7 +685,7 @@ The design is a pure facade, package `runvil`, over private crates in `crates/ru
 - Component: surface-closure
 - Component order: fourth. The list of fixes comes from `cargo xtask api`, and so does the proof that they're done.
 - Piece: engine-only operations. The four pieces of this component (engine-only operations, hidden items, doc closure, snapshot) run in this order, except that doc closure is independent. This piece comes first because removing `#[doc(hidden)]` from these items while they still sit on facade-visible types would publish them.
-- Inputs: the surface audit that Step 2 wrote to `C:/Users/Vinnie/cursor/cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/surface-audit.md` (dependent use of `Access` operations, the `ToolCall` and completion-result fields dependents read, and which reachable traits dependents implement), and a fresh `cargo +<pinned nightly> xtask api` run for the current findings.
+- Inputs: the surface audit that Step 2 wrote to `../cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/surface-audit.md` (dependent use of `Access` operations, the `ToolCall` and completion-result fields dependents read, and which reachable traits dependents implement), and a fresh `cargo +<pinned nightly> xtask api` run for the current findings.
 - New `detail` modules, which the facade never re-exports. Each is declared `pub mod detail;` with a module doc stating that constraint:
   - `crates/runvil-internal/model-client/src/detail.rs`
   - `crates/runvil-internal/types/src/detail.rs`
@@ -821,7 +821,7 @@ The design is a pure facade, package `runvil`, over private crates in `crates/ru
   - `cargo deny check` and `cargo hakari verify`
   - the facade docs build
   - `cargo xtask api --check` on the pinned nightly
-  - both partitions' test counts and both doctest counts at or above the baseline in `C:/Users/Vinnie/cursor/cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/baseline.md`
+  - both partitions' test counts and both doctest counts at or above the baseline in `../cabinet/_scratch/vibe-coder-2026-09-23-1-runvil-api-firewall/baseline.md`
 - Tests:
   - the exit gates above
   - `rg` for the six old names over code, manifests, CI, and the swept docs returns nothing, excluding `vibe/`, whose dated notes are history

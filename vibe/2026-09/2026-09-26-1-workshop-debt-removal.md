@@ -12,7 +12,7 @@ isProject: false
 ## Product Requirements
 
 - Scope and target work:
-  - Repository root `C:\Users\Vinnie\cursor\runvil`, branch `master`. All paths are relative to that root.
+  - Repository root `runvil`, branch `master`. All paths are relative to that root.
   - Target: the 43 commits in `3e31cd23..11da61d8` (baseline `upstream/master` at `3e31cd23`, "Close plan: multi-product-docs-site"; endpoint `master` at `11da61d8`, "Close plan: workshop structure"). They carry two plans: `vibe/2026-09-25-2-workshop-fixes.md` (21 commits through `42edc053`) and `vibe/2026-09-25-3-workshop-structure.md` (22 commits after it). This is the content of [cppalliance/runvil#75](https://github.com/cppalliance/runvil/pull/75).
   - Disposition checked at `11da61d8`. Every accepted debt below is still present there.
   - Operator addition (2026-09-26): the pre-existing revoke race, DEBT-FIX-X01, is brought into scope as Step 5, placed before the plan's close.

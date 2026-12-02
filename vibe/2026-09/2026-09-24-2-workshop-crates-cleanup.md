@@ -96,7 +96,7 @@ The workshop crates are well built line by line but hard for a human to explore 
   - Every baseline command is at least as green as its recorded baseline.
   - The retired-name checks in the Testing Plan exit criteria pass.
 - Constraints:
-  - **Repository.** The repository root is `C:\Users\Vinnie\cursor\runvil`, on branch `master` at commit 1fd82c62 ("Close plan: debt removal api firewall"). All paths in this plan are relative to that root.
+  - **Repository.** The repository root is `runvil`, on branch `master` at commit 1fd82c62 ("Close plan: debt removal api firewall"). All paths in this plan are relative to that root.
   - **Edit scope.** Edits are allowed in:
     - `crates/workshop/**` and `crates/build-xtask`
     - the workshop parts of the guide: `guide/src/workshop/`, the Workshop entries in `guide/src/SUMMARY.md`, and `guide/runvil-workshop-guide.md`
@@ -625,7 +625,7 @@ Components, in dependency order:
 
 - Component: Baseline
 - Piece: baseline
-- Confirm three things: the repository is `C:\Users\Vinnie\cursor\runvil` on branch `master`; 1fd82c62 is HEAD or an ancestor of it (the plan seed commit may sit on top); and `git status` is clean.
+- Confirm three things: the repository is `runvil` on branch `master`; 1fd82c62 is HEAD or an ancestor of it (the plan seed commit may sit on top); and `git status` is clean.
 - Seed the plan: copy this plan file (frontmatter included) to `vibe/2026-09-24-2-workshop-crates-cleanup.md` (the execution date's next free dated-record name), and write that path into `vibe/ACTIVE`. Both join this step's commit.
 - Run `cargo workshop` first. It builds the gateway, stages its own sidecar, builds the desktop app, and removes the staged copy.
 - Stage the sidecar for the plan's `workshop` package runs, the way `.github/workflows/ci.yml:171-175` does: `cargo build --locked -p gateway --no-default-features`, then `node tools/stage-gateway-sidecar.mjs stage --target x86_64-pc-windows-msvc --source target/debug/runvil-gateway.exe`. Leave it staged until Step 34.

@@ -42,7 +42,7 @@ isProject: false
 
 ## 0. Context handoff
 - No code implementation from this plan has started. All todos are pending.
-- One authorized planning-time repository edit exists: `C:\Users\Vinnie\cursor\runvil\AGENTS.md` now states that runtime and serve paths never compile native dependencies or invoke build tools. Step 0 commits this exact edit before the normal clean-worktree gate. Do not discard or stash it.
+- One authorized planning-time repository edit exists: `AGENTS.md` now states that runtime and serve paths never compile native dependencies or invoke build tools. Step 0 commits this exact edit before the normal clean-worktree gate. Do not discard or stash it.
 - The operator selected all three preparatory extractions: tool contract and web search first, then transcription, then desktop shell.
 - The operator requires native dependencies to compile during Cargo build only. Runvil runtime and serve paths must never invoke compilers, CMake, Git, PowerShell, or another build tool.
 - llama.cpp source will be an exact pinned git submodule. Developer builds target GPUs visible on the build machine. A future installer will use the same versioned bundle format with a portable release architecture profile; installer packaging itself is outside this plan.
@@ -51,9 +51,9 @@ isProject: false
 - Execute autonomously under the loaded Vibe and Rust rulebooks. Make reversible decisions without asking. Stop only for an expensive-to-reverse ambiguity, an unfixed Critical finding, a dirty initial worktree, or no forward path.
 
 ## 1. What this builds
-The repository root is `C:\Users\Vinnie\cursor\runvil`. A clean Windows x86-64 Workshop build with its default `cuda` feature will compile a pinned llama.cpp submodule for the GPUs visible on the build machine. Cargo performs all source compilation. The gateway binary embeds the resulting runtime manifest and files, then only verifies and atomically stages them into its cache when it runs.
+The repository root is `runvil`. A clean Windows x86-64 Workshop build with its default `cuda` feature will compile a pinned llama.cpp submodule for the GPUs visible on the build machine. Cargo performs all source compilation. The gateway binary embeds the resulting runtime manifest and files, then only verifies and atomically stages them into its cache when it runs.
 
-Runtime and serve paths will never invoke CMake, NVCC, MSBuild, Git, PowerShell, or another build tool. The policy already exists in [C:\Users\Vinnie\cursor\runvil\AGENTS.md](C:\Users\Vinnie\cursor\runvil\AGENTS.md) and is committed by Step 0. Builds without `llama-cuda` keep the current Vulkan or Metal archive path.
+Runtime and serve paths will never invoke CMake, NVCC, MSBuild, Git, PowerShell, or another build tool. The policy already exists in `AGENTS.md` (`AGENTS.md`) and is committed by Step 0. Builds without `llama-cuda` keep the current Vulkan or Metal archive path.
 
 Before the CUDA work, three existing boundaries will become crates: the core tool contract with a separate web-search provider, the Whisper transcription engine, and the desktop shell. Public re-exports and compatibility feature aliases preserve current callers.
 
@@ -79,10 +79,10 @@ Integration, benchmarking, and installed-profile migration verify and deploy the
 - Pure command-plan, fingerprint, manifest, and argument helpers inside a commit may be developed in parallel. Numbered commits remain sequential.
 
 ## 4. Execution protocol
-This is a Full-path run under [C:\Users\Vinnie\cursor\tools-public\rulebooks\vibe-rulebook.md](C:\Users\Vinnie\cursor\tools-public\rulebooks\vibe-rulebook.md) and [C:\Users\Vinnie\cursor\tools-public\rulebooks\rust-rulebook.md](C:\Users\Vinnie\cursor\tools-public\rulebooks\rust-rulebook.md).
+This is a Full-path run under `../tools-public/rulebooks/vibe-rulebook.md` (`../tools-public/rulebooks/vibe-rulebook.md`) and `../tools-public/rulebooks/rust-rulebook.md` (`../tools-public/rulebooks/rust-rulebook.md`).
 
 Before Step 0:
-- Inspect `C:\Users\Vinnie\cursor\runvil`. Permit only the exact authorized `AGENTS.md` diff described in the context handoff. If any other tracked, staged, or untracked change exists, stop and report it.
+- Inspect `runvil`. Permit only the exact authorized `AGENTS.md` diff described in the context handoff. If any other tracked, staged, or untracked change exists, stop and report it.
 
 After Step 0 and before Step 1:
 - Require a clean worktree.
@@ -175,11 +175,11 @@ After functional gates pass, record benchmark data as research:
 
 ## 9. Safe installed-profile rollout
 This is a post-Vibe operational procedure, not a repository commit:
-1. Record the running Workshop executable and command, back up `C:\Users\Vinnie\.runvil\gateway.toml` beside the original, and create a candidate catalog.
+1. Record the running Workshop executable and command, back up `~/.runvil/gateway.toml` beside the original, and create a candidate catalog.
 2. In the candidate, replace `gemma-4` with `https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-UD-Q4_K_XL.gguf`, pinned to `b52f438017efaec5debf1c0d8be690571e212a07c312f1102bbce927258cfc32`.
 3. Configure the root drafter `https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/mtp-gemma-4-E2B-it.gguf`, pinned to `9eba819938efccfd6044f8af84e3bbfddc639a2bcf32ebc36420e6a649191919`, with `draft-mtp` and maximum `2`.
 4. Configure `https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/mmproj-F16.gguf`, pinned to `140be8d7849741f88c50757d529b84373ee8e27052cc2236855b537f4a8215fa`. Keep model name `gemma-4`, profile `gemma`, one slot, flash attention, switchable thinking, and context `131072`.
-5. Keep `C:\Users\Vinnie\.runvil\profiles\gemma.toml` selecting `gemma-4`. Do not edit `D:\runvil\gateway\gateway.toml`, which has no Gemma entry and is not active.
+5. Keep `~/.runvil/profiles/gemma.toml` selecting `gemma-4`. Do not edit `D:\runvil\gateway\gateway.toml`, which has no Gemma entry and is not active.
 6. Validate the candidate configuration and pre-stage the three pinned model artifacts while retaining the old catalog and 31B cache.
 7. Stop Workshop and every Runvil-owned `llama-server`, atomically replace the catalog, restart the recorded executable with profile `gemma`, and run model-list, text, tool-call, image, CUDA, MTP, and digest checks.
 8. On any failure, restore the catalog backup and restart the old profile. Do not delete the 31B cache.

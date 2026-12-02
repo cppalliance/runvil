@@ -47,9 +47,9 @@ isProject: false
 
 A run started 2026-08-27 21:16 and was stopped by the user after the pre-run action only. Where things stand:
 
-- **Done - pre-run**: the commit-message format is in [tools-public/rulebooks/vibe-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\vibe-rulebook.md), committed in tools-public as `5fbcab1`. Do not redo it.
+- **Done - pre-run**: the commit-message format is in `../tools-public/rulebooks/vibe-rulebook.md`, committed in tools-public as `5fbcab1`. Do not redo it.
 - **Not started**: Steps 1-11. No runvil code was touched; runvil master was at `3023a55` with a clean tree when the run halted.
-- **Run scratch**: `c:\Users\Vinnie\cursor\cabinet\_scratch\vibe-merge-workshop\` holds `vibe-ledger.md` (initialized, one pre-run line) and is where `vibe-review.md` goes. Append one ledger line per step: step id, commit hash, Verify status, deferred non-Critical findings, rulings with falsifiers.
+- **Run scratch**: `../cabinet/_scratch/vibe-merge-workshop/` holds `vibe-ledger.md` (initialized, one pre-run line) and is where `vibe-review.md` goes. Append one ledger line per step: step id, commit hash, Verify status, deferred non-Critical findings, rulings with falsifiers.
 - **Rules manifest** (vibe rule 3, already surveyed - the four files exist and bind their subtrees): `runvil/AGENTS.md`, `crates/runvil-ws-server/AGENTS.md`, `crates/runvil-ws-server/ui/AGENTS.md`, `crates/runvil-ws/AGENTS.md`. Pass root + the ancestor-chain files by path in every coder and review dispatch.
 - **Resume at Step 1** (cross-site blocking). Verify runs on schedule: steps 3, 6 (component end), 9, and 11 (final, full workspace suite). Both repos must be clean before resuming; stop if dirty.
 - Execution follows the vibe loop per the Rulebooks section below: per step - TodoWrite checklist, coder subagent, commit (format per the rulebook's Commit Messages section), review-and-fix subagent once, amend if dirtied, Verify when scheduled. An unfixed Critical finding blocks the next step. Do not stop for ordinary confirmation; stop only when no forward path exists.
@@ -62,17 +62,17 @@ One process serves both the inference gateway and the workshop UI. The gateway k
 
 This run applies, as binding rules:
 
-- [tools-public/rulebooks/vibe-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\vibe-rulebook.md) - governs the loop: one testable commit per step, coder and review-and-fix subagents dispatched with their governing AGENTS.md paths, Verify on schedule, severity-gated review, the run ledger.
-- [tools-public/rulebooks/rust-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\rust-rulebook.md) - governs all Rust code.
-- [tools-public/rulebooks/typescript-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\typescript-rulebook.md) - governs any UI TypeScript touched (Step 10 shell wiring, any protocol-frame handling).
-- [tools-public/rulebooks/html-css-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\html-css-rulebook.md) - governs any markup or styles touched.
-- [tools-public/rulebooks/prompts-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\prompts-rulebook.md) - governs the wording of every subagent dispatch this run writes.
+- `../tools-public/rulebooks/vibe-rulebook.md` - governs the loop: one testable commit per step, coder and review-and-fix subagents dispatched with their governing AGENTS.md paths, Verify on schedule, severity-gated review, the run ledger.
+- `../tools-public/rulebooks/rust-rulebook.md` - governs all Rust code.
+- `../tools-public/rulebooks/typescript-rulebook.md` - governs any UI TypeScript touched (Step 10 shell wiring, any protocol-frame handling).
+- `../tools-public/rulebooks/html-css-rulebook.md` - governs any markup or styles touched.
+- `../tools-public/rulebooks/prompts-rulebook.md` - governs the wording of every subagent dispatch this run writes.
 
 The nested AGENTS.md files in the runvil repo bind their subtrees as always; the rules manifest from vibe rule 3 carries them into each dispatch.
 
 ## Commit messages
 
-Before the first step, fold this format into [tools-public/rulebooks/vibe-rulebook.md](c:\Users\Vinnie\cursor\tools-public\rulebooks\vibe-rulebook.md) as its own short section (near the "Git in main" paragraph), update the rulebook's footer revision line, and commit it in tools-public with a message that itself follows the format. The rulebook text to add:
+Before the first step, fold this format into `../tools-public/rulebooks/vibe-rulebook.md` as its own short section (near the "Git in main" paragraph), update the rulebook's footer revision line, and commit it in tools-public with a message that itself follows the format. The rulebook text to add:
 
 Every commit message must follow this format:
 
@@ -103,7 +103,7 @@ Code drift since drafting (2026-08-27 evening): the server refactor and Model-me
 
 ## Pre-merge hardening (Steps 1-6)
 
-Source: [tools-public/output/what-to-steal/compare-spa-crate-server-idioms.md](c:\Users\Vinnie\cursor\tools-public\output\what-to-steal\compare-spa-crate-server-idioms.md), Findings 1-5 plus the traversal check. These are independent of the merge mechanics but run first because embedding the workshop inside the gateway widens the blast radius of both Critical items. Each step is one commit with its test, per the vibe loop.
+Source: `../tools-public/output/what-to-steal/compare-spa-crate-server-idioms.md`, Findings 1-5 plus the traversal check. These are independent of the merge mechanics but run first because embedding the workshop inside the gateway widens the blast radius of both Critical items. Each step is one commit with its test, per the vibe loop.
 
 ## Step 1: block cross-site requests (Critical)
 
@@ -133,7 +133,7 @@ Not pulled into this plan: the survey's refactor-riders (stream core template, e
 
 ## Step 7: Gateway spawn API
 
-[crates/runvil-gateway/src/runner.rs](c:\Users\Vinnie\cursor\runvil\crates\runvil-gateway\src\runner.rs) - `run(&ServeOptions)` currently owns the runtime and blocks on Ctrl-C. Refactor into a spawnable form mirroring the workshop's `serve.rs` pattern:
+`crates/runvil-gateway/src/runner.rs` - `run(&ServeOptions)` currently owns the runtime and blocks on Ctrl-C. Refactor into a spawnable form mirroring the workshop's `serve.rs` pattern:
 
 - `spawn(&ServeOptions) -> Result<GatewayHandle>`: dedicated thread, own multi-thread runtime, mpsc bind-readiness handshake, oneshot shutdown wired into the existing `with_graceful_shutdown`.
 - `GatewayHandle` exposes `url()` (the bound gateway address), `shutdown()`, `join()`.
@@ -141,7 +141,7 @@ Not pulled into this plan: the survey's refactor-riders (stream core template, e
 
 ## Step 8: `[workshop]` config section
 
-[crates/runvil-gateway-config/src/config.rs](c:\Users\Vinnie\cursor\runvil\crates\runvil-gateway-config\src\config.rs) - `RawConfig` uses `deny_unknown_fields`, so add `workshop: Option<WorkshopConfig>` (same pattern as `tools`). Fields:
+`crates/runvil-gateway-config/src/config.rs` - `RawConfig` uses `deny_unknown_fields`, so add `workshop: Option<WorkshopConfig>` (same pattern as `tools`). Fields:
 
 - `bind` (default `127.0.0.1:7910`), `open_browser` (default false)
 - optional `[workshop.voice]` and `[workshop.tape]` sub-tables mirroring the workshop's own `VoiceConfig` / `TapeConfig` fields
@@ -154,7 +154,7 @@ Profile rule: like `[server]`, the `[workshop]` section is boot-only and lives o
 
 ## Step 9: Gateway embeds the workshop
 
-[crates/runvil-gateway/Cargo.toml](c:\Users\Vinnie\cursor\runvil\crates\runvil-gateway\Cargo.toml):
+`crates/runvil-gateway/Cargo.toml`:
 
 - `runvil-ws-server = { workspace = true, optional = true }`
 - features: `workshop = ["dep:runvil-ws-server"]`, `workshop-cuda = ["workshop", "runvil-ws-server/cuda"]`. Default stays empty, so headless gateway builds never pull whisper, CUDA, or the Node UI build.
@@ -170,7 +170,7 @@ Route collisions (`/health`, `/v1/models` exist on both routers) are a non-issue
 
 ## Step 10: Desktop shell boots the merged gateway
 
-[crates/runvil-ws/src/main.rs](c:\Users\Vinnie\cursor\runvil\crates\runvil-ws\src\main.rs) and `discover.rs`:
+`crates/runvil-ws/src/main.rs` and `discover.rs`:
 
 - Swap the dependency: `runvil-gateway = { workspace = true, features = ["workshop"] }` replaces the direct `runvil-ws-server` dependency. The shell's `default = ["cuda"]` forwards to `runvil-gateway/workshop-cuda`.
 - Discovery now looks for the gateway boot config (exe dir, cwd, `~/.runvil/gateway.toml`), keeping the existing search-order shape.
@@ -181,7 +181,7 @@ Route collisions (`/health`, `/v1/models` exist on both routers) are a non-issue
 ## Step 11: Docs and design log
 
 - Gateway README: `[workshop]` section, feature flags, build implications (Node/esbuild and whisper enter the gateway build only with `--features workshop`).
-- Append the decisions (second listener now, nested path later, derived client credentials, boot-only workshop section, shutdown order) to [design/what-runvil-is.md](c:\Users\Vinnie\cursor\runvil\design\what-runvil-is.md) or the design log per its conventions.
+- Append the decisions (second listener now, nested path later, derived client credentials, boot-only workshop section, shutdown order) to `design/what-runvil-is.md` or the design log per its conventions.
 
 ## Verification
 
@@ -262,4 +262,4 @@ The plan's run-state note says the run halted after the pre-run step; the run ch
 - **Post-run sweep with a review loop.** The user rejected single-pass fixing: "when you do the fix pass I want everything fixed not just one pass." The sweep ran a review-and-fix loop - each round re-reviews the diff including prior fixes, loop ends only when a round raises zero new findings, hard cap of three rounds. It closed at zero open findings after two rounds and 14 commits. The one Important finding (Step 9 shutdown-ordering test) landed as a `cfg(test)` observer seam after two reviewers rejected the brittle stall-based approach.
 - **Protocol overhead question.** Mid-run the user asked "okay but do we need the whole vibe protocol for every step?" - pressure on the per-step coder-plus-review ceremony that may motivate future rulebook tuning, but no change was made in this run.
 - **Left for manual verification** (GUI-bound, not automatable in the run): shell first-run flow on a clean profile dir, headless gateway with `open_browser = true`, and webview connection under the new Origin allowlist.
-- **Config-dir clutter.** First real boot surfaced legacy residue: the user asked "why is there so much crap in C:\Users\Vinnie\.runvil", "can I delete everything but the toml files", "what about workbench.toml" - evidence the legacy `workshop.toml` flow and stale state files still confuse the single-config story the merge was supposed to deliver.
+- **Config-dir clutter.** First real boot surfaced legacy residue: in paraphrase, the user asked why `~/.runvil` held so much clutter, whether everything except the `.toml` files could be deleted, and what `workbench.toml` was still doing there - evidence the legacy `workshop.toml` flow and stale state files still confuse the single-config story the merge was supposed to deliver.
