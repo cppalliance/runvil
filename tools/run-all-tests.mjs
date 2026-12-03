@@ -49,6 +49,11 @@ const POLL_MS = 60_000;
 // The workflow's job stops at 180 minutes; stopping here first leaves time
 // to read the finished runs and write the summary.
 const DEADLINE_MS = 170 * 60_000;
+// Reading one job's log takes up to two requests of REQUEST_TIMEOUT_MS each,
+// so the last read that starts by this time ends a minute later, which
+// leaves time to write the summary before the job stops.
+const LOG_DEADLINE_MS = 176 * 60_000;
+const TIME_LIMIT_TEXT = `All tests stops reading jobs and logs ${LOG_DEADLINE_MS / 60_000} minutes after it starts, so that it writes this summary before GitHub stops its job at 180 minutes`;
 const MAX_READ_FAILURES = 5;
 const REQUEST_TIMEOUT_MS = 30_000;
 const JOBS_PER_PAGE = 100;
@@ -191,13 +196,15 @@ function parseJson(text) {
 export async function runAllTests({ github, extras = [], existing = false, now = Date.now, sleep = delay, log = console.log }) {
   const workflows = [...CI_WORKFLOWS, ...extras.map((extra) => EXTRA_WORKFLOWS[extra])];
   const results = workflows.map((workflow) => ({ workflow, jobs: [], readFailures: 0 }));
+  const started = now();
   for (const result of results) {
     await start(github, result, existing);
     if (result.runId !== undefined) log(`${label(result)}: ${runUrl(result)}`);
   }
-  await waitForRuns(github, results, { now, sleep, log });
+  await waitForRuns(github, results, { deadline: started + DEADLINE_MS, now, sleep, log });
+  const reading = { deadline: started + LOG_DEADLINE_MS, now };
   for (const result of results) {
-    if (result.run?.status === "completed") await readJobs(github, result);
+    if (result.run?.status === "completed") await readJobs(github, result, reading);
   }
   return { markdown: renderSummary(results, { existing }), passed: results.every(passedRun) };
 }
@@ -230,8 +237,7 @@ async function start(github, result, existing) {
   }
 }
 
-async function waitForRuns(github, results, { now, sleep, log }) {
-  const deadline = now() + DEADLINE_MS;
+async function waitForRuns(github, results, { deadline, now, sleep, log }) {
   let waiting = results.filter((result) => result.runId !== undefined);
   for (;;) {
     for (const result of waiting) await readRun(github, result);
@@ -265,19 +271,25 @@ function noteReadFailure(result, message) {
   if (result.readFailures >= MAX_READ_FAILURES) result.readError = message;
 }
 
-async function readJobs(github, result) {
+// The jobs come from the attempt whose result `readRun` recorded, so a
+// re-run started while other runs are still going cannot mix two attempts.
+async function readJobs(github, result, reading) {
   const { repo } = result.workflow;
   try {
     for (let page = 1; ; page += 1) {
+      if (reading.now() >= reading.deadline) {
+        result.jobsError = TIME_LIMIT_TEXT;
+        return;
+      }
       const response = await github.call(
         "GET",
-        `/repos/${OWNER}/${repo}/actions/runs/${result.runId}/jobs?filter=latest&per_page=${JOBS_PER_PAGE}&page=${page}`,
+        `/repos/${OWNER}/${repo}/actions/runs/${result.runId}/attempts/${result.run.run_attempt}/jobs?per_page=${JOBS_PER_PAGE}&page=${page}`,
       );
       if (response.status !== 200) {
         result.jobsError = describe(response);
         return;
       }
-      for (const job of response.data.jobs) result.jobs.push(await readJob(github, repo, job));
+      for (const job of response.data.jobs) result.jobs.push(await readJob(github, repo, job, reading));
       if (response.data.jobs.length < JOBS_PER_PAGE) return;
     }
   } catch (error) {
@@ -285,9 +297,13 @@ async function readJobs(github, result) {
   }
 }
 
-async function readJob(github, repo, job) {
+async function readJob(github, repo, job, reading) {
   const entry = { name: job.name, url: job.html_url, conclusion: job.conclusion, counts: null, failedTests: [] };
   if (job.conclusion === null || job.conclusion === "skipped") return entry;
+  if (reading.now() >= reading.deadline) {
+    entry.logError = TIME_LIMIT_TEXT;
+    return entry;
+  }
   try {
     const response = await github.call("GET", `/repos/${OWNER}/${repo}/actions/jobs/${job.id}/logs`);
     if (response.status !== 302 || response.location === undefined) {
@@ -379,19 +395,21 @@ function problemLines(result) {
   if (result.readError !== undefined) return [`- ${name} ${run}: its state could not be read: ${result.readError}`];
   if (result.stillRunning) return [`- ${name} ${run} was still running ${DEADLINE_MS / 60_000} minutes after this run started.`];
   const lines = [];
-  if (result.run.conclusion === "cancelled" && result.workflow.file === "ci.yml") {
-    lines.push(
-      `- ${name} ${run} was cancelled. A push to ${BRANCH} cancels a CI run on ${BRANCH} that is still going, and the push's own CI run tests the newer commit.`,
-    );
-  } else if (result.run.conclusion !== "success") {
-    lines.push(`- ${name} ${run} ended in ${result.run.conclusion}.`);
+  if (result.run.conclusion !== "success") {
+    if (result.run.conclusion === "cancelled" && result.workflow.file === "ci.yml") {
+      lines.push(
+        `- ${name} ${run} was cancelled. A push to ${BRANCH} cancels a CI run on ${BRANCH} that is still going, and the push's own CI run tests the newer commit.`,
+      );
+    } else {
+      lines.push(`- ${name} ${run} ended in ${result.run.conclusion}.`);
+    }
     for (const job of result.jobs.filter((entry) => !["success", "skipped", null].includes(entry.conclusion))) {
       lines.push(...failedJobLines(job));
     }
   }
   if (result.jobsError !== undefined) lines.push(`- ${name} ${run}: its jobs could not be read: ${result.jobsError}`);
   for (const job of result.jobs.filter((entry) => entry.logError !== undefined)) {
-    lines.push(`- ${name}: the log of job [${job.name}](${job.url}) could not be read, so its tests are not counted: ${job.logError}`);
+    lines.push(`- ${name}: the tests of job [${job.name}](${job.url}) are not counted: ${job.logError}`);
   }
   return lines;
 }
@@ -402,7 +420,7 @@ function failedJobLines(job) {
   const shown = job.failedTests.slice(0, MAX_LISTED_TESTS).map((test) => `    - \`${test.replaceAll("`", "'")}\``);
   const left = job.failedTests.length - shown.length;
   return [
-    `${head}, with ${job.failedTests.length} failed tests:`,
+    `${head}, with ${job.failedTests.length} failed ${job.failedTests.length === 1 ? "test" : "tests"}:`,
     ...shown,
     ...(left > 0 ? [`    - and ${left} more`] : []),
   ];

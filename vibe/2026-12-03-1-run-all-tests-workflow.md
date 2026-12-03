@@ -15,11 +15,14 @@ todos:
     content: "Run actionlint on all-tests.yml and ci.yml, and with Andrew's yes the gh api dispatch of runvil-cloud-providers' CI"
     status: pending
   - id: one-line-commits
-    content: "Fork the four Plugin repos, and commit workflow_dispatch in ci.yml on a branch run-all-tests in runvil-harness, runvil-workshop, and the four Plugin repos"
-    status: in_progress
+    content: "Commit workflow_dispatch in ci.yml in runvil-harness, runvil-workshop, and the four Plugin repos, and push each commit to master"
+    status: completed
   - id: prs
-    content: "With Andrew's yes, push the seven branches to his forks and open the seven pull requests"
-    status: pending
+    content: "With Andrew's yes, push run-all-tests to his fork and open the runvil pull request"
+    status: completed
+  - id: review-fixes
+    content: "Fix the three findings of CodeRabbit's review that Andrew chose to fix, each with a test"
+    status: completed
   - id: token
     content: "After the runvil PR merges, an admin stores a token as RUNVIL_ALL_TESTS_TOKEN in cppalliance/runvil"
     status: pending
@@ -90,12 +93,14 @@ A person clicks Run workflow, ticks the extras they want, and confirms. One job 
   - Failed test names come from nextest's `FAIL` and `TIMEOUT` lines and from its lines that start with a signal name such as `SIGSEGV` or `SIGABRT` (a test process killed by that signal), from `cargo test`'s `test <name> ... FAILED` lines, and from TAP's `not ok N - <name>` lines, each name listed once.
   - A job such as `fmt` or `clippy`, which prints none of the three formats, adds only its result to the summary. A job that runs tests and other checks adds the counts of its tests.
   - The script stops waiting 170 minutes after it starts; runs still going then are reported as still running and fail the All tests run. The job's own limit is 180 minutes.
+  - The script stops reading jobs and logs 176 minutes after it starts. Each run whose jobs and each job whose log it has not read by then is listed with that reason, the run's result still comes from GitHub, and the summary is written before the job's limit.
+  - A run's jobs are those of the attempt whose result the script recorded. A re-run started after that, by the Re-run button on the run's page, adds an attempt whose jobs the summary leaves out.
 - Errors and recovery:
   - When `GH_TOKEN` is empty, the script fails at once with a message that names the secret `RUNVIL_ALL_TESTS_TOKEN` and the repo it belongs in.
   - When GitHub refuses a dispatch, that workflow is reported as not started with the HTTP status and GitHub's message, and the others go on. GitHub answers 422 when the workflow's `on:` block lacks `workflow_dispatch`, 401 when the token has expired or been revoked, and 403 or 404 when the token cannot reach the repo.
   - A failed read of a run's state (a network error, or any status other than 200, such as a 5xx or a 401 from a token that expired during the run) is retried on the next minute's round. After five failures in a row for one run, its result reads `unreadable`, the summary gives the last error, and the All tests run fails. A failed read of a run's jobs is listed with its error, and the run's result still comes from GitHub.
   - When a job's log cannot be downloaded, the job adds its result without counts, and the summary lists the error.
-  - A cancelled CI run on `master` is listed with the reason most likely for it: a push to `master` cancels a dispatched CI run, and the newer push's own run tests the newer commit.
+  - A cancelled CI run on `master` is listed with the reason most likely for it: a push to `master` cancels a dispatched CI run, and the newer push's own run tests the newer commit. Its failed, timed-out, and cancelled jobs are listed under it, as for any run that did not succeed.
   - Cancelling the All tests run leaves the runs it started running in their own repos.
 - Security and privacy behavior:
   - The token reaches the script only through the `GH_TOKEN` environment variable of its step, and GitHub masks secrets in logs. For a failed request the summary gives the HTTP status and GitHub's message, and the script never prints request headers.
@@ -103,7 +108,7 @@ A person clicks Run workflow, ticks the extras they want, and confirms. One job 
   - The nine repos are public, so the summary shows only results and logs that anyone can read already.
 - Acceptance criteria:
   - With the boxes unticked, the summary lists nine CI runs, and the All tests run passes when all nine pass.
-  - Before the six one-line pull requests (in `runvil-harness`, `runvil-workshop`, and the four `runvil-plugin-*` repos) merge, those six CI workflows appear as not started with GitHub's 422 message, and the All tests run fails.
+  - A CI workflow whose `on:` block lacks `workflow_dispatch` appears as not started with GitHub's 422 message, and the All tests run fails.
   - The counts for the `master` runs of 2026-12-03 match their logs: `runvil-harness` job `test` 3345 passed and 24 skipped, `runvil-workshop` job `check-workshop` 436 passed and 9 skipped, `runvil-plugin-api` job `test (ubuntu-latest)` 271 passed.
 
 </product-contract>
@@ -117,10 +122,10 @@ A new dispatch-only workflow in `cppalliance/runvil` runs a Node script that dri
   - `.github/workflows/all-tests.yml`: `on: workflow_dispatch` with the three boolean inputs; `concurrency: { group: all-tests, cancel-in-progress: false }`, so a second click waits for the first run; `permissions: { contents: read }`; one job on `ubuntu-latest` with `timeout-minutes: 180` that checks out the repo, sets up Node 22, and runs the script with `GH_TOKEN: ${{ secrets.RUNVIL_ALL_TESTS_TOKEN }}`.
   - A normal run calls four endpoints, all under `https://api.github.com/repos/cppalliance/<repo>/actions`.
   - `POST /workflows/<file>/dispatches` with `{"ref": "master", "return_run_details": true}` returns 200 with `workflow_run_id`, `run_url`, and `html_url`.
-  - `GET /runs/<id>` gives the run's `status`, `conclusion`, `head_sha`, `run_started_at`, and `updated_at`.
-  - `GET /runs/<id>/jobs?filter=latest&per_page=100&page=<n>` gives the jobs, 100 at a time; the script asks for the next page until one holds fewer than 100.
+  - `GET /runs/<id>` gives the run's `status`, `conclusion`, `run_attempt`, `head_sha`, `run_started_at`, and `updated_at`. The script stops reading a run once it is completed.
+  - `GET /runs/<id>/attempts/<run_attempt>/jobs?per_page=100&page=<n>` gives the jobs of the attempt the script recorded, 100 at a time; the script asks for the next page until one holds fewer than 100. Reading the run's latest jobs instead could mix in a re-run's jobs.
   - `GET /jobs/<id>/logs` answers 302 with a download address that is valid for one minute. The script reads that address from the reply and downloads the log with a second request that omits the token, because the address points at storage outside GitHub's API.
-  - Each API request sends `Accept: application/vnd.github+json` and `X-GitHub-Api-Version: 2022-11-28`, and every request gives up after 30 seconds.
+  - Each API request sends `Accept: application/vnd.github+json` and `X-GitHub-Api-Version: 2022-11-28`, and every request gives up after 30 seconds. A job's log takes at most two requests, so a log read that starts before the 176-minute mark ends by 177 minutes, which leaves time to write the summary.
 - Modules and interfaces:
   - `tools/run-all-tests.mjs` holds the list of workflows (the nine CI workflows and the three extras) and exports `parseTestCounts(logText)`, `renderSummary(results)`, `parseArguments(args)`, `githubClient(token)`, and `runAllTests({ github, extras, existing, now, sleep, log })`.
   - `github` holds the two functions that talk to GitHub: `call`, one REST call, which answers the status, the parsed JSON body, and a redirect's address; and `download`, one log download. `githubClient(token)` makes the real pair, and the tests pass a stand-in GitHub. `now` and `sleep` read the clock and wait a minute between rounds; the tests replace them so that a test of the 170-minute limit runs at once. `log` prints the progress lines.
@@ -129,7 +134,7 @@ A new dispatch-only workflow in `cppalliance/runvil` runs a Node script that dri
   - `tools/run-all-tests.test.mjs` holds the tests (`node:test`).
 - File and public API changes:
   - `cppalliance/runvil`: add `.github/workflows/all-tests.yml`, `tools/run-all-tests.mjs`, and `tools/run-all-tests.test.mjs`; in `.github/workflows/ci.yml` add `workflow_dispatch:` to `on:`, add a job `scripts` that runs `node --test tools/run-all-tests.test.mjs` on Node 22, and add `scripts` to the `needs:` list of `ci-green`.
-  - `runvil-harness`, `runvil-workshop`, `runvil-plugin-api`, `runvil-plugin-bashkit`, `runvil-plugin-std`, and `runvil-plugin-web`: add `workflow_dispatch:` under `on:` in `.github/workflows/ci.yml`. The CI workflows of `runvil-gateway` and `runvil-cloud-providers` list it already.
+  - `runvil-harness`, `runvil-workshop`, `runvil-plugin-api`, `runvil-plugin-bashkit`, `runvil-plugin-std`, and `runvil-plugin-web`: add `workflow_dispatch:` under `on:` in `.github/workflows/ci.yml`, one commit per repo pushed to `master` on 2026-12-03. The CI workflows of `runvil-gateway` and `runvil-cloud-providers` list it already.
 - Data, persistence, failure, security, and privacy constraints:
   - The script keeps its state in memory for one run, and each run starts from the workflow list in its source.
   - The token needs Actions: Read and write on each of the nine repos: dispatch needs write, and reading runs, jobs, and logs needs read. GitHub's REST pages name only the classic `repo` scope for these calls, so the first real click confirms the fine-grained permission. An organization can require an owner to approve each fine-grained token used on its repos; whether `cppalliance` does is unknown, and if it does, an owner approves the token before the admin adds the secret.
@@ -144,10 +149,10 @@ Unit tests cover the three log formats and the summary, using lines copied from 
 
 - Unit:
   - `parseTestCounts` on excerpts of job logs of 2026-12-03: nextest from `runvil-harness` job `test` (3345 passed, 24 skipped); a failing nextest run (`430 tests run: 426 passed (6 slow), 4 failed, 13 skipped`, with four `FAIL` lines, each name printed twice), taken from a local Linux run that day of the tests of Workshop's crates `workshop`, `workshop-server`, and `workshop-server-api`; `cargo test` from `runvil-plugin-api` (six `test result:` lines adding to 271 passed); TAP from `runvil-harness` job `wording` (3 passed), and a TAP block with a `not ok` line. Each excerpt has the timestamp GitHub puts before every line and the byte-order mark at the start of a log.
-  - `renderSummary`: the counts line, a row with a failed job and its test names, a not-started workflow with its message, and the cap at 20 names.
+  - `renderSummary`: the counts line, a row with a failed job and its test names, a not-started workflow with its message, the cap at 20 names, and a cancelled CI run that lists its failed and cancelled jobs.
   - `parseArguments`: each extra by name, `--existing`, and an unknown extra refused with the list of extras.
 - Integration and end-to-end:
-  - `runAllTests` against a stand-in GitHub: one dispatch answered 200, one refused with 422, runs that go from in progress to completed over three rounds, two pages of jobs, and job logs. The test checks the summary and that `runAllTests` reports the All tests run as failed. Two more tests cover a run still going at the 170-minute limit and `--existing`, which must send no dispatch.
+  - `runAllTests` against a stand-in GitHub: one dispatch answered 200, one refused with 422, runs that go from in progress to completed over three rounds, two pages of jobs, and job logs. The test checks the summary and that `runAllTests` reports the All tests run as failed. Four more tests cover a run still going at the 170-minute limit, jobs read from the attempt the run reported (attempt 2 in the test), the 176-minute limit on reading, and `--existing`, which must send no dispatch.
   - A read-only local run, `GH_TOKEN=$(gh auth token) node tools/run-all-tests.mjs --existing`, against the `master` runs of 2026-12-03, whose per-job counts must match the three counts under Acceptance criteria.
   - One `gh api` dispatch of `runvil-cloud-providers`'s CI (about one minute; it accepts dispatches already) with `return_run_details: true`, to confirm the reply's fields. It runs only with Andrew's yes, because it starts a run under his name.
   - After merge and the secret: one click with the boxes unticked.
@@ -169,7 +174,8 @@ Unit tests cover the three log formats and the summary, using lines copied from 
   - The button and the script live in `cppalliance/runvil`, and an admin stores the token there. Everyone who can open that repo's Actions tab can read the summary, and each CI run happens in its own repo with its own cache, as on a push. On 2026-12-03 Andrew chose this from three options: this one, a repo of his own with his personal token, and one combined run that calls every CI workflow from `runvil`.
   - All tests always starts the nine CI workflows, and the form offers the extras as checkboxes that start unticked. Andrew chose this over starting the nine CI workflows alone.
   - The summary shows job results and test counts read from job logs, with failed test names. Andrew chose this over job results alone, accepting that a change in a test runner's output format can stop the counts until the parser follows it.
-  - Changes reach `cppalliance` repos as pull requests from a person's fork. Andrew has forks of `runvil`, `runvil-harness`, `runvil-workshop`, and `runvil-gateway`, and on 2026-12-03 he agreed to fork `runvil-plugin-api`, `runvil-plugin-bashkit`, `runvil-plugin-std`, and `runvil-plugin-web` for their one-line pull requests. GitHub makes a fork of a public repo public, and each of these forks holds only its one-line branch.
+  - The `runvil` change goes up as a pull request from Andrew's fork. The six one-line changes went up first as pull requests too, from forks; Andrew forked the four Plugin repos for them on 2026-12-03, and GitHub makes a fork of a public repo public. Later that day Vinnie Falco asked that one-line changes skip pull requests, so the six pull requests were closed unmerged and each commit was pushed to its repo's `master`.
+  - CodeRabbit's review of the `runvil` pull request found three faults, and on 2026-12-03 Andrew chose to fix all three, each with a test. A cancelled CI run listed no failed jobs, against this plan's specification. The script read a run's latest jobs, so a re-run started while All tests was waiting for other runs could mix its jobs and counts into the first attempt's result. Reading jobs and logs had no time limit, so a run that ended at the 170-minute mark could leave the summary unwritten when GitHub stops the job at 180 minutes.
   - The script reads the run ID from the dispatch reply, using `return_run_details`, which GitHub added on 2026-02-19. Matching runs by start time could pick a push run that started in the same minute.
 - Rejected alternatives:
   - One combined run in which `runvil`'s workflow calls each CI workflow as a reusable workflow. It works with the run's own token, but each called workflow checks out the calling repo, so every checkout step in all nine CI workflows would need a repository argument, and all nine repos' caches would share `runvil`'s 10 GB cache limit and evict `runvil`'s own. Revisit if the token cannot be had.
@@ -186,6 +192,9 @@ Unit tests cover the three log formats and the summary, using lines copied from 
     - Both workflow files parse as YAML, `ci-green` lists the new `scripts` job, and the shell step of `all-tests.yml`, run with `node` replaced by `echo`, passes `--extra stt-miri --extra bundle` for those two boxes and no argument when every box is unticked.
     - actionlint was not run: the permission check of Claude Code, the coding agent that ran these checks, refused to download and run its release binary.
     - The `gh api` dispatch check has not run; it waits for Andrew's yes.
+  - Result of the checks after the review fixes, on 2026-12-03:
+    - `node --test tools/run-all-tests.test.mjs`: 16 passed. Three copies of the script, each with one fix undone, each failed that fix's test and no other. The new test of a cancelled run also showed that a job with one failed test read "with 1 failed tests", which is fixed.
+    - `--existing` read the newest finished `master` runs through the attempt endpoint in 52 seconds and reported 9 of 9 passed. GitHub's log storage answered HTTP 503 to two log downloads, of `runvil-plugin-bashkit`'s `fmt` and `docs` jobs, which run no tests; the summary listed both as not counted.
 
 ### Deferred and Out of Scope
 
@@ -211,12 +220,13 @@ None
   - Add `tools/run-all-tests.mjs`, `tools/run-all-tests.test.mjs`, and `.github/workflows/all-tests.yml`, and change `.github/workflows/ci.yml`, in one commit.
   - Run the unit tests, the read-only `--existing` run, the wording check, the YAML parse, and the shell-step check, and write their results under the Decision Record's notes.
   - Run actionlint on `all-tests.yml` and `ci.yml`, and, with Andrew's yes, the `gh api` dispatch of `runvil-cloud-providers`'s CI, and write their results under the same notes.
-  - Fork the four Plugin repos, and in each of the six repos make the branch `run-all-tests` from `upstream/master` with one commit adding `workflow_dispatch:`.
-  - With Andrew's yes, push the seven branches to his forks and open the seven pull requests, `runvil` first; the other six link to it.
+  - In each of the six repos, commit `workflow_dispatch:` on a branch `run-all-tests` made from `upstream/master`, and push the commit to `master`.
+  - With Andrew's yes, push `run-all-tests` to his fork and open the `runvil` pull request.
+  - Fix the review findings Andrew chooses to fix, with a test each, in one commit on the pull request's branch.
   - After the `runvil` pull request merges, ask an admin to add the secret.
   - Click Run workflow, and write the result under the Decision Record's notes.
 - Dependencies and verification:
-  - The six one-line pull requests and the `runvil` pull request can merge in any order. Until a repo's line merges, its row reads not started.
+  - The six one-line commits are on `master`, so every CI workflow accepts a dispatch once the `runvil` pull request merges.
   - GitHub shows the Run workflow button only once `all-tests.yml` is on `master` of `cppalliance/runvil`.
   - A local run needs Node 22 or later and a token in `GH_TOKEN`; `--existing` needs only read access.
 

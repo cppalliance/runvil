@@ -111,11 +111,12 @@ test("the command line takes each extra by name and rejects others", () => {
   assert.throws(() => parseArguments(["--extra", "miri"]), { message: "unknown --extra miri; the extras are stt-miri, installers, bundle" });
 });
 
-function completedRun(id, conclusion) {
+function completedRun(id, conclusion, attempt = 1) {
   return {
     id,
     status: "completed",
     conclusion,
+    run_attempt: attempt,
     head_sha: "af9eb141d0123456789",
     run_started_at: "2026-12-03T14:08:28Z",
     updated_at: "2026-12-03T14:11:12Z",
@@ -148,6 +149,23 @@ test("the summary gives one row per workflow and lists what failed", () => {
   assert.ok(markdown.includes("- **runvil-plugin-api CI** could not start: HTTP 422: Workflow does not have 'workflow_dispatch' trigger"));
 });
 
+test("a cancelled CI run still lists the jobs that failed and their failed tests", () => {
+  const job = (name, conclusion, failedTests = []) => ({ name, url: `https://example.test/${name}`, conclusion, counts: null, failedTests });
+  const results = [
+    {
+      workflow: CI_WORKFLOWS[2],
+      runId: 12,
+      run: completedRun(12, "cancelled"),
+      jobs: [job("check-workshop", "failure", ["t0"]), job("check-gateway", "cancelled"), job("fmt", "success")],
+    },
+  ];
+  const markdown = renderSummary(results);
+  assert.ok(markdown.includes("was cancelled. A push to master cancels a CI run on master that is still going"));
+  assert.ok(markdown.includes("  - Job [check-workshop](https://example.test/check-workshop) ended in failure, with 1 failed test:\n    - `t0`"));
+  assert.ok(markdown.includes("  - Job [check-gateway](https://example.test/check-gateway) ended in cancelled."));
+  assert.ok(!markdown.includes("Job [fmt]"));
+});
+
 // A stand-in for GitHub's REST API. Each run is in progress for the first
 // two reads of its state and then finishes; runvil-plugin-std's CI cannot be
 // dispatched, runvil-workshop's fails, and runvil-harness has 101 jobs, two
@@ -172,7 +190,7 @@ function fakeGitHub() {
         if (reads.get(id) <= 2) return { status: 200, data: { id, status: "in_progress", conclusion: null } };
         return { status: 200, data: completedRun(id, repoOf(id) === "runvil-workshop" ? "failure" : "success") };
       }
-      if ((match = /^\/repos\/cppalliance\/[\w-]+\/actions\/runs\/(\d+)\/jobs\?filter=latest&per_page=100&page=(\d+)$/.exec(path))) {
+      if ((match = /^\/repos\/cppalliance\/[\w-]+\/actions\/runs\/(\d+)\/attempts\/1\/jobs\?per_page=100&page=(\d+)$/.exec(path))) {
         const id = Number(match[1]);
         const page = Number(match[2]);
         const count = repoOf(id) === "runvil-harness" ? (page === 1 ? 100 : 1) : page === 1 ? 2 : 0;
@@ -221,7 +239,7 @@ test("runAllTests dispatches every CI workflow, waits for the runs, and summariz
   assert.ok(markdown.includes("| failure | 3 | 426 / 4 / 13 |"));
   assert.ok(markdown.includes(`    - \`${FAILED_TESTS[3]}\``));
   assert.ok(markdown.includes("- **runvil-plugin-std CI** could not start: HTTP 422: Workflow does not have 'workflow_dispatch' trigger"));
-  assert.ok(calls.includes("GET /repos/cppalliance/runvil-harness/actions/runs/2/jobs?filter=latest&per_page=100&page=2"));
+  assert.ok(calls.includes("GET /repos/cppalliance/runvil-harness/actions/runs/2/attempts/1/jobs?per_page=100&page=2"));
   assert.ok(progress.some((line) => line.startsWith("waiting for 8 runs: runvil CI (in_progress)")));
 });
 
@@ -247,6 +265,64 @@ test("a run that is still going at the deadline is reported as still running", a
   assert.ok(markdown.includes("was still running 170 minutes after this run started."));
 });
 
+test("the jobs are read from the attempt whose result was recorded, not from a later re-run", async () => {
+  const calls = [];
+  const github = {
+    async call(method, path) {
+      calls.push(`${method} ${path}`);
+      if (method === "POST") return { status: 200, data: { workflow_run_id: 7 } };
+      if (path.endsWith("/runs/7")) return { status: 200, data: completedRun(7, "failure", 2) };
+      if (path.includes("/runs/7/attempts/2/jobs?")) {
+        return { status: 200, data: { jobs: [{ id: 70, name: "test", html_url: "https://example.test/70", conclusion: "failure" }] } };
+      }
+      if (path.endsWith("/jobs/70/logs")) return { status: 302, location: "https://logs.example.test/70" };
+      throw new Error(`unexpected ${method} ${path}`);
+    },
+    async download() {
+      return NEXTEST_FAIL;
+    },
+  };
+  const { markdown } = await runAllTests({ github, now: () => 0, sleep: async () => {}, log: () => {} });
+  assert.ok(calls.includes("GET /repos/cppalliance/runvil/actions/runs/7/attempts/2/jobs?per_page=100&page=1"));
+  assert.ok(!calls.some((call) => call.includes("/attempts/1/") || call.includes("filter=")));
+  assert.ok(markdown.includes("| failure | 3 | 426 / 4 / 13 |"));
+});
+
+test("near the job's time limit the jobs and logs left unread are listed and the summary is still written", async () => {
+  let clock = 0;
+  const downloads = [];
+  const github = {
+    async call(method, path) {
+      if (method === "POST") {
+        const repo = path.split("/")[3];
+        return { status: 200, data: { workflow_run_id: CI_WORKFLOWS.findIndex((workflow) => workflow.repo === repo) + 1 } };
+      }
+      let match;
+      if ((match = /\/runs\/(\d+)$/.exec(path))) return { status: 200, data: completedRun(Number(match[1]), "success") };
+      if ((match = /\/runs\/(\d+)\/attempts\/1\/jobs\?/.exec(path))) {
+        const id = Number(match[1]);
+        const jobs = [0, 1].map((i) => ({ id: id * 10 + i, name: `job ${i}`, html_url: `https://example.test/${id * 10 + i}`, conclusion: "success" }));
+        return { status: 200, data: { jobs } };
+      }
+      if ((match = /\/jobs\/(\d+)\/logs$/.exec(path))) return { status: 302, location: `https://logs.example.test/${match[1]}` };
+      throw new Error(`unexpected ${method} ${path}`);
+    },
+    async download(url) {
+      downloads.push(url);
+      clock = 176 * 60_000;
+      return NEXTEST_PASS;
+    },
+  };
+  const { markdown, passed } = await runAllTests({ github, now: () => clock, sleep: async () => {}, log: () => {} });
+  assert.deepEqual(downloads, ["https://logs.example.test/10"]);
+  assert.equal(passed, true);
+  assert.match(markdown, /^## All tests: 9 of 9 runs passed$/m);
+  assert.ok(markdown.includes("| success | 3 | 3345 / 0 / 24 |"));
+  const reason = "All tests stops reading jobs and logs 176 minutes after it starts, so that it writes this summary before GitHub stops its job at 180 minutes";
+  assert.ok(markdown.includes(`- **runvil CI**: the tests of job [job 1](https://example.test/11) are not counted: ${reason}`));
+  assert.ok(markdown.includes(`- **runvil-harness CI** ([run](https://github.com/cppalliance/runvil-harness/actions/runs/2)): its jobs could not be read: ${reason}`));
+});
+
 test("--existing reads the newest finished run of each workflow and starts nothing", async () => {
   const calls = [];
   const github = {
@@ -254,7 +330,7 @@ test("--existing reads the newest finished run of each workflow and starts nothi
       calls.push(`${method} ${path}`);
       if (path.includes("/workflows/ci.yml/runs?branch=master&status=completed&per_page=1")) return { status: 200, data: { workflow_runs: [{ id: 5 }] } };
       if (path.endsWith("/runs/5")) return { status: 200, data: completedRun(5, "success") };
-      if (path.includes("/runs/5/jobs?")) return { status: 200, data: { jobs: [] } };
+      if (path.includes("/runs/5/attempts/1/jobs?")) return { status: 200, data: { jobs: [] } };
       throw new Error(`unexpected ${method} ${path}`);
     },
   };
