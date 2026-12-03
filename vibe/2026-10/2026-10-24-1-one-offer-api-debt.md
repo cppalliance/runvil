@@ -282,8 +282,8 @@ isProject: false
 
 - Component: Config UI test build
 - Tests: run each in PowerShell as written; each exits 0 unless its note says otherwise.
-  - `Push-Location crates/gateway/config-ui/ui; Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue; npm test; Pop-Location` builds `dist/` through `pretest`, then every test passes (211 of 211 when the plan was written).
-  - `Push-Location crates/gateway/config-ui/ui; npm run typecheck; Pop-Location`
+  - `Push-Location crates/gateway/config-ui/ui; Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue; npm test; $ec = $LASTEXITCODE; Pop-Location; if ($ec -ne 0) { throw "npm test exited with $ec" }` builds `dist/` through `pretest`, then every test passes (211 of 211 when the plan was written).
+  - `Push-Location crates/gateway/config-ui/ui; npm run typecheck; $ec = $LASTEXITCODE; Pop-Location; if ($ec -ne 0) { throw "npm run typecheck exited with $ec" }`
   - `rg -n "debug \x60cargo build\x60" crates/gateway/config-ui` prints nothing and exits 1, which is rg's no-match code.
 
 - Placement: first. This component touches only the Node package in `crates/gateway/config-ui/ui`, shares no file with any other component, and depends on nothing, so it lands ahead of the Rust work. Its two pieces, the `pretest` script (F-1) and the corrected notes (F-2), are built jointly in this one step: the new notes name the `pretest` script, so they are only true once it exists, and the checks above cover both.

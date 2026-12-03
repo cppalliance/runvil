@@ -256,7 +256,7 @@ The existing suites are the invariant. Tests follow the modules they cover, and 
   - `npm ls dockview @workshop/platform` shows one copy of each. This is a one-time check, not a committed test.
   - `cargo build -p workshop-server` succeeds, and editing a `platform` file reruns its build script. `build-ui` watches every workspace member (`crates/build-ui/src/lib.rs` lines 150-157), so adding `platform` to `workspaces` covers it.
   - `git status` is clean after install, build and test.
-  - Before the operator visual check, delete the local saved workspace, so the app starts from the default layout. Today `~/.runvil/last-workspace` names `~/.runvil/workspaces/test.rvwork`; delete that file and the pointer. The schema bump makes this redundant, but the user asked for it.
+  - Before the operator visual check, move the local saved workspace aside, so the app starts from the default layout. Today `~/.runvil/last-workspace` names `~/.runvil/workspaces/test.rvwork`; move that file and the pointer aside, recoverably. The schema bump makes this redundant, but the user asked for it.
   - The operator checks listed in the Functional Specification's acceptance criteria all pass.
 
 </verification-contract>

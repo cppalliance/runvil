@@ -918,7 +918,7 @@ Phase 0 migrates every handle-first call and adds tests for the new forms and th
   - `10-models.md` lines 232 to 297, 409, 416, and 429, the last an error bullet with the `handle?` text. Line 232 states the rule that model handles have no methods, which the methods overturn for model handles only; tool handles keep it, and the message list stays the other object with methods;
   - `11-conversations.md` lines 221, 250, 255, 416, and 564, the last the `handle?` loop error text. Line 255 has said "a userdata first argument is taken as the handle" since before lists became userdata;
   - `17-quick-reference.md` line 69, which says a model handle has no methods, and lines 74 to 76.
-- Changes from the messages refactor's open follow-up (`vibe/2026-10-09-2-messages-userdata-refactor.md`, lines 21 and 779 to 795, whose Functional Specification is the source for these behaviors), restated verbatim:
+- Changes from the messages refactor's open follow-up (`vibe/2026-10/2026-10-09-2-messages-userdata-refactor.md`, lines 21 and 779 to 795, whose Functional Specification is the source for these behaviors), restated verbatim:
   - `src/language/11-conversations.md`:
     - lines 36 and 52: the list is a `messages.new()` list owned by the Engine, not a plain Lua table;
     - line 118: `models.loop` refuses a hand-written array, with its error text, and `list:append` validates the record and drops fields beyond the four instead of appending it unchanged;
