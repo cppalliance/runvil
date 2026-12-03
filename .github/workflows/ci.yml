@@ -4,6 +4,7 @@ on:
   push:
     branches: [master, main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -89,6 +90,18 @@ jobs:
       - name: Wording
         run: node --test tools/docs-claims.mjs
 
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test the All tests script
+        run: node --test tools/run-all-tests.test.mjs
+
   supply-chain:
     runs-on: ubuntu-latest
     steps:
@@ -143,7 +156,7 @@ jobs:
   # or that job bypasses this gate.
   ci-green:
     runs-on: ubuntu-latest
-    needs: [fmt, clippy, test, docs, wording, supply-chain, dylint]
+    needs: [fmt, clippy, test, docs, wording, scripts, supply-chain, dylint]
     if: always()
     steps:
       - name: Verify every job succeeded

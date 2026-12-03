@@ -1,0 +1,62 @@
+name: All tests
+
+# One Run workflow button that starts, on master, the CI workflow of each
+# Runvil repository that holds code, plus each longer test workflow whose
+# box is ticked. The job waits for every run and writes one summary to this
+# run's Summary page: each run's result, commit, duration, and test counts,
+# then every failed job and failed test. tools/run-all-tests.mjs lists the
+# workflows.
+#
+# Starting and reading runs in other repositories needs the repository
+# secret RUNVIL_ALL_TESTS_TOKEN: a token with the permission Actions: Read
+# and write on every repository the script lists, made by someone with
+# write access to all of them.
+
+on:
+  workflow_dispatch:
+    inputs:
+      stt-miri:
+        description: Also run the Gateway's STT Miri workflow (up to about 31 minutes)
+        type: boolean
+        default: false
+      installers:
+        description: Also run the Installers workflow on five systems (about 20 minutes)
+        type: boolean
+        default: false
+      bundle:
+        description: Also run Workshop's Bundle workflow (about 18 minutes)
+        type: boolean
+        default: false
+
+# A second click waits until the first run has finished.
+concurrency:
+  group: all-tests
+  cancel-in-progress: false
+
+# The checkout reads this repository; the script acts with the secret.
+permissions:
+  contents: read
+
+jobs:
+  all-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Start every workflow and summarize the runs
+        env:
+          GH_TOKEN: ${{ secrets.RUNVIL_ALL_TESTS_TOKEN }}
+          STT_MIRI: ${{ inputs.stt-miri }}
+          INSTALLERS: ${{ inputs.installers }}
+          BUNDLE: ${{ inputs.bundle }}
+        run: |
+          args=()
+          if [ "$STT_MIRI" = true ]; then args+=(--extra stt-miri); fi
+          if [ "$INSTALLERS" = true ]; then args+=(--extra installers); fi
+          if [ "$BUNDLE" = true ]; then args+=(--extra bundle); fi
+          node tools/run-all-tests.mjs "${args[@]}"
