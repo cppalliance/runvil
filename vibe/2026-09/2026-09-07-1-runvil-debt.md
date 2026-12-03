@@ -32,7 +32,7 @@ isProject: false
 - Endpoint: local `master` at `5c80bbd8685f12378eed012290727e6195abb842`.
 - Target: the exact 53-commit range `d539a6d90..5c80bbd8`.
 - Worktree inclusion: none. The worktree was clean.
-- Evidence: complete target commit messages and diffs, current code at the endpoint, `vibe/archdoc.md`, `vibe/archdoc-next.md`, `the Realtime STT plan` (`vibe/2026-09-05-2-generic-realtime-stt.md`), `the final STT design` (`design/generic-realtime-stt.md`), and `acceptance evidence` (`design/generic-realtime-stt-acceptance.md`).
+- Evidence: complete target commit messages and diffs, current code at the endpoint, `vibe/archdoc.md`, `vibe/archdoc-next.md`, `the Realtime STT plan` (`vibe/2026-09/2026-09-05-2-generic-realtime-stt.md`), `the final STT design` (`design/generic-realtime-stt.md`), and `acceptance evidence` (`design/generic-realtime-stt-acceptance.md`).
 - Analysis limits: static read-only analysis only. No tests, fault injection, native fixtures, external runner configuration, or deployment census ran. Practical collision rates and deployed legacy-config counts remain unknown.
 - Cleanup goals:
   - Bound logging memory, disk, producer latency, and shutdown time with explicit loss reporting.
