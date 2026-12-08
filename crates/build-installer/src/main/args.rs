@@ -9,7 +9,7 @@ RUNVIL_WORKSHOP environment variable names: `cargo workshop bundle` runs
 there and builds Workshop's Tauri bundle in release. For Windows targets
 that bundle is the installer, the NSIS setup with the Gateway inside. macOS
 and Linux installers install the Gateway beside Workshop and need Qt IFW
-4.11.0, found through QTIFWDIR (the directory holding bin/) or else
+4.11.1, found through QTIFWDIR (the directory holding bin/) or else
 binarycreator on PATH.
 
 The checkout's workspace version and toolchain channel must equal this

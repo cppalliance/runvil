@@ -224,14 +224,14 @@ fn the_version_check_requires_the_pinned_release() {
     };
     ifw::check_version(
         &ifw,
-        "IFW Version: 4.11.0, built with Qt 6.9.3.\nBuild date: Mar 27 2026\n",
+        "IFW Version: 4.11.1, built with Qt 6.9.3.\nBuild date: Nov 30 2026\n",
     )
     .expect("pinned version");
 
     let error = ifw::check_version(&ifw, "IFW Version: 4.10.0, built with Qt 6.8.0.\n")
         .expect_err("older version");
     assert!(error.contains("Qt IFW 4.10.0 found"), "{error}");
-    assert!(error.contains("4.11.0 required"), "{error}");
+    assert!(error.contains("4.11.1 required"), "{error}");
     assert!(error.contains("/opt/ifw/bin/installerbase"), "{error}");
 
     let error = ifw::check_version(&ifw, "Usage: installerbase\n").expect_err("no version");

@@ -229,26 +229,26 @@ jobs:
           - platform: macos-arm
             runner: macos-latest
             triple: aarch64-apple-darwin
-            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603311245ifw-mac-universal.7z
-            ifw-sha256: 140397cb4776a00a8efb76e5b8a362f8e6adc9a213da7a074e81b9b912f0c8f3
+            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-mac-universal.7z
+            ifw-sha256: b8c83e3acd09e17567f0e69bdcfb2b581e0269884e601c76160543124044c750
           - platform: macos-intel
             runner: macos-latest
             triple: x86_64-apple-darwin
-            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603311245ifw-mac-universal.7z
-            ifw-sha256: 140397cb4776a00a8efb76e5b8a362f8e6adc9a213da7a074e81b9b912f0c8f3
+            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-mac-universal.7z
+            ifw-sha256: b8c83e3acd09e17567f0e69bdcfb2b581e0269884e601c76160543124044c750
           # ubuntu-22.04 keeps the AppImage and the Gateway at the glibc 2.35
           # floor.
           - platform: linux
             runner: ubuntu-22.04
             triple: x86_64-unknown-linux-gnu
-            ifw-archive: linux_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603231357ifw-linux-x64.7z
-            ifw-sha256: 79ef906970c7e4be9ec15447fd5acb0a8ae2ab41aef5f9184086ce3972eddbc7
+            ifw-archive: linux_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-linux-x64.7z
+            ifw-sha256: 99da2da1ea1ada93e2e7229007b78a5bb4b9015c0a2f17bf6aa72e957114e044
           # The arm64 IFW needs glibc 2.38, so Linux ARM64 builds on 24.04.
           - platform: linux-arm
             runner: ubuntu-24.04-arm
             triple: aarch64-unknown-linux-gnu
-            ifw-archive: linux_arm64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603231357ifw-linux-arm64.7z
-            ifw-sha256: 6d02441a14bc14fea5555690b63a5d8d6ef262d7ef8eb1a009d1a541b2ef0adb
+            ifw-archive: linux_arm64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-linux-arm64.7z
+            ifw-sha256: 86619cc489e7b17b991a4d2b8886e804f23b149f11904edae86866df2c16dafb
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -336,7 +336,7 @@ jobs:
           # https://github.com/AppImage/AppImageKit/wiki/FUSE
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
 
-      - name: Install Qt IFW 4.11.0
+      - name: Install Qt IFW 4.11.1
         if: matrix.platform != 'windows'
         shell: bash
         env:
