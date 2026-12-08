@@ -20,7 +20,7 @@ use super::{Platform, System, VERSION};
 use crate::{BuildEnvironment, CommandSpec, OutputMode, workshop};
 
 /// The one IFW release local and CI builds use; any other is refused.
-pub(crate) const IFW_VERSION: &str = "4.11.0";
+pub(crate) const IFW_VERSION: &str = "4.11.1";
 
 const WORKSHOP_PACKAGE: &str = "com.runvil.workshop";
 const GATEWAY_PACKAGE: &str = "com.runvil.gateway";
