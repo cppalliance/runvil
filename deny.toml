@@ -7,12 +7,12 @@ all-features = true
 
 [advisories]
 version = 2
-# Vulnerabilities and yanked crates always fail. "unmaintained" is scoped to
-# crates this workspace depends on directly, so we are accountable for our own
-# choices without failing CI on unmaintained deep-transitive crates we cannot
-# control.
+# Vulnerabilities always fail; yanked crates warn so non-security upstream yanks
+# do not break CI. "unmaintained" is scoped to crates this workspace depends on
+# directly, so we are accountable for our own choices without failing CI on
+# unmaintained deep-transitive crates we cannot control.
 unmaintained = "workspace"
-yanked = "deny"
+yanked = "warn"
 # Reviewed advisories consciously accepted go here, each with a rationale.
 ignore = []
 
