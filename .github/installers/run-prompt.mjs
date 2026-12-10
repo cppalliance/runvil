@@ -34,6 +34,7 @@ const url = `ws://127.0.0.1:${port}/agents/ws`;
 // The kind of every frame received, for the message of a failure.
 const seen = [];
 let text = "";
+let launched = false;
 let ended = false;
 
 setTimeout(() => {
@@ -54,12 +55,18 @@ socket.addEventListener("message", ({ data }) => {
   const kind = frame.type === "agent_event" ? frame.event.kind : frame.type;
   seen.push(kind);
   if (kind === "agents") {
+    if (launched) {
+      return;
+    }
     if (!frame.agents.includes(agent)) {
       fail(`Workshop must list the agent ${agent}; it lists ${JSON.stringify(frame.agents)}`);
     }
+    launched = true;
     socket.send(JSON.stringify({ type: "launch", agent }));
   } else if (kind === "error") {
     fail(`the run of ${agent} failed: ${frame.message}`);
+  } else if (kind === "session_ended") {
+    fail(`the run of ${agent} ended without a record: ${frame.message}`);
   } else if (kind === "agent_message") {
     text = frame.event.content ?? "";
   } else if (kind === "run_ended") {
