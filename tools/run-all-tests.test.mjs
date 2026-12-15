@@ -5,7 +5,7 @@
 // start of a log.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CI_WORKFLOWS, parseArguments, parseTestCounts, renderSummary, runAllTests } from "./run-all-tests.mjs";
+import { CI_WORKFLOWS, DEFAULT_WORKFLOWS, parseArguments, parseTestCounts, renderSummary, runAllTests } from "./run-all-tests.mjs";
 
 const log = (...lines) => `﻿${lines.map((line) => `2026-12-03T14:09:41.0163847Z ${line}`).join("\n")}\n`;
 
@@ -106,9 +106,9 @@ test("a log that runs other checks gives no counts", () => {
 });
 
 test("the command line takes each extra by name and rejects others", () => {
-  assert.deepEqual(parseArguments(["--extra", "installers", "--extra", "bundle"]), { extras: ["installers", "bundle"], existing: false });
+  assert.deepEqual(parseArguments(["--extra", "stt-miri"]), { extras: ["stt-miri"], existing: false });
   assert.deepEqual(parseArguments(["--existing"]), { extras: [], existing: true });
-  assert.throws(() => parseArguments(["--extra", "miri"]), { message: "unknown --extra miri; the extras are stt-miri, installers, bundle" });
+  assert.throws(() => parseArguments(["--extra", "miri"]), { message: "unknown --extra miri; the extras are stt-miri" });
 });
 
 function completedRun(id, conclusion, attempt = 1) {
@@ -133,7 +133,7 @@ test("the summary gives one row per workflow and lists what failed", () => {
       run: completedRun(12, "failure"),
       jobs: [job("check-workshop", "failure", { passed: 426, failed: 25, skipped: 13 }, Array.from({ length: 25 }, (_, i) => `t${i}`))],
     },
-    { workflow: CI_WORKFLOWS[5], jobs: [], startError: "HTTP 422: Workflow does not have 'workflow_dispatch' trigger" },
+    { workflow: CI_WORKFLOWS[6], jobs: [], startError: "HTTP 422: Workflow does not have 'workflow_dispatch' trigger" },
   ];
   const markdown = renderSummary(results);
   assert.match(markdown, /^## All tests: 1 of 3 runs passed$/m);
@@ -168,33 +168,38 @@ test("a cancelled CI run still lists the jobs that failed and their failed tests
 
 // A stand-in for GitHub's REST API. Each run is in progress for the first
 // two reads of its state and then finishes; runvil-plugin-std's CI cannot be
-// dispatched, runvil-workshop's fails, and runvil-harness has 101 jobs, two
-// pages.
+// dispatched, runvil-workshop's CI fails, and runvil-harness has 101 jobs,
+// two pages.
 function fakeGitHub() {
   const calls = [];
   const reads = new Map();
-  const repoOf = (id) => CI_WORKFLOWS[id - 1].repo;
+  const workflowOf = (id) => DEFAULT_WORKFLOWS[id - 1];
   const github = {
     async call(method, path, body) {
       calls.push(`${method} ${path}`);
       let match;
-      if ((match = /^\/repos\/cppalliance\/([\w-]+)\/actions\/workflows\/ci\.yml\/dispatches$/.exec(path))) {
+      if ((match = /^\/repos\/cppalliance\/([\w-]+)\/actions\/workflows\/([\w.-]+)\/dispatches$/.exec(path))) {
         assert.deepEqual(body, { ref: "master", return_run_details: true });
-        if (match[1] === "runvil-plugin-std") return { status: 422, data: { message: "Workflow does not have 'workflow_dispatch' trigger" } };
-        const id = CI_WORKFLOWS.findIndex((workflow) => workflow.repo === match[1]) + 1;
+        if (match[1] === "runvil-plugin-std" && match[2] === "ci.yml") {
+          return { status: 422, data: { message: "Workflow does not have 'workflow_dispatch' trigger" } };
+        }
+        const id = DEFAULT_WORKFLOWS.findIndex((workflow) => workflow.repo === match[1] && workflow.file === match[2]) + 1;
         return { status: 200, data: { workflow_run_id: id, run_url: "", html_url: "" } };
       }
       if ((match = /^\/repos\/cppalliance\/[\w-]+\/actions\/runs\/(\d+)$/.exec(path))) {
         const id = Number(match[1]);
         reads.set(id, (reads.get(id) ?? 0) + 1);
         if (reads.get(id) <= 2) return { status: 200, data: { id, status: "in_progress", conclusion: null } };
-        return { status: 200, data: completedRun(id, repoOf(id) === "runvil-workshop" ? "failure" : "success") };
+        const workflow = workflowOf(id);
+        const failing = workflow.repo === "runvil-workshop" && workflow.file === "ci.yml";
+        return { status: 200, data: completedRun(id, failing ? "failure" : "success") };
       }
       if ((match = /^\/repos\/cppalliance\/[\w-]+\/actions\/runs\/(\d+)\/attempts\/1\/jobs\?per_page=100&page=(\d+)$/.exec(path))) {
         const id = Number(match[1]);
         const page = Number(match[2]);
-        const count = repoOf(id) === "runvil-harness" ? (page === 1 ? 100 : 1) : page === 1 ? 2 : 0;
-        const failing = repoOf(id) === "runvil-workshop";
+        const workflow = workflowOf(id);
+        const count = workflow.repo === "runvil-harness" ? (page === 1 ? 100 : 1) : page === 1 ? 2 : 0;
+        const failing = workflow.repo === "runvil-workshop" && workflow.file === "ci.yml";
         const jobs = Array.from({ length: count }, (_, i) => ({
           id: id * 1000 + (page - 1) * 100 + i,
           name: i === 0 ? "test" : `job ${i}`,
@@ -210,14 +215,15 @@ function fakeGitHub() {
     },
     async download(url) {
       const jobId = Number(url.split("/").pop());
-      if (repoOf(Math.floor(jobId / 1000)) === "runvil-workshop" && jobId % 1000 === 0) return NEXTEST_FAIL;
+      const workflow = workflowOf(Math.floor(jobId / 1000));
+      if (workflow.repo === "runvil-workshop" && workflow.file === "ci.yml" && jobId % 1000 === 0) return NEXTEST_FAIL;
       return jobId % 1000 === 0 ? NEXTEST_PASS : log("##[group]Run cargo fmt --all --check");
     },
   };
   return { github, calls };
 }
 
-test("runAllTests dispatches every CI workflow, waits for the runs, and summarizes them", async () => {
+test("runAllTests dispatches every default workflow, waits for the runs, and summarizes them", async () => {
   const { github, calls } = fakeGitHub();
   let sleeps = 0;
   const progress = [];
@@ -231,16 +237,20 @@ test("runAllTests dispatches every CI workflow, waits for the runs, and summariz
   });
   assert.equal(passed, false);
   assert.equal(sleeps, 2);
-  assert.equal(calls.filter((call) => call.startsWith("POST ")).length, 9);
-  assert.match(markdown, /^## All tests: 7 of 9 runs passed$/m);
+  assert.equal(calls.filter((call) => call.startsWith("POST ")).length, DEFAULT_WORKFLOWS.length);
+  assert.match(markdown, new RegExp(`^## All tests: ${DEFAULT_WORKFLOWS.length - 2} of ${DEFAULT_WORKFLOWS.length} runs passed$`, "m"));
   assert.ok(markdown.includes("| runvil-plugin-std CI | - | not started | - | - |"));
   assert.ok(markdown.includes("| [runvil-harness CI](https://github.com/cppalliance/runvil-harness/actions/runs/2) |"));
+  assert.ok(markdown.includes("| [runvil-gateway-v2 CI]("));
+  assert.ok(markdown.includes("| [runvil-plugin-urls CI]("));
+  assert.ok(markdown.includes("| [runvil Installers]("));
+  assert.ok(markdown.includes("| [runvil-workshop Bundle]("));
   assert.ok(markdown.includes("| success | 3 | 3345 / 0 / 24 |"));
   assert.ok(markdown.includes("| failure | 3 | 426 / 4 / 13 |"));
   assert.ok(markdown.includes(`    - \`${FAILED_TESTS[3]}\``));
   assert.ok(markdown.includes("- **runvil-plugin-std CI** could not start: HTTP 422: Workflow does not have 'workflow_dispatch' trigger"));
   assert.ok(calls.includes("GET /repos/cppalliance/runvil-harness/actions/runs/2/attempts/1/jobs?per_page=100&page=2"));
-  assert.ok(progress.some((line) => line.startsWith("waiting for 8 runs: runvil CI (in_progress)")));
+  assert.ok(progress.some((line) => line.startsWith(`waiting for ${DEFAULT_WORKFLOWS.length - 1} runs: runvil CI (in_progress)`)));
 });
 
 test("a run that is still going at the deadline is reported as still running", async () => {
@@ -294,8 +304,11 @@ test("near the job's time limit the jobs and logs left unread are listed and the
   const github = {
     async call(method, path) {
       if (method === "POST") {
-        const repo = path.split("/")[3];
-        return { status: 200, data: { workflow_run_id: CI_WORKFLOWS.findIndex((workflow) => workflow.repo === repo) + 1 } };
+        const [, , , repo, , , file] = path.split("/");
+        return {
+          status: 200,
+          data: { workflow_run_id: DEFAULT_WORKFLOWS.findIndex((workflow) => workflow.repo === repo && workflow.file === file) + 1 },
+        };
       }
       let match;
       if ((match = /\/runs\/(\d+)$/.exec(path))) return { status: 200, data: completedRun(Number(match[1]), "success") };
@@ -316,7 +329,7 @@ test("near the job's time limit the jobs and logs left unread are listed and the
   const { markdown, passed } = await runAllTests({ github, now: () => clock, sleep: async () => {}, log: () => {} });
   assert.deepEqual(downloads, ["https://logs.example.test/10"]);
   assert.equal(passed, true);
-  assert.match(markdown, /^## All tests: 9 of 9 runs passed$/m);
+  assert.match(markdown, new RegExp(`^## All tests: ${DEFAULT_WORKFLOWS.length} of ${DEFAULT_WORKFLOWS.length} runs passed$`, "m"));
   assert.ok(markdown.includes("| success | 3 | 3345 / 0 / 24 |"));
   const reason = "All tests stops reading jobs and logs 176 minutes after it starts, so that it writes this summary before GitHub stops its job at 180 minutes";
   assert.ok(markdown.includes(`- **runvil CI**: the tests of job [job 1](https://example.test/11) are not counted: ${reason}`));
@@ -328,7 +341,9 @@ test("--existing reads the newest finished run of each workflow and starts nothi
   const github = {
     async call(method, path) {
       calls.push(`${method} ${path}`);
-      if (path.includes("/workflows/ci.yml/runs?branch=master&status=completed&per_page=1")) return { status: 200, data: { workflow_runs: [{ id: 5 }] } };
+      if (/\/workflows\/[\w.-]+\/runs\?branch=master&status=completed&per_page=1$/.test(path)) {
+        return { status: 200, data: { workflow_runs: [{ id: 5 }] } };
+      }
       if (path.endsWith("/runs/5")) return { status: 200, data: completedRun(5, "success") };
       if (path.includes("/runs/5/attempts/1/jobs?")) return { status: 200, data: { jobs: [] } };
       throw new Error(`unexpected ${method} ${path}`);
@@ -337,5 +352,5 @@ test("--existing reads the newest finished run of each workflow and starts nothi
   const { markdown, passed } = await runAllTests({ github, existing: true, now: () => 0, sleep: async () => {}, log: () => {} });
   assert.equal(passed, true);
   assert.equal(calls.filter((call) => call.startsWith("POST ")).length, 0);
-  assert.match(markdown, /^## Newest finished runs on master: 9 of 9 runs passed$/m);
+  assert.match(markdown, new RegExp(`^## Newest finished runs on master: ${DEFAULT_WORKFLOWS.length} of ${DEFAULT_WORKFLOWS.length} runs passed$`, "m"));
 });

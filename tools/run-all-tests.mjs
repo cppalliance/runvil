@@ -1,17 +1,17 @@
-// Starts the test workflows of the Runvil repositories on master, waits for
-// every run, and writes one summary: each run's result, commit, duration,
-// and test counts, then every failed job and failed test.
+// Starts the test workflows of the Runvil repositories on master (every CI
+// workflow plus Installers and Bundle), waits for every run, and writes one
+// summary: each run's result, commit, duration, and test counts, then every
+// failed job and failed test.
 //
 // Usage: node tools/run-all-tests.mjs [--extra <name>]... [--existing]
-//   --extra <name>  also start a longer test workflow: stt-miri,
-//                   installers, or bundle
+//   --extra <name>  also start an optional workflow: stt-miri
 //   --existing      start nothing, and summarize the newest finished run
 //                   of each workflow on master
 //
 // Environment:
 //   GH_TOKEN             a token with Actions read and write on every
-//                        repository in CI_WORKFLOWS; --existing needs read
-//                        only
+//                        repository in DEFAULT_WORKFLOWS; --existing needs
+//                        read only
 //   GITHUB_STEP_SUMMARY  set by GitHub Actions; the summary is appended to
 //                        the file it names as well as printed
 //
@@ -32,17 +32,24 @@ export const CI_WORKFLOWS = [
   "runvil-harness",
   "runvil-workshop",
   "runvil-gateway",
+  "runvil-gateway-v2",
   "runvil-cloud-providers",
   "runvil-plugin-api",
   "runvil-plugin-bashkit",
   "runvil-plugin-std",
+  "runvil-plugin-urls",
   "runvil-plugin-web",
 ].map((repo) => ({ repo, file: "ci.yml", name: "CI" }));
 
+export const PACKAGING_WORKFLOWS = [
+  { repo: "runvil", file: "installers.yml", name: "Installers" },
+  { repo: "runvil-workshop", file: "bundle.yml", name: "Bundle" },
+];
+
+export const DEFAULT_WORKFLOWS = [...CI_WORKFLOWS, ...PACKAGING_WORKFLOWS];
+
 export const EXTRA_WORKFLOWS = {
   "stt-miri": { repo: "runvil-gateway", file: "stt-miri.yml", name: "STT Miri" },
-  installers: { repo: "runvil", file: "installers.yml", name: "Installers" },
-  bundle: { repo: "runvil-workshop", file: "bundle.yml", name: "Bundle" },
 };
 
 const POLL_MS = 60_000;
@@ -181,8 +188,9 @@ function parseJson(text) {
 }
 
 /**
- * Starts every CI workflow, and each extra asked for, on master; waits for
- * the runs; reads their jobs and logs; and returns the summary.
+ * Starts every default workflow (all CI workflows plus Installers and
+ * Bundle), and each extra asked for, on master; waits for the runs; reads
+ * their jobs and logs; and returns the summary.
  *
  * @param {object} options
  * @param {ReturnType<typeof githubClient>} options.github
@@ -194,7 +202,7 @@ function parseJson(text) {
  * @returns {Promise<{ markdown: string, passed: boolean }>}
  */
 export async function runAllTests({ github, extras = [], existing = false, now = Date.now, sleep = delay, log = console.log }) {
-  const workflows = [...CI_WORKFLOWS, ...extras.map((extra) => EXTRA_WORKFLOWS[extra])];
+  const workflows = [...DEFAULT_WORKFLOWS, ...extras.map((extra) => EXTRA_WORKFLOWS[extra])];
   const results = workflows.map((workflow) => ({ workflow, jobs: [], readFailures: 0 }));
   const started = now();
   for (const result of results) {
