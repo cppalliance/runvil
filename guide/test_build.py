@@ -134,6 +134,25 @@ class SiteBuildTests(unittest.TestCase):
         self.assertEqual(rendered.count('<div class="code-block">'), 1)
         self.assertIn('<span class="kw">return</span>', rendered)
 
+    def test_missing_introduction_omits_tab_and_copies_book_assets_with_images_and_queries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, docs, *_ = self._make_fake_tree(Path(tmp))
+            (docs / "src" / "introduction.md").unlink()
+            (docs / "src" / "language" / "img").mkdir()
+            (docs / "src" / "language" / "img" / "flow.png").write_bytes(b"png")
+            (docs / "src" / "language" / "01-intro.md").write_text(
+                "# What a prompt is\n\n![Flow diagram](img/flow.png)\n\nSee [Fanout](02-fanout.md?tab=1#fanout-in-one-call).\n",
+                encoding="utf-8",
+            )
+            out = root / "out"
+            build.build_site(root, docs, None, out, run_rustdoc=False)
+
+            intro_html = (out / "language" / "01-intro.html").read_text(encoding="utf-8")
+            self.assertNotIn("introduction.html", intro_html)
+            self.assertIn('<img src="img/flow.png" alt="Flow diagram">', intro_html)
+            self.assertIn('href="02-fanout.html?tab=1#fanout-in-one-call"', intro_html)
+            self.assertTrue((out / "language" / "img" / "flow.png").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

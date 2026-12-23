@@ -84,6 +84,7 @@ class BookMeta:
     title: str
     description: str
     chapters: list[Chapter]
+    asset_dir: Path | None = None
 
 
 def slugify(text: str) -> str:
@@ -98,14 +99,14 @@ def slugify(text: str) -> str:
 def rewrite_href(href: str) -> str:
     if href.startswith(("http://", "https://", "mailto:", "#")):
         return href
-    if "#" in href:
-        path_part, frag = href.split("#", 1)
-        if path_part.endswith(".md"):
-            path_part = path_part[:-3] + ".html"
-        return f"{path_part}#{frag}" if path_part else f"#{frag}"
-    if href.endswith(".md"):
-        return href[:-3] + ".html"
-    return href
+    before_frag, has_frag, frag = href.partition("#")
+    path_part, has_query, query = before_frag.partition("?")
+    if path_part.endswith(".md"):
+        path_part = path_part[:-3] + ".html"
+    out = path_part + (f"?{query}" if has_query else "")
+    if has_frag:
+        return f"{out}#{frag}" if out else f"#{frag}"
+    return out
 
 
 def highlight_lua(code: str) -> str:
@@ -231,6 +232,19 @@ def render_inline(text: str) -> str:
 
     text = re.sub(r"(`+)(.+?)\1", stash_code, text)
 
+    img_slots: list[str] = []
+
+    def stash_image(m: re.Match[str]) -> str:
+        alt_raw = m.group(1)
+        src = m.group(2).strip()
+        idx = len(img_slots)
+        img_slots.append(
+            f'<img src="{html.escape(src, quote=True)}" alt="{html.escape(alt_raw, quote=True)}">'
+        )
+        return f"\x00IMG{idx}\x00"
+
+    text = re.sub(r"!\[([^\[\]]*)\]\(([^()\s]+(?:\([^()]*\)[^()\s]*)*)\)", stash_image, text)
+
     link_slots: list[str] = []
 
     def stash_link(m: re.Match[str]) -> str:
@@ -239,6 +253,8 @@ def render_inline(text: str) -> str:
         label = render_emphasis(html.escape(label_raw))
         for i, c in enumerate(code_slots):
             label = label.replace(f"\x00CODE{i}\x00", c)
+        for i, im in enumerate(img_slots):
+            label = label.replace(f"\x00IMG{i}\x00", im)
         idx = len(link_slots)
         link_slots.append(f'<a href="{html.escape(href, quote=True)}">{label}</a>')
         return f"\x00LINK{idx}\x00"
@@ -250,6 +266,8 @@ def render_inline(text: str) -> str:
 
     for i, lnk in enumerate(link_slots):
         escaped = escaped.replace(f"\x00LINK{i}\x00", lnk)
+    for i, im in enumerate(img_slots):
+        escaped = escaped.replace(f"\x00IMG{i}\x00", im)
     for i, c in enumerate(code_slots):
         escaped = escaped.replace(f"\x00CODE{i}\x00", c)
     return escaped
@@ -500,6 +518,7 @@ def read_docs_book(docs_src: Path, slug: str, part_title: str, title: str, descr
         title=title,
         description=description,
         chapters=chapters,
+        asset_dir=set_dir,
     )
 
 
@@ -658,10 +677,13 @@ def render_doc_shell(
     active_html: str,
     article_html: str,
     root_prefix: str = "../",
+    has_intro: bool = True,
 ) -> str:
-    book_links = [
-        f'<a class="btab{" active" if book is None else ""}" href="{root_prefix}introduction.html">Introduction</a>'
-    ]
+    book_links: list[str] = []
+    if has_intro:
+        book_links.append(
+            f'<a class="btab{" active" if book is None else ""}" href="{root_prefix}introduction.html">Introduction</a>'
+        )
     for b in all_books:
         cls = "btab active" if book is not None and b.slug == book.slug else "btab"
         book_links.append(
@@ -698,9 +720,20 @@ def render_doc_shell(
 """
 
 
-def write_book(out_site: Path, book: BookMeta, all_books: list[BookMeta]) -> None:
+def copy_book_assets(src_dir: Path, dst_dir: Path) -> None:
+    for item in src_dir.iterdir():
+        target = dst_dir / item.name
+        if item.is_dir():
+            shutil.copytree(item, target, dirs_exist_ok=True)
+        elif item.is_file() and item.suffix.lower() != ".md":
+            shutil.copy2(item, target)
+
+
+def write_book(out_site: Path, book: BookMeta, all_books: list[BookMeta], *, has_intro: bool = True) -> None:
     book_out = out_site / book.slug
     book_out.mkdir(parents=True, exist_ok=True)
+    if book.asset_dir is not None and book.asset_dir.is_dir():
+        copy_book_assets(book.asset_dir, book_out)
 
     list_parts: list[str] = []
     current_group = ""
@@ -721,7 +754,7 @@ def write_book(out_site: Path, book: BookMeta, all_books: list[BookMeta]) -> Non
         f'<div class="chapter-list">{"".join(list_parts)}</div>'
     )
     (book_out / "index.html").write_text(
-        render_doc_shell(book.title, book, all_books, "index.html", overview_article),
+        render_doc_shell(book.title, book, all_books, "index.html", overview_article, has_intro=has_intro),
         encoding="utf-8",
     )
 
@@ -747,7 +780,7 @@ def write_book(out_site: Path, book: BookMeta, all_books: list[BookMeta]) -> Non
             + f'<nav class="prev-next">{prev_card}{next_card}</nav>'
         )
         (book_out / ch.html_name).write_text(
-            render_doc_shell(ch.title, book, all_books, ch.html_name, article),
+            render_doc_shell(ch.title, book, all_books, ch.html_name, article, has_intro=has_intro),
             encoding="utf-8",
         )
 
@@ -1063,7 +1096,8 @@ def check_links(site: Path, skip_rustdoc: bool) -> None:
                 target = m.group(1)
                 if target.startswith(IGNORED_PREFIXES):
                     continue
-                path_part, _, frag = target.partition("#")
+                before_frag, _, frag = target.partition("#")
+                path_part, _, _ = before_frag.partition("?")
                 resolved = (page.parent / path_part).resolve() if path_part else page.resolve()
                 try:
                     rel_target = resolved.relative_to(site.resolve())
@@ -1126,10 +1160,10 @@ def build_site(
     if "workshop" in docs_books:
         books.append(docs_books["workshop"])
 
-    for book in books:
-        write_book(out_site, book, books)
-
     has_intro = write_introduction(out_site, docs_src, books)
+
+    for book in books:
+        write_book(out_site, book, books, has_intro=has_intro)
 
     if run_rustdoc and core_root is not None:
         build_rustdoc(root, core_root, out_site)
