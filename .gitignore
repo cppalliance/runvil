@@ -1,4 +1,6 @@
 /target
+__pycache__/
+*.py[cod]
 /vibe-review.md
 /conformance-audit.md
 /local/

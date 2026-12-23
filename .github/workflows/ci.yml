@@ -102,6 +102,9 @@ jobs:
       - name: Test the All tests script
         run: node --test tools/run-all-tests.test.mjs
 
+      - name: Test the Python site builder
+        run: python3 -m unittest discover -s guide -v
+
   workflows:
     runs-on: ubuntu-latest
     steps:

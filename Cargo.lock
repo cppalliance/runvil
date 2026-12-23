@@ -63,13 +63,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "build-user-guide"
-version = "0.3.1"
-dependencies = [
- "tempfile",
-]
-
-[[package]]
 name = "build-xtask"
 version = "0.0.0"
 dependencies = [

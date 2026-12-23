@@ -8,4 +8,3 @@ src = "src"
 [output.html]
 git-repository-url = "https://github.com/cppalliance/runvil-docs"
 site-url = "/runvil/workshop/"
-additional-js = ["back-link.js"]

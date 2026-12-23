@@ -1,5 +1,5 @@
 //! `build-xtask` - workspace automation for the Runvil repository: the
-//! structural checks and the documentation site.
+//! structural checks.
 //!
 //! ## Invariants
 //!
@@ -10,7 +10,6 @@ mod debug_spelling;
 mod manifest;
 mod no_doctests;
 mod product;
-mod site;
 mod tidy;
 mod type_size;
 mod unsafe_allowlist;
@@ -25,12 +24,6 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     match args.get(1).map(String::as_str) {
-        Some("site") => site::run(
-            root,
-            std::env::var_os(site::DOCS_VAR).as_deref(),
-            std::env::var_os(site::CORE_VAR).as_deref(),
-            &args[2..],
-        ),
         Some("tidy") => {
             let violations = tidy::all_violations(root);
             if violations.is_empty() {
@@ -48,6 +41,6 @@ fn main() -> ExitCode {
 }
 
 fn usage() -> ExitCode {
-    eprintln!("usage: cargo xtask tidy | cargo xtask site [--books-only]");
+    eprintln!("usage: cargo xtask tidy");
     ExitCode::from(2)
 }
