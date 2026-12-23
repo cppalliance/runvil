@@ -580,6 +580,7 @@ def read_reference_book(
 
         engine_dir = cdocs / "engine"
         if engine_dir.is_dir():
+            asset_dirs.append(engine_dir)
             for p in sorted(engine_dir.glob("*.md"), key=lambda x: x.name):
                 chapters.append(
                     Chapter(
@@ -629,7 +630,9 @@ def read_reference_book(
             )
 
     if core_root is not None and (core_root / "docs" / "tools").is_dir():
-        for p in sorted((core_root / "docs" / "tools").glob("*.md"), key=lambda x: x.name):
+        ctools = core_root / "docs" / "tools"
+        asset_dirs.append(ctools)
+        for p in sorted(ctools.glob("*.md"), key=lambda x: x.name):
             short = p.stem.removeprefix("mcp-")
             chapters.append(
                 Chapter(
