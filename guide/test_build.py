@@ -6,27 +6,21 @@ import build
 
 
 class SiteBuildTests(unittest.TestCase):
-    def _make_fake_tree(self, root: Path) -> tuple[Path, Path]:
+    def _make_fake_tree(self, root: Path) -> tuple[Path, Path, Path, Path, Path, Path, Path]:
         guide = root / "guide"
         (guide / "landing" / "assets").mkdir(parents=True)
         (guide / "landing" / "style.css").write_text("body { margin: 0; }\n", encoding="utf-8")
         for asset in ("hero-ribbon.jpg", "credentials.png", "docs-preview.png", "ribbon-forge.jpg"):
             (guide / "landing" / "assets" / asset).write_bytes(b"img")
 
-        for slug, title, desc in (
-            ("workshop", "Workshop Guide", "The desktop app"),
-            ("language", "Language Guide", "Writing prompts"),
-        ):
-            bdir = guide / "books" / slug
-            bdir.mkdir(parents=True)
-            (bdir / "book.toml").write_text(
-                f'[book]\ntitle = "{title}"\ndescription = "{desc}"\n',
-                encoding="utf-8",
-            )
-
         docs = root / "runvil-docs"
         (docs / "src" / "workshop").mkdir(parents=True)
         (docs / "src" / "language").mkdir(parents=True)
+        (docs / "src" / "gateway").mkdir(parents=True)
+        (docs / "src" / "introduction.md").write_text(
+            "# Introduction\n\nRead [Gateway](gateway/index.md) or [Language](language/index.md).\n",
+            encoding="utf-8",
+        )
         (docs / "src" / "workshop" / "01-start.md").write_text(
             "# Start Here\n\nSee [Fanout](../language/02-fanout.html#fanout-in-one-call) or [Next](02-more.md).\n",
             encoding="utf-8",
@@ -43,40 +37,88 @@ class SiteBuildTests(unittest.TestCase):
             "# Fanout\n\n## Fanout in one call\n\n| Key | Value |\n|---|---|\n| `name` | `demo` |\n",
             encoding="utf-8",
         )
-        return root, docs
+        (docs / "src" / "gateway" / "01-install.md").write_text(
+            "# Install Gateway\n\nRun `runvil-gateway`.\n",
+            encoding="utf-8",
+        )
 
-    def test_books_only_build_produces_zero_js_and_valid_links(self) -> None:
+        agent = root / "runvil-agent"
+        (agent / "docs").mkdir(parents=True)
+        (agent / "docs" / "model-card.md").write_text("# Model Card\n\nHello.\n", encoding="utf-8")
+        (agent / "docs" / "cli.md").write_text("# CLI Reference\n\nFlags.\n", encoding="utf-8")
+
+        core = root / "runvil-core"
+        (core / "docs" / "engine").mkdir(parents=True)
+        (core / "docs" / "tools").mkdir(parents=True)
+        (core / "docs" / "language.md").write_text("# Spec\n\nFrontmatter.\n", encoding="utf-8")
+        (core / "docs" / "practices.md").write_text("# Practices\n\nStages.\n", encoding="utf-8")
+        (core / "docs" / "engine" / "args.md").write_text("# `args`\n\nInput.\n", encoding="utf-8")
+        (core / "docs" / "plugin-lexical.md").write_text("# `lexical`\n\nBM25.\n", encoding="utf-8")
+        (core / "docs" / "tools" / "mcp-call_dynamic_tool.md").write_text("- Call MCP.\n", encoding="utf-8")
+
+        pstd = root / "runvil-plugin-std"
+        (pstd / "docs" / "tools").mkdir(parents=True)
+        (pstd / "docs" / "tools" / "read.md").write_text("```lua\ntools.call('std/read', {})\n```\n", encoding="utf-8")
+
+        pweb = root / "runvil-plugin-web"
+        (pweb / "docs" / "tools").mkdir(parents=True)
+        (pweb / "docs" / "tools" / "search.md").write_text("# Search\n\nWeb search.\n", encoding="utf-8")
+
+        purls = root / "runvil-plugin-urls"
+        (purls / "docs").mkdir(parents=True)
+        (purls / "docs" / "plugin-urls.md").write_text("# urls\n\nRFC 3986.\n", encoding="utf-8")
+
+        return root, docs, core, agent, pstd, pweb, purls
+
+    def test_full_books_build_links_all_repos_with_zero_js(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            root, docs = self._make_fake_tree(Path(tmp))
+            root, docs, core, agent, pstd, pweb, purls = self._make_fake_tree(Path(tmp))
             out = root / "out"
-            built = build.build_site(root, docs, None, out)
+            built = build.build_site(
+                root,
+                docs,
+                core,
+                out,
+                run_rustdoc=False,
+                agent_root=agent,
+                plugin_std_root=pstd,
+                plugin_web_root=pweb,
+                plugin_urls_root=purls,
+            )
             self.assertEqual(built, out)
 
             landing_html = (out / "index.html").read_text(encoding="utf-8")
             self.assertNotIn("<script", landing_html.lower())
-            self.assertIn("Workshop Guide", landing_html)
-            self.assertIn("Language Guide", landing_html)
-            self.assertIn("runvil-engine", landing_html)
-            self.assertIn("assets/hero-ribbon.jpg", landing_html)
-            self.assertIn("assets/ribbon-forge.jpg", landing_html)
+            for expected in (
+                "introduction.html",
+                "language/index.html",
+                "cli/index.html",
+                "reference/index.html",
+                "gateway/index.html",
+                "workshop/index.html",
+                "runvil-engine",
+            ):
+                self.assertIn(expected, landing_html)
 
-            fanout_html = (out / "language" / "02-fanout.html").read_text(encoding="utf-8")
-            self.assertNotIn("<script", fanout_html.lower())
-            self.assertIn('id="fanout-in-one-call"', fanout_html)
-            self.assertIn('<table class="doc-table">', fanout_html)
+            self.assertTrue((out / "cli" / "02-cli-reference.html").is_file())
+            self.assertTrue((out / "gateway" / "01-install.html").is_file())
+            self.assertTrue((out / "reference" / "engine-args.html").is_file())
+            self.assertTrue((out / "reference" / "pack-urls.html").is_file())
+            self.assertTrue((out / "reference" / "web-search.html").is_file())
 
-            self.assertTrue((out / "runvil-language-guide.md").is_file())
-            self.assertTrue((out / "runvil-workshop-guide.md").is_file())
+            std_read = (out / "reference" / "std-read.html").read_text(encoding="utf-8")
+            self.assertIn("<h1 id=\"stdread\"><code class=\"inline\">std/read</code></h1>", std_read)
+            self.assertNotIn("<script", std_read.lower())
 
     def test_broken_anchor_fails_link_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            root, docs = self._make_fake_tree(Path(tmp))
+            root, docs, *_ = self._make_fake_tree(Path(tmp))
             (docs / "src" / "language" / "01-intro.md").write_text(
                 "# Intro\n\nBroken [link](02-fanout.md#does-not-exist).\n",
                 encoding="utf-8",
             )
             with self.assertRaises(RuntimeError) as ctx:
-                build.build_site(root, docs, None, root / "out")
+                build.build_site(root, docs, None, root / "out", run_rustdoc=False)
             self.assertIn("missing anchor #does-not-exist", str(ctx.exception))
 
     def test_slugify_preserves_underscores_in_identifiers(self) -> None:

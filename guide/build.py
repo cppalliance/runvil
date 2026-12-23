@@ -2,9 +2,15 @@
 """Zero-JS Amber & Steel static site generator for runvil.org.
 
 Builds:
-  - Target landing page at `<out>/index.html` with unrolled, alternating-side
-    feature rows and zero JavaScript.
-  - Focused Card Reader HTML books under `<out>/<book>/` from `RUNVIL_DOCS`,
+  - Landing page at `<out>/index.html` with unrolled, alternating-side rows
+    and zero JavaScript.
+  - Architecture introduction at `<out>/introduction.html` from `RUNVIL_DOCS`.
+  - Focused Card Reader HTML books under `<out>/<book>/`:
+      * `language/`   from `RUNVIL_DOCS/src/language/`
+      * `cli/`        from `RUNVIL_AGENT/docs/`
+      * `reference/`  from `RUNVIL_CORE/docs/` and `RUNVIL_PLUGIN_*/docs/`
+      * `gateway/`    from `RUNVIL_DOCS/src/gateway/`
+      * `workshop/`   from `RUNVIL_DOCS/src/workshop/`
     plus single-file Markdown exports `<out>/runvil-<book>-guide.md`.
   - Unless `--books-only` is passed, rustdoc API sites under `<out>/<crate>/`
     by running `cargo doc` inside `RUNVIL_CORE`.
@@ -20,16 +26,20 @@ import re
 import shutil
 import subprocess
 import sys
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
 DOCS_VAR = "RUNVIL_DOCS"
 CORE_VAR = "RUNVIL_CORE"
+AGENT_VAR = "RUNVIL_AGENT"
+PLUGIN_STD_VAR = "RUNVIL_PLUGIN_STD"
+PLUGIN_WEB_VAR = "RUNVIL_PLUGIN_WEB"
+PLUGIN_URLS_VAR = "RUNVIL_PLUGIN_URLS"
 
-BOOKS: tuple[tuple[str, str], ...] = (
-    ("workshop", "The Workshop"),
-    ("language", "The Prompt Language"),
+DOCS_BOOKS: tuple[tuple[str, str, str, str], ...] = (
+    ("language", "The Prompt Language", "Runvil Language Guide", "Writing prompts in Markdown and Lua"),
+    ("gateway", "The Gateway", "Runvil Gateway Guide", "Installing, configuring, and serving the Gateway"),
+    ("workshop", "The Workshop", "Runvil Workshop Guide", "The desktop app for writing and running prompts"),
 )
 
 RUSTDOC_SITES: tuple[tuple[str, str, str], ...] = (
@@ -59,15 +69,17 @@ LUA_BUILTINS = frozenset({
 
 @dataclass(frozen=True)
 class Chapter:
-    file_name: str
     html_name: str
     title: str
     raw_markdown: str
+    group: str = ""
+    inject_h1: bool = False
 
 
 @dataclass(frozen=True)
 class BookMeta:
     slug: str
+    nav_label: str
     part_title: str
     title: str
     description: str
@@ -102,7 +114,6 @@ def highlight_lua(code: str) -> str:
     n = len(code)
     while i < n:
         ch = code[i]
-        # Line comment
         if code.startswith("--", i):
             end = code.find("\n", i)
             if end == -1:
@@ -110,7 +121,6 @@ def highlight_lua(code: str) -> str:
             out.append(f'<span class="cm">{html.escape(code[i:end])}</span>')
             i = end
             continue
-        # Quoted string
         if ch in ("'", '"'):
             q = ch
             j = i + 1
@@ -125,7 +135,6 @@ def highlight_lua(code: str) -> str:
             out.append(f'<span class="str">{html.escape(code[i:j])}</span>')
             i = j
             continue
-        # Number
         if ch.isdigit() and (i == 0 or not (code[i - 1].isalnum() or code[i - 1] == "_")):
             j = i
             while j < n and (code[j].isdigit() or code[j] in ".xXaAbBcCdDeEfF_"):
@@ -133,7 +142,6 @@ def highlight_lua(code: str) -> str:
             out.append(f'<span class="num">{html.escape(code[i:j])}</span>')
             i = j
             continue
-        # Identifier / keyword / builtin
         if ch.isalpha() or ch == "_":
             j = i + 1
             while j < n and (code[j].isalnum() or code[j] == "_"):
@@ -214,7 +222,6 @@ def highlight_code(code: str, lang: str) -> str:
 
 
 def render_inline(text: str) -> str:
-    # Protect inline code spans first (supports ``...`` and `...`)
     code_slots: list[str] = []
 
     def stash_code(m: re.Match[str]) -> str:
@@ -224,13 +231,11 @@ def render_inline(text: str) -> str:
 
     text = re.sub(r"(`+)(.+?)\1", stash_code, text)
 
-    # Protect links [label](url)
     link_slots: list[str] = []
 
     def stash_link(m: re.Match[str]) -> str:
         label_raw = m.group(1)
         href = rewrite_href(m.group(2).strip())
-        # Render inline emphasis inside link label, keeping any stashed CODE tokens
         label = render_emphasis(html.escape(label_raw))
         for i, c in enumerate(code_slots):
             label = label.replace(f"\x00CODE{i}\x00", c)
@@ -238,7 +243,6 @@ def render_inline(text: str) -> str:
         link_slots.append(f'<a href="{html.escape(href, quote=True)}">{label}</a>')
         return f"\x00LINK{idx}\x00"
 
-    # Match [label](url) where label may contain stashed tokens or single-level brackets
     text = re.sub(r"\[([^\[\]]+)\]\(([^()\s]+(?:\([^()]*\)[^()\s]*)*)\)", stash_link, text)
 
     escaped = html.escape(text)
@@ -317,7 +321,6 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             i += 1
             continue
 
-        # Fenced code block (``` or ```` or ~~~)
         m_fence = re.match(r"^(`{3,}|~{3,})(.*)$", line)
         if m_fence:
             fence_str = m_fence.group(1)
@@ -344,7 +347,6 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             )
             continue
 
-        # Heading
         m_h = re.match(r"^(#{1,6})\s+(.+?)\s*$", line)
         if m_h:
             level = len(m_h.group(1))
@@ -359,13 +361,11 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             i += 1
             continue
 
-        # Horizontal rule
         if re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", stripped):
             parts.append("<hr>")
             i += 1
             continue
 
-        # Table (header + separator + rows)
         if "|" in line and i + 1 < n and is_table_sep(lines[i + 1]):
             headers = split_table_row(line)
             i += 2
@@ -384,7 +384,6 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             )
             continue
 
-        # Blockquote
         if line.lstrip().startswith(">"):
             bq_lines: list[str] = []
             while i < n and lines[i].lstrip().startswith(">"):
@@ -393,7 +392,6 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             parts.append(f'<blockquote class="callout">{render_inline(" ".join(bq_lines))}</blockquote>')
             continue
 
-        # Unordered list
         if re.match(r"^\s*[-*]\s+", line):
             items: list[str] = []
             while i < n and re.match(r"^\s*[-*]\s+", lines[i]):
@@ -406,7 +404,6 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             parts.append(f'<ul class="doc-list">{"".join(items)}</ul>')
             continue
 
-        # Ordered list
         if re.match(r"^\s*\d+\.\s+", line):
             items = []
             while i < n and re.match(r"^\s*\d+\.\s+", lines[i]):
@@ -419,7 +416,6 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             parts.append(f'<ol class="doc-list">{"".join(items)}</ol>')
             continue
 
-        # Paragraph
         para_lines = [stripped]
         i += 1
         while i < n:
@@ -439,6 +435,26 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
     return "\n".join(parts), headings
 
 
+def first_h1(raw: str) -> str | None:
+    in_fence: tuple[str, int] | None = None
+    for line in raw.lstrip("\ufeff").splitlines():
+        m_fence = re.match(r"^(`{3,}|~{3,})", line)
+        if m_fence:
+            marker = m_fence.group(1)
+            if in_fence is None:
+                in_fence = (marker[0], len(marker))
+            elif marker[0] == in_fence[0] and len(marker) >= in_fence[1] and line.strip() == marker:
+                in_fence = None
+            continue
+        if in_fence is not None:
+            continue
+        if line.startswith("# "):
+            cand = line[2:].strip()
+            if cand:
+                return cand.strip("`")
+    return None
+
+
 def checkout_root(var: str, repo_name: str, value: str | None) -> Path:
     help_msg = f"set {var} to the root of a {repo_name} checkout"
     if not value or not value.strip():
@@ -449,90 +465,227 @@ def checkout_root(var: str, repo_name: str, value: str | None) -> Path:
     return root
 
 
-def read_book_meta(guide_dir: Path, docs_src: Path, slug: str, part_title: str) -> BookMeta:
-    toml_path = guide_dir / "books" / slug / "book.toml"
-    with toml_path.open("rb") as f:
-        cfg = tomllib.load(f)
-    book_tbl = cfg.get("book", {})
-    title = str(book_tbl.get("title", "")).strip()
-    description = str(book_tbl.get("description", "")).strip()
-    if not title or not description:
-        raise RuntimeError(f"site: {toml_path} needs non-empty `title` and `description` under `[book]`")
+def optional_checkout(root: Path, var: str, sibling_name: str, explicit: Path | None) -> Path | None:
+    if explicit is not None:
+        return explicit
+    val = os.environ.get(var, "").strip()
+    if val:
+        p = Path(val).resolve()
+        if not p.is_dir():
+            raise RuntimeError(f"site: {var} names {p}, which is not a directory")
+        return p
+    sibling = (root.parent / sibling_name).resolve()
+    return sibling if sibling.is_dir() else None
 
+
+def read_docs_book(docs_src: Path, slug: str, part_title: str, title: str, description: str) -> BookMeta | None:
     set_dir = docs_src / slug
     if not set_dir.is_dir():
-        raise RuntimeError(f"site: missing docs folder {set_dir}")
-
+        return None
     chapters: list[Chapter] = []
     for p in sorted(set_dir.iterdir(), key=lambda x: x.name):
         if p.is_file() and p.suffix.lower() == ".md" and p.name.lower() != "index.md":
             raw = p.read_text(encoding="utf-8")
-            h1 = None
-            for line in raw.lstrip("\ufeff").splitlines():
-                if line.startswith("# "):
-                    cand = line[2:].strip()
-                    if cand:
-                        h1 = cand
-                        break
+            h1 = first_h1(raw)
             if not h1:
                 raise RuntimeError(f"site: no H1 title in {p}")
-            chapters.append(
-                Chapter(
-                    file_name=p.name,
-                    html_name=p.stem + ".html",
-                    title=h1,
-                    raw_markdown=raw,
-                )
-            )
+            chapters.append(Chapter(html_name=p.stem + ".html", title=h1, raw_markdown=raw))
     if not chapters:
         raise RuntimeError(f"site: no chapters found in {set_dir}")
-    return BookMeta(slug=slug, part_title=part_title, title=title, description=description, chapters=chapters)
+    nav_label = slug.capitalize() + " Guide"
+    return BookMeta(
+        slug=slug,
+        nav_label=nav_label,
+        part_title=part_title,
+        title=title,
+        description=description,
+        chapters=chapters,
+    )
+
+
+def read_cli_book(agent_root: Path | None) -> BookMeta | None:
+    if agent_root is None:
+        return None
+    docs_dir = agent_root / "docs"
+    if not docs_dir.is_dir():
+        return None
+    specs = (
+        ("model-card.md", "01-model-card.html", "Model Entry Card"),
+        ("cli.md", "02-cli-reference.html", "CLI, Auth & MCP Reference"),
+    )
+    chapters: list[Chapter] = []
+    for src_name, html_name, fallback_title in specs:
+        p = docs_dir / src_name
+        if not p.is_file():
+            continue
+        raw = p.read_text(encoding="utf-8")
+        title = first_h1(raw) or fallback_title
+        chapters.append(Chapter(html_name=html_name, title=title, raw_markdown=raw))
+    if not chapters:
+        return None
+    return BookMeta(
+        slug="cli",
+        nav_label="CLI & MCP",
+        part_title="CLI, Credentials & MCP",
+        title="Runvil CLI & MCP Reference",
+        description="Command-line flags, replay debugging, OS keyring auth, model roles, and MCP server",
+        chapters=chapters,
+    )
+
+
+def read_reference_book(
+    core_root: Path | None,
+    std_root: Path | None,
+    web_root: Path | None,
+    urls_root: Path | None,
+) -> BookMeta | None:
+    chapters: list[Chapter] = []
+
+    if core_root is not None and (core_root / "docs").is_dir():
+        cdocs = core_root / "docs"
+        for src_name, html_name, title in (
+            ("language.md", "language.html", "Language Specification"),
+            ("practices.md", "practices.html", "Prompting Best Practices"),
+        ):
+            p = cdocs / src_name
+            if p.is_file():
+                chapters.append(Chapter(html_name=html_name, title=title, raw_markdown=p.read_text(encoding="utf-8"), group="Core Reference"))
+
+        engine_dir = cdocs / "engine"
+        if engine_dir.is_dir():
+            for p in sorted(engine_dir.glob("*.md"), key=lambda x: x.name):
+                chapters.append(
+                    Chapter(
+                        html_name=f"engine-{p.stem}.html",
+                        title=f"engine/{p.stem}",
+                        raw_markdown=p.read_text(encoding="utf-8"),
+                        group="Lua Globals (engine/*)",
+                    )
+                )
+
+        lex = cdocs / "plugin-lexical.md"
+        if lex.is_file():
+            chapters.append(
+                Chapter(
+                    html_name="pack-lexical.html",
+                    title="lexical (Pack)",
+                    raw_markdown=lex.read_text(encoding="utf-8"),
+                    group="Built-in Packs",
+                )
+            )
+
+    if urls_root is not None:
+        up = urls_root / "docs" / "plugin-urls.md"
+        if up.is_file():
+            chapters.append(
+                Chapter(
+                    html_name="pack-urls.html",
+                    title="urls (Pack)",
+                    raw_markdown=up.read_text(encoding="utf-8"),
+                    group="Built-in Packs",
+                )
+            )
+
+    if web_root is not None and (web_root / "docs" / "tools").is_dir():
+        for p in sorted((web_root / "docs" / "tools").glob("*.md"), key=lambda x: x.name):
+            chapters.append(
+                Chapter(
+                    html_name=f"web-{p.stem}.html",
+                    title=f"web/{p.stem}",
+                    raw_markdown=p.read_text(encoding="utf-8"),
+                    group="Web & MCP Tools",
+                )
+            )
+
+    if core_root is not None and (core_root / "docs" / "tools").is_dir():
+        for p in sorted((core_root / "docs" / "tools").glob("*.md"), key=lambda x: x.name):
+            short = p.stem.removeprefix("mcp-")
+            chapters.append(
+                Chapter(
+                    html_name=f"mcp-{short}.html",
+                    title=f"mcp/{short}",
+                    raw_markdown=p.read_text(encoding="utf-8"),
+                    group="Web & MCP Tools",
+                    inject_h1=True,
+                )
+            )
+
+    if std_root is not None and (std_root / "docs" / "tools").is_dir():
+        for p in sorted((std_root / "docs" / "tools").glob("*.md"), key=lambda x: x.name):
+            chapters.append(
+                Chapter(
+                    html_name=f"std-{p.stem}.html",
+                    title=f"std/{p.stem}",
+                    raw_markdown=p.read_text(encoding="utf-8"),
+                    group="Filesystem Tools (std/*)",
+                    inject_h1=True,
+                )
+            )
+
+    if not chapters:
+        return None
+    return BookMeta(
+        slug="reference",
+        nav_label="Engine & Packs",
+        part_title="Engine & Packs Manual",
+        title="Engine & Packs Reference",
+        description="Compact specifications for every Lua global (`engine/*`) and built-in Pack (`std`, `web`, `urls`, `lexical`, `mcp`)",
+        chapters=chapters,
+    )
 
 
 def render_book_sidebar(book: BookMeta, active_html: str) -> str:
-    links = [
-        f'<a class="sb-link{" active" if active_html == "index.html" else ""}" href="index.html">Overview</a>'
+    parts = [
+        '<aside class="doc-sidebar">',
+        f'<div class="sb-head">{html.escape(book.part_title)}</div>',
+        f'<a class="sb-link{" active" if active_html == "index.html" else ""}" href="index.html">Overview</a>',
     ]
+    current_group = ""
     for ch in book.chapters:
+        if ch.group and ch.group != current_group:
+            current_group = ch.group
+            parts.append(f'<div class="sb-group-head">{html.escape(current_group)}</div>')
         cls = "sb-link active" if ch.html_name == active_html else "sb-link"
-        links.append(f'<a class="{cls}" href="{html.escape(ch.html_name)}">{html.escape(ch.title)}</a>')
-    return (
-        '<aside class="doc-sidebar">'
-        f'<div class="sb-head">{html.escape(book.part_title)}</div>'
-        + "".join(links)
-        + "</aside>"
-    )
+        parts.append(f'<a class="{cls}" href="{html.escape(ch.html_name)}">{html.escape(ch.title)}</a>')
+    parts.append("</aside>")
+    return "".join(parts)
 
 
 def render_doc_shell(
     page_title: str,
-    book: BookMeta,
+    book: BookMeta | None,
     all_books: list[BookMeta],
     active_html: str,
     article_html: str,
+    root_prefix: str = "../",
 ) -> str:
-    book_links = []
+    book_links = [
+        f'<a class="btab{" active" if book is None else ""}" href="{root_prefix}introduction.html">Introduction</a>'
+    ]
     for b in all_books:
-        cls = "btab active" if b.slug == book.slug else "btab"
-        book_links.append(f'<a class="{cls}" href="../{html.escape(b.slug)}/index.html">{html.escape(b.title)}</a>')
-    sidebar = render_book_sidebar(book, active_html)
+        cls = "btab active" if book is not None and b.slug == book.slug else "btab"
+        book_links.append(
+            f'<a class="{cls}" href="{root_prefix}{html.escape(b.slug)}/index.html">{html.escape(b.nav_label)}</a>'
+        )
+    sidebar = render_book_sidebar(book, active_html) if book is not None else ""
+    grid_cls = "doc-grid" if book is not None else "doc-grid doc-grid-single"
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(page_title)} - Runvil</title>
-<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="{root_prefix}style.css">
 </head>
 <body class="doc-page">
 <header class="doc-nav">
   <div class="doc-nav-left">
-    <a class="brand mono" href="../index.html"><span class="led"></span><span>runvil</span></a>
+    <a class="brand mono" href="{root_prefix}index.html"><span class="led"></span><span>runvil</span></a>
     <nav class="doc-book-links">{"".join(book_links)}</nav>
   </div>
-  <a class="mono nav-back" href="../index.html">&larr; All docs</a>
+  <a class="mono nav-back" href="{root_prefix}index.html">&larr; All docs</a>
 </header>
-<div class="doc-grid">
+<div class="{grid_cls}">
   {sidebar}
   <main class="doc-main">
     <article class="article-card prose">
@@ -549,10 +702,13 @@ def write_book(out_site: Path, book: BookMeta, all_books: list[BookMeta]) -> Non
     book_out = out_site / book.slug
     book_out.mkdir(parents=True, exist_ok=True)
 
-    # Overview index.html
-    cards = []
+    list_parts: list[str] = []
+    current_group = ""
     for idx, ch in enumerate(book.chapters, 1):
-        cards.append(
+        if ch.group and ch.group != current_group:
+            current_group = ch.group
+            list_parts.append(f'<div class="chapter-group mono">{html.escape(current_group)}</div>')
+        list_parts.append(
             f'<a class="chapter-row" href="{html.escape(ch.html_name)}">'
             f'<span class="mono chapter-num">{idx:02d}</span>'
             f'<span class="chapter-title">{html.escape(ch.title)}</span>'
@@ -562,16 +718,17 @@ def write_book(out_site: Path, book: BookMeta, all_books: list[BookMeta]) -> Non
         f'<div class="crumb mono">{html.escape(book.title)} / <span>Overview</span></div>'
         f"<h1>{html.escape(book.part_title)}</h1>"
         f"<p>{html.escape(book.description)}</p>"
-        f'<div class="chapter-list">{"".join(cards)}</div>'
+        f'<div class="chapter-list">{"".join(list_parts)}</div>'
     )
     (book_out / "index.html").write_text(
         render_doc_shell(book.title, book, all_books, "index.html", overview_article),
         encoding="utf-8",
     )
 
-    # Individual chapter HTML files
     for idx, ch in enumerate(book.chapters):
         body_html, _ = render_markdown(ch.raw_markdown)
+        if ch.inject_h1:
+            body_html = f'<h1 id="{html.escape(slugify(ch.title), quote=True)}"><code class="inline">{html.escape(ch.title)}</code></h1>\n' + body_html
         prev_card = (
             f'<a class="pn-card" href="{html.escape(book.chapters[idx - 1].html_name)}">'
             f'<small>&larr; Previous</small><span>{html.escape(book.chapters[idx - 1].title)}</span></a>'
@@ -594,28 +751,49 @@ def write_book(out_site: Path, book: BookMeta, all_books: list[BookMeta]) -> Non
             encoding="utf-8",
         )
 
-    # Single-file Markdown export
     export_parts = [f"# {book.part_title}"]
     for ch in book.chapters:
-        export_parts.append("\n---\n\n" + ch.raw_markdown.rstrip())
+        chunk = ch.raw_markdown.rstrip()
+        if ch.inject_h1:
+            chunk = f"# `{ch.title}`\n\n{chunk}"
+        export_parts.append("\n---\n\n" + chunk)
     (out_site / f"runvil-{book.slug}-guide.md").write_text(
         "\n".join(export_parts) + "\n", encoding="utf-8"
     )
 
 
-def render_landing_page(books: list[BookMeta]) -> str:
+def write_introduction(out_site: Path, docs_src: Path, all_books: list[BookMeta]) -> bool:
+    intro = docs_src / "introduction.md"
+    if not intro.is_file():
+        return False
+    body_html, _ = render_markdown(intro.read_text(encoding="utf-8"))
+    article = '<div class="crumb mono">Runvil / <span>Introduction</span></div>\n' + body_html
+    (out_site / "introduction.html").write_text(
+        render_doc_shell("Introduction", None, all_books, "introduction.html", article, root_prefix=""),
+        encoding="utf-8",
+    )
+    return True
+
+
+def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
     rows: list[str] = []
+    if has_intro:
+        rows.append(
+            '<tr><td><a href="introduction.html">Introduction &amp; Architecture</a></td>'
+            '<td class="kind-cell">Overview</td>'
+            '<td class="covers-cell">How Engine, Harness, CLI, Gateway, and Workshop fit together</td></tr>'
+        )
+    for b in books:
+        rows.append(
+            f'<tr><td><a href="{html.escape(b.slug)}/index.html">{html.escape(b.title)}</a></td>'
+            f'<td class="kind-cell">Guide ({len(b.chapters)})</td>'
+            f'<td class="covers-cell">{html.escape(b.description)}</td></tr>'
+        )
     for folder, krate, covers in RUSTDOC_SITES:
         rows.append(
             f'<tr><td><a class="mono" href="{html.escape(folder)}/index.html">{html.escape(krate)}</a></td>'
             f'<td class="kind-cell">API reference</td>'
             f'<td class="covers-cell">{html.escape(covers)}</td></tr>'
-        )
-    for b in books:
-        rows.append(
-            f'<tr><td><a href="{html.escape(b.slug)}/index.html">{html.escape(b.title)}</a></td>'
-            f'<td class="kind-cell">Guide</td>'
-            f'<td class="covers-cell">{html.escape(b.description)}</td></tr>'
         )
     rows_html = "\n".join(rows)
 
@@ -653,6 +831,12 @@ def render_landing_page(books: list[BookMeta]) -> str:
         "$ runvil inspect 2 --journal runs.db --diff 1\n",
         "sh",
     )
+
+    quick_links = []
+    if has_intro:
+        quick_links.append('<a class="led-pill" href="introduction.html"><span class="led"></span>Architecture Intro</a>')
+    for b in books:
+        quick_links.append(f'<a class="led-pill" href="{html.escape(b.slug)}/index.html"><span class="led"></span>{html.escape(b.nav_label)}</a>')
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -696,9 +880,7 @@ def render_landing_page(books: list[BookMeta]) -> str:
         </div>
       </div>
       <div class="pill-row mono">
-        <span class="led-pill"><span class="led"></span>Cursor &amp; Grok Build</span>
-        <span class="led-pill"><span class="led"></span>Claude Code &amp; Codex</span>
-        <span class="led-pill"><span class="led"></span>Unsloth Local &amp; Frontier APIs</span>
+        {"".join(quick_links)}
       </div>
     </div>
   </section>
@@ -805,7 +987,7 @@ def render_landing_page(books: list[BookMeta]) -> str:
   <section id="reference" class="glass-sec">
     <div class="shot forge-shot"><img src="assets/ribbon-forge.jpg" alt="Runvil Modern Robotic Forge"></div>
     <div class="sec-label mono">06 // REFERENCE DIRECTORY</div>
-    <h2>Guides &amp; Rust API Crates</h2>
+    <h2>Guides, Manuals &amp; Rust API Crates</h2>
     <table class="ref-table">
       <thead>
         <tr><th>Documentation</th><th>Kind</th><th>Covers</th></tr>
@@ -871,8 +1053,7 @@ def check_links(site: Path, skip_rustdoc: bool) -> None:
     broken: list[str] = []
 
     for page in html_pages:
-        text = page.read_text(encoding="utf-8")
-        ids_cache[page] = collect_ids(text)
+        ids_cache[page] = collect_ids(page.read_text(encoding="utf-8"))
 
     for page in html_pages:
         rel_page = page.relative_to(site).as_posix()
@@ -909,6 +1090,12 @@ def build_site(
     docs_root: Path,
     core_root: Path | None,
     out_site: Path,
+    *,
+    run_rustdoc: bool = True,
+    agent_root: Path | None = None,
+    plugin_std_root: Path | None = None,
+    plugin_web_root: Path | None = None,
+    plugin_urls_root: Path | None = None,
 ) -> Path:
     guide_dir = root / "guide"
     docs_src = docs_root / "src"
@@ -919,17 +1106,38 @@ def build_site(
         shutil.rmtree(out_site)
     out_site.mkdir(parents=True, exist_ok=True)
 
-    books = [read_book_meta(guide_dir, docs_src, slug, part) for slug, part in BOOKS]
+    docs_books: dict[str, BookMeta] = {}
+    for slug, part, title, desc in DOCS_BOOKS:
+        meta = read_docs_book(docs_src, slug, part, title, desc)
+        if meta is not None:
+            docs_books[slug] = meta
+
+    books: list[BookMeta] = []
+    if "language" in docs_books:
+        books.append(docs_books["language"])
+    cli_book = read_cli_book(agent_root)
+    if cli_book is not None:
+        books.append(cli_book)
+    ref_book = read_reference_book(core_root, plugin_std_root, plugin_web_root, plugin_urls_root)
+    if ref_book is not None:
+        books.append(ref_book)
+    if "gateway" in docs_books:
+        books.append(docs_books["gateway"])
+    if "workshop" in docs_books:
+        books.append(docs_books["workshop"])
+
     for book in books:
         write_book(out_site, book, books)
 
-    if core_root is not None:
+    has_intro = write_introduction(out_site, docs_src, books)
+
+    if run_rustdoc and core_root is not None:
         build_rustdoc(root, core_root, out_site)
 
     shutil.copytree(guide_dir / "landing", out_site, dirs_exist_ok=True)
-    (out_site / "index.html").write_text(render_landing_page(books), encoding="utf-8")
+    (out_site / "index.html").write_text(render_landing_page(books, has_intro), encoding="utf-8")
 
-    check_links(out_site, skip_rustdoc=(core_root is None))
+    check_links(out_site, skip_rustdoc=not (run_rustdoc and core_root is not None))
     return out_site
 
 
@@ -941,10 +1149,29 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path(__file__).resolve().parent.parent
     docs_root = checkout_root(DOCS_VAR, "runvil-docs", os.environ.get(DOCS_VAR))
-    core_root = None if args.books_only else checkout_root(CORE_VAR, "runvil-core", os.environ.get(CORE_VAR))
-    out_site = Path(args.out).resolve() if args.out else root / "target" / "site"
 
-    built = build_site(root, docs_root, core_root, out_site)
+    if args.books_only:
+        core_root = optional_checkout(root, CORE_VAR, "runvil-core", None)
+    else:
+        core_root = checkout_root(CORE_VAR, "runvil-core", os.environ.get(CORE_VAR))
+
+    agent_root = optional_checkout(root, AGENT_VAR, "runvil-agent", None)
+    plugin_std_root = optional_checkout(root, PLUGIN_STD_VAR, "runvil-plugin-std", None)
+    plugin_web_root = optional_checkout(root, PLUGIN_WEB_VAR, "runvil-plugin-web", None)
+    plugin_urls_root = optional_checkout(root, PLUGIN_URLS_VAR, "runvil-plugin-urls", None)
+
+    out_site = Path(args.out).resolve() if args.out else root / "target" / "site"
+    built = build_site(
+        root,
+        docs_root,
+        core_root,
+        out_site,
+        run_rustdoc=not args.books_only,
+        agent_root=agent_root,
+        plugin_std_root=plugin_std_root,
+        plugin_web_root=plugin_web_root,
+        plugin_urls_root=plugin_urls_root,
+    )
     print(f"site: built {built}")
     return 0
 

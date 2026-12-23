@@ -2,9 +2,9 @@ name: Deploy docs site to Pages
 on:
   push:
     branches: [main, master]
-  # The chapters live in cppalliance/runvil-docs and the documented crates
-  # in cppalliance/runvil-core. A push to either does not start this
-  # workflow, so a nightly run publishes them.
+  # The documentation chapters and manuals live in runvil-docs, runvil-core,
+  # runvil-agent, and the shipped plugin repos. A push to any of those does
+  # not start this workflow, so a nightly run publishes them.
   schedule:
     - cron: "17 7 * * *"
   workflow_dispatch:
@@ -28,6 +28,10 @@ jobs:
     env:
       RUNVIL_DOCS: ${{ github.workspace }}/runvil-docs
       RUNVIL_CORE: ${{ github.workspace }}/runvil-core
+      RUNVIL_AGENT: ${{ github.workspace }}/runvil-agent
+      RUNVIL_PLUGIN_STD: ${{ github.workspace }}/runvil-plugin-std
+      RUNVIL_PLUGIN_WEB: ${{ github.workspace }}/runvil-plugin-web
+      RUNVIL_PLUGIN_URLS: ${{ github.workspace }}/runvil-plugin-urls
     steps:
       - uses: actions/checkout@v4
 
@@ -36,13 +40,30 @@ jobs:
           repository: cppalliance/runvil-docs
           path: runvil-docs
 
-      # Only the full site documents the crates; a books-only build reads
-      # no core checkout.
       - uses: actions/checkout@v4
-        if: github.event_name != 'pull_request'
         with:
           repository: cppalliance/runvil-core
           path: runvil-core
+
+      - uses: actions/checkout@v4
+        with:
+          repository: cppalliance/runvil-agent
+          path: runvil-agent
+
+      - uses: actions/checkout@v4
+        with:
+          repository: cppalliance/runvil-plugin-std
+          path: runvil-plugin-std
+
+      - uses: actions/checkout@v4
+        with:
+          repository: cppalliance/runvil-plugin-web
+          path: runvil-plugin-web
+
+      - uses: actions/checkout@v4
+        with:
+          repository: cppalliance/runvil-plugin-urls
+          path: runvil-plugin-urls
 
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         if: github.event_name != 'pull_request'
@@ -56,7 +77,7 @@ jobs:
 
       # The documented crates are in cppalliance/runvil-core, whose own CI
       # builds their rustdoc on every PR, so PR runs here build only the
-      # books and the landing page.
+      # guides, manuals, and landing page.
       - name: Build books
         if: github.event_name == 'pull_request'
         run: python3 guide/build.py --books-only
