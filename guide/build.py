@@ -644,7 +644,7 @@ def render_landing_page(books: list[BookMeta]) -> str:
         "sh",
     )
     replay_code = highlight_code(
-        "# Pause after Research and inspect intermediate store + token spend\n"
+        "# Pause after Research and inspect store + token spend\n"
         "$ runvil brief.md --journal runs.db --stop-after Research\n"
         "$ runvil inspect 1 --journal runs.db --usage --store\n\n"
         "# Edit Draft, then prefix-replay without re-running Research\n"
