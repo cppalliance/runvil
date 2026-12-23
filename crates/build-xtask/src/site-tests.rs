@@ -404,9 +404,24 @@ fn the_landing_page_has_one_row_per_rustdoc_site_and_per_staged_book() {
 }
 
 #[test]
-fn the_landing_page_has_no_images() {
+fn the_landing_page_embeds_its_guide_assets() {
     let html = staged_landing();
-    assert!(!html.contains("<img"), "{html}");
+    let landing_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../guide/landing");
+    for asset in [
+        "assets/hero-ribbon.jpg",
+        "assets/credentials.png",
+        "assets/docs-preview.png",
+        "assets/ribbon-forge.jpg",
+        "landing.js",
+        "style.css",
+    ] {
+        assert!(html.contains(asset), "missing {asset} in landing page");
+        assert!(
+            landing_dir.join(asset).is_file(),
+            "missing {} on disk",
+            landing_dir.join(asset).display()
+        );
+    }
 }
 
 #[test]
