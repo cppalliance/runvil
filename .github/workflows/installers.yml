@@ -229,13 +229,13 @@ jobs:
           - platform: macos-arm
             runner: macos-latest
             triple: aarch64-apple-darwin
-            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-mac-universal.7z
-            ifw-sha256: b8c83e3acd09e17567f0e69bdcfb2b581e0269884e601c76160543124044c750
+            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612161302ifw-mac-universal.7z
+            ifw-sha256: 620966823f0bc4bdb657b906b75d4c6e1991161d17ff57d3e95fe31d2bc18fe0
           - platform: macos-intel
             runner: macos-latest
             triple: x86_64-apple-darwin
-            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-mac-universal.7z
-            ifw-sha256: b8c83e3acd09e17567f0e69bdcfb2b581e0269884e601c76160543124044c750
+            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612161302ifw-mac-universal.7z
+            ifw-sha256: 620966823f0bc4bdb657b906b75d4c6e1991161d17ff57d3e95fe31d2bc18fe0
           # ubuntu-22.04 keeps the AppImage and the Gateway at the glibc 2.35
           # floor.
           - platform: linux
