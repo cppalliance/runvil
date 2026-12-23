@@ -414,7 +414,7 @@ api_key = "release-smoke"
   # is installed too, runs hello.md to an end with text. The Gateway's
   # first start configured no chat model, so chat.mjs gives it CheapSeek
   # first. hello.md is a copy of prompts/hello.md in
-  # cppalliance/runvil-harness, the smallest prompt the Harness ships.
+  # cppalliance/runvil-core, the smallest prompt the Harness ships.
   if ($Want.Gateway) {
     & node (Join-Path $PSScriptRoot 'chat.mjs') $discovery $env:CHEAPSEEK_BASE_URL
     if ($LASTEXITCODE -ne 0) { Fail 'the installed Gateway must answer a chat request; chat.mjs printed why it did not' }

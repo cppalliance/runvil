@@ -165,7 +165,7 @@ name = "default"
 models = []
 `,
 );
-// A copy of prompts/hello.md in cppalliance/runvil-harness, the smallest
+// A copy of prompts/hello.md in cppalliance/runvil-core, the smallest
 // prompt the Harness ships.
 copyFileSync(join(here, "hello.md"), join(home, ".runvil", "agents", "hello.md"));
 

@@ -31,7 +31,7 @@ async function offendingLines(file, phrase) {
 //
 // The three checkouts CI places inside this one are skipped: each holds
 // the rulebooks of its own repository, which its own scan reads.
-const SKIP_DIRS = new Set([".git", "target", "runvil-workshop", "runvil-docs", "runvil-harness"]);
+const SKIP_DIRS = new Set([".git", "target", "runvil-workshop", "runvil-docs", "runvil-core"]);
 
 async function* walk(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {

@@ -400,7 +400,7 @@ fi
 # 7. The installed Gateway answers a chat request, and Workshop, when it is
 # installed too, runs hello.md to an end with text. The Gateway's first
 # start configured no chat model, so chat.mjs gives it CheapSeek first.
-# hello.md is a copy of prompts/hello.md in cppalliance/runvil-harness, the
+# hello.md is a copy of prompts/hello.md in cppalliance/runvil-core, the
 # smallest prompt the Harness ships.
 if [ "$want_gateway" = 1 ]; then
   node "$here/chat.mjs" "$profile/run/gateway.json" "$CHEAPSEEK_BASE_URL" ||

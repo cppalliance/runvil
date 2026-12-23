@@ -29,7 +29,7 @@ const API = "https://api.github.com";
 
 export const CI_WORKFLOWS = [
   "runvil",
-  "runvil-harness",
+  "runvil-core",
   "runvil-workshop",
   "runvil-gateway",
   "runvil-gateway-v2",
@@ -39,6 +39,7 @@ export const CI_WORKFLOWS = [
   "runvil-plugin-std",
   "runvil-plugin-urls",
   "runvil-plugin-web",
+  "runvil-agent",
 ].map((repo) => ({ repo, file: "ci.yml", name: "CI" }));
 
 export const PACKAGING_WORKFLOWS = [

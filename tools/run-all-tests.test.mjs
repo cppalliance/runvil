@@ -139,7 +139,7 @@ test("the summary gives one row per workflow and lists what failed", () => {
   assert.match(markdown, /^## All tests: 1 of 3 runs passed$/m);
   assert.ok(
     markdown.includes(
-      "| [runvil-harness CI](https://github.com/cppalliance/runvil-harness/actions/runs/11) | [af9eb141d](https://github.com/cppalliance/runvil-harness/commit/af9eb141d0123456789) | success | 3 | 3345 / 0 / 24 |",
+      "| [runvil-core CI](https://github.com/cppalliance/runvil-core/actions/runs/11) | [af9eb141d](https://github.com/cppalliance/runvil-core/commit/af9eb141d0123456789) | success | 3 | 3345 / 0 / 24 |",
     ),
   );
   assert.ok(markdown.includes("| runvil-plugin-api CI | - | not started | - | - |"));
@@ -168,7 +168,7 @@ test("a cancelled CI run still lists the jobs that failed and their failed tests
 
 // A stand-in for GitHub's REST API. Each run is in progress for the first
 // two reads of its state and then finishes; runvil-plugin-std's CI cannot be
-// dispatched, runvil-workshop's CI fails, and runvil-harness has 101 jobs,
+// dispatched, runvil-workshop's CI fails, and runvil-core has 101 jobs,
 // two pages.
 function fakeGitHub() {
   const calls = [];
@@ -198,7 +198,7 @@ function fakeGitHub() {
         const id = Number(match[1]);
         const page = Number(match[2]);
         const workflow = workflowOf(id);
-        const count = workflow.repo === "runvil-harness" ? (page === 1 ? 100 : 1) : page === 1 ? 2 : 0;
+        const count = workflow.repo === "runvil-core" ? (page === 1 ? 100 : 1) : page === 1 ? 2 : 0;
         const failing = workflow.repo === "runvil-workshop" && workflow.file === "ci.yml";
         const jobs = Array.from({ length: count }, (_, i) => ({
           id: id * 1000 + (page - 1) * 100 + i,
@@ -240,7 +240,7 @@ test("runAllTests dispatches every default workflow, waits for the runs, and sum
   assert.equal(calls.filter((call) => call.startsWith("POST ")).length, DEFAULT_WORKFLOWS.length);
   assert.match(markdown, new RegExp(`^## All tests: ${DEFAULT_WORKFLOWS.length - 2} of ${DEFAULT_WORKFLOWS.length} runs passed$`, "m"));
   assert.ok(markdown.includes("| runvil-plugin-std CI | - | not started | - | - |"));
-  assert.ok(markdown.includes("| [runvil-harness CI](https://github.com/cppalliance/runvil-harness/actions/runs/2) |"));
+  assert.ok(markdown.includes("| [runvil-core CI](https://github.com/cppalliance/runvil-core/actions/runs/2) |"));
   assert.ok(markdown.includes("| [runvil-gateway-v2 CI]("));
   assert.ok(markdown.includes("| [runvil-plugin-urls CI]("));
   assert.ok(markdown.includes("| [runvil Installers]("));
@@ -249,7 +249,7 @@ test("runAllTests dispatches every default workflow, waits for the runs, and sum
   assert.ok(markdown.includes("| failure | 3 | 426 / 4 / 13 |"));
   assert.ok(markdown.includes(`    - \`${FAILED_TESTS[3]}\``));
   assert.ok(markdown.includes("- **runvil-plugin-std CI** could not start: HTTP 422: Workflow does not have 'workflow_dispatch' trigger"));
-  assert.ok(calls.includes("GET /repos/cppalliance/runvil-harness/actions/runs/2/attempts/1/jobs?per_page=100&page=2"));
+  assert.ok(calls.includes("GET /repos/cppalliance/runvil-core/actions/runs/2/attempts/1/jobs?per_page=100&page=2"));
   assert.ok(progress.some((line) => line.startsWith(`waiting for ${DEFAULT_WORKFLOWS.length - 1} runs: runvil CI (in_progress)`)));
 });
 
@@ -333,7 +333,7 @@ test("near the job's time limit the jobs and logs left unread are listed and the
   assert.ok(markdown.includes("| success | 3 | 3345 / 0 / 24 |"));
   const reason = "All tests stops reading jobs and logs 176 minutes after it starts, so that it writes this summary before GitHub stops its job at 180 minutes";
   assert.ok(markdown.includes(`- **runvil CI**: the tests of job [job 1](https://example.test/11) are not counted: ${reason}`));
-  assert.ok(markdown.includes(`- **runvil-harness CI** ([run](https://github.com/cppalliance/runvil-harness/actions/runs/2)): its jobs could not be read: ${reason}`));
+  assert.ok(markdown.includes(`- **runvil-core CI** ([run](https://github.com/cppalliance/runvil-core/actions/runs/2)): its jobs could not be read: ${reason}`));
 });
 
 test("--existing reads the newest finished run of each workflow and starts nothing", async () => {

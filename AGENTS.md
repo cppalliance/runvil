@@ -1,6 +1,6 @@
 # Runvil
 
-Multi-crate Rust workspace for the tooling that builds the Runvil installers and the documentation site. Workshop, a Host, is in its own repository, `cppalliance/runvil-workshop`, which the root `Cargo.toml` pins by commit in `[workspace.metadata.workshop]`; the installers are built from that commit. The Engine and the Harness are in `cppalliance/runvil-harness`, and the Gateway is a separate product in `cppalliance/runvil-gateway`.
+Multi-crate Rust workspace for the tooling that builds the Runvil installers and the documentation site. Workshop, a Host, is in its own repository, `cppalliance/runvil-workshop`, which the root `Cargo.toml` pins by commit in `[workspace.metadata.workshop]`; the installers are built from that commit. The Engine and the Harness are in `cppalliance/runvil-core`, and the Gateway is a separate product in `cppalliance/runvil-gateway`.
 
 ## Definitions
 
