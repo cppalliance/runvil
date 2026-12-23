@@ -451,7 +451,7 @@ def first_h1(raw: str) -> str | None:
         if line.startswith("# "):
             cand = line[2:].strip()
             if cand:
-                return cand.strip("`")
+                return re.sub(r"`([^`]*)`", r"\1", cand)
     return None
 
 
@@ -717,7 +717,7 @@ def write_book(out_site: Path, book: BookMeta, all_books: list[BookMeta]) -> Non
     overview_article = (
         f'<div class="crumb mono">{html.escape(book.title)} / <span>Overview</span></div>'
         f"<h1>{html.escape(book.part_title)}</h1>"
-        f"<p>{html.escape(book.description)}</p>"
+        f"<p>{render_inline(book.description)}</p>"
         f'<div class="chapter-list">{"".join(list_parts)}</div>'
     )
     (book_out / "index.html").write_text(
