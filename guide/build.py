@@ -628,7 +628,8 @@ def render_landing_page(books: list[BookMeta]) -> str:
         "## Greet\n\n"
         "Reply with a sharp one-line welcome.\n\n"
         "```lua\n"
-        'return models.infer(prose .. "\\n\\nCaller: " .. (args.text or "world"))\n'
+        'return models.infer(prose .. "\\n\\nCaller: "\n'
+        '  .. (args.text or "world"))\n'
         "```\n"
     )
     hello_run = highlight_code(
