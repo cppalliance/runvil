@@ -43,14 +43,17 @@ class SiteBuildTests(unittest.TestCase):
         )
 
         agent = root / "runvil-agent"
-        (agent / "docs").mkdir(parents=True)
-        (agent / "docs" / "model-card.md").write_text("# Model Card\n\nHello.\n", encoding="utf-8")
+        (agent / "docs" / "img").mkdir(parents=True)
+        (agent / "docs" / "img" / "shot.png").write_bytes(b"png")
+        (agent / "docs" / "model-card.md").write_text("# Model Card\n\n![Shot](img/shot.png)\n", encoding="utf-8")
         (agent / "docs" / "cli.md").write_text("# CLI Reference\n\nFlags.\n", encoding="utf-8")
 
         core = root / "runvil-core"
         (core / "docs" / "engine").mkdir(parents=True)
         (core / "docs" / "tools").mkdir(parents=True)
-        (core / "docs" / "language.md").write_text("# Spec\n\nFrontmatter.\n", encoding="utf-8")
+        (core / "docs" / "img").mkdir(parents=True)
+        (core / "docs" / "img" / "arch.png").write_bytes(b"png")
+        (core / "docs" / "language.md").write_text("# Spec\n\n![Arch](img/arch.png)\n", encoding="utf-8")
         (core / "docs" / "practices.md").write_text("# Practices\n\nStages.\n", encoding="utf-8")
         (core / "docs" / "engine" / "args.md").write_text("# `args`\n\nInput.\n", encoding="utf-8")
         (core / "docs" / "plugin-lexical.md").write_text("# `lexical`\n\nBM25.\n", encoding="utf-8")
@@ -101,8 +104,10 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn(expected, landing_html)
 
             self.assertTrue((out / "cli" / "02-cli-reference.html").is_file())
+            self.assertTrue((out / "cli" / "img" / "shot.png").is_file())
             self.assertTrue((out / "gateway" / "01-install.html").is_file())
             self.assertTrue((out / "reference" / "engine-args.html").is_file())
+            self.assertTrue((out / "reference" / "img" / "arch.png").is_file())
             self.assertTrue((out / "reference" / "pack-urls.html").is_file())
             self.assertTrue((out / "reference" / "web-search.html").is_file())
 
@@ -141,7 +146,7 @@ class SiteBuildTests(unittest.TestCase):
             (docs / "src" / "language" / "img").mkdir()
             (docs / "src" / "language" / "img" / "flow.png").write_bytes(b"png")
             (docs / "src" / "language" / "01-intro.md").write_text(
-                "# What a prompt is\n\n![Flow diagram](img/flow.png)\n\nSee [Fanout](02-fanout.md?tab=1#fanout-in-one-call).\n",
+                "# What a prompt is\n\n![`runvil` flow](img/flow.png)\n\nSee [Fanout](02-fanout.md?tab=1#fanout-in-one-call).\n",
                 encoding="utf-8",
             )
             out = root / "out"
@@ -149,7 +154,7 @@ class SiteBuildTests(unittest.TestCase):
 
             intro_html = (out / "language" / "01-intro.html").read_text(encoding="utf-8")
             self.assertNotIn("introduction.html", intro_html)
-            self.assertIn('<img src="img/flow.png" alt="Flow diagram">', intro_html)
+            self.assertIn('<img src="img/flow.png" alt="runvil flow">', intro_html)
             self.assertIn('href="02-fanout.html?tab=1#fanout-in-one-call"', intro_html)
             self.assertTrue((out / "language" / "img" / "flow.png").is_file())
 

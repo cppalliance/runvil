@@ -84,7 +84,7 @@ class BookMeta:
     title: str
     description: str
     chapters: list[Chapter]
-    asset_dir: Path | None = None
+    asset_dirs: tuple[Path, ...] = ()
 
 
 def slugify(text: str) -> str:
@@ -224,10 +224,13 @@ def highlight_code(code: str, lang: str) -> str:
 
 def render_inline(text: str) -> str:
     code_slots: list[str] = []
+    code_plain_slots: list[str] = []
 
     def stash_code(m: re.Match[str]) -> str:
         idx = len(code_slots)
-        code_slots.append(f'<code class="inline">{html.escape(m.group(2))}</code>')
+        raw_code = m.group(2)
+        code_slots.append(f'<code class="inline">{html.escape(raw_code)}</code>')
+        code_plain_slots.append(raw_code)
         return f"\x00CODE{idx}\x00"
 
     text = re.sub(r"(`+)(.+?)\1", stash_code, text)
@@ -236,6 +239,8 @@ def render_inline(text: str) -> str:
 
     def stash_image(m: re.Match[str]) -> str:
         alt_raw = m.group(1)
+        for i, plain in enumerate(code_plain_slots):
+            alt_raw = alt_raw.replace(f"\x00CODE{i}\x00", plain)
         src = m.group(2).strip()
         idx = len(img_slots)
         img_slots.append(
@@ -518,7 +523,7 @@ def read_docs_book(docs_src: Path, slug: str, part_title: str, title: str, descr
         title=title,
         description=description,
         chapters=chapters,
-        asset_dir=set_dir,
+        asset_dirs=(set_dir,),
     )
 
 
@@ -549,6 +554,7 @@ def read_cli_book(agent_root: Path | None) -> BookMeta | None:
         title="Runvil CLI & MCP Reference",
         description="Command-line flags, replay debugging, OS keyring auth, model roles, and MCP server",
         chapters=chapters,
+        asset_dirs=(docs_dir,),
     )
 
 
@@ -559,9 +565,11 @@ def read_reference_book(
     urls_root: Path | None,
 ) -> BookMeta | None:
     chapters: list[Chapter] = []
+    asset_dirs: list[Path] = []
 
     if core_root is not None and (core_root / "docs").is_dir():
         cdocs = core_root / "docs"
+        asset_dirs.append(cdocs)
         for src_name, html_name, title in (
             ("language.md", "language.html", "Language Specification"),
             ("practices.md", "practices.html", "Prompting Best Practices"),
@@ -594,8 +602,10 @@ def read_reference_book(
             )
 
     if urls_root is not None:
-        up = urls_root / "docs" / "plugin-urls.md"
+        udocs = urls_root / "docs"
+        up = udocs / "plugin-urls.md"
         if up.is_file():
+            asset_dirs.append(udocs)
             chapters.append(
                 Chapter(
                     html_name="pack-urls.html",
@@ -606,7 +616,9 @@ def read_reference_book(
             )
 
     if web_root is not None and (web_root / "docs" / "tools").is_dir():
-        for p in sorted((web_root / "docs" / "tools").glob("*.md"), key=lambda x: x.name):
+        wtools = web_root / "docs" / "tools"
+        asset_dirs.append(wtools)
+        for p in sorted(wtools.glob("*.md"), key=lambda x: x.name):
             chapters.append(
                 Chapter(
                     html_name=f"web-{p.stem}.html",
@@ -630,7 +642,9 @@ def read_reference_book(
             )
 
     if std_root is not None and (std_root / "docs" / "tools").is_dir():
-        for p in sorted((std_root / "docs" / "tools").glob("*.md"), key=lambda x: x.name):
+        stools = std_root / "docs" / "tools"
+        asset_dirs.append(stools)
+        for p in sorted(stools.glob("*.md"), key=lambda x: x.name):
             chapters.append(
                 Chapter(
                     html_name=f"std-{p.stem}.html",
@@ -650,6 +664,7 @@ def read_reference_book(
         title="Engine & Packs Reference",
         description="Compact specifications for every Lua global (`engine/*`) and built-in Pack (`std`, `web`, `urls`, `lexical`, `mcp`)",
         chapters=chapters,
+        asset_dirs=tuple(asset_dirs),
     )
 
 
@@ -721,19 +736,20 @@ def render_doc_shell(
 
 
 def copy_book_assets(src_dir: Path, dst_dir: Path) -> None:
-    for item in src_dir.iterdir():
-        target = dst_dir / item.name
-        if item.is_dir():
-            shutil.copytree(item, target, dirs_exist_ok=True)
-        elif item.is_file() and item.suffix.lower() != ".md":
-            shutil.copy2(item, target)
+    for p in src_dir.rglob("*"):
+        if p.is_file() and p.suffix.lower() != ".md":
+            rel = p.relative_to(src_dir)
+            target = dst_dir / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, target)
 
 
 def write_book(out_site: Path, book: BookMeta, all_books: list[BookMeta], *, has_intro: bool = True) -> None:
     book_out = out_site / book.slug
     book_out.mkdir(parents=True, exist_ok=True)
-    if book.asset_dir is not None and book.asset_dir.is_dir():
-        copy_book_assets(book.asset_dir, book_out)
+    for asset_dir in book.asset_dirs:
+        if asset_dir.is_dir():
+            copy_book_assets(asset_dir, book_out)
 
     list_parts: list[str] = []
     current_group = ""
