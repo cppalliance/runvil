@@ -333,17 +333,14 @@ fn the_encoded_flags_join_on_the_unit_separator_and_keep_a_spaced_path_whole() {
 
 #[test]
 fn the_crate_page_uses_the_underscored_crate_name() {
-    assert_eq!(
-        crate_page("harness-gateway-client"),
-        "harness_gateway_client/index.html"
-    );
+    assert_eq!(crate_page("harness-client"), "harness_client/index.html");
     assert_eq!(crate_page("runvil"), "runvil/index.html");
     assert_eq!(crate_page("runvil-engine"), "runvil_engine/index.html");
 }
 
 #[test]
-fn the_rustdoc_sites_document_each_public_harness_crate() {
-    for krate in ["runvil", "harness-gateway-client", "plugin-mcp"] {
+fn the_rustdoc_sites_document_each_public_core_crate() {
+    for krate in ["runvil", "harness-client", "plugin-mcp"] {
         assert!(
             RUSTDOC_SITES
                 .iter()
@@ -354,12 +351,12 @@ fn the_rustdoc_sites_document_each_public_harness_crate() {
 }
 
 #[test]
-fn the_rustdoc_sites_document_the_gateway_client() {
+fn the_rustdoc_sites_document_the_runvil_client() {
     assert!(
         RUSTDOC_SITES
             .iter()
-            .any(|(dir, documented, _)| *dir == "gateway-client" && *documented == "gateway-client"),
-        "the gateway-client/ folder documents the crate gateway-client: {RUSTDOC_SITES:?}"
+            .any(|(dir, documented, _)| *dir == "runvil-client" && *documented == "runvil-client"),
+        "the runvil-client/ folder documents the crate runvil-client: {RUSTDOC_SITES:?}"
     );
 }
 
@@ -456,62 +453,62 @@ fn the_site_with_a_missing_docs_root_fails_naming_runvil_docs_and_the_path() {
 }
 
 #[test]
-fn the_site_without_runvil_harness_fails_naming_it_before_building() {
+fn the_site_without_runvil_core_fails_naming_it_before_building() {
     for unset in [None, Some(OsStr::new(""))] {
         let root = tempfile::tempdir().expect("tempdir");
         let docs = tempfile::tempdir().expect("tempdir");
         let error = site(root.path(), Some(docs.path().as_os_str()), unset, &[])
-            .expect_err("RUNVIL_HARNESS is unset");
-        assert!(error.contains("RUNVIL_HARNESS"), "{unset:?}: {error}");
-        assert!(error.contains("runvil-harness"), "{unset:?}: {error}");
+            .expect_err("RUNVIL_CORE is unset");
+        assert!(error.contains("RUNVIL_CORE"), "{unset:?}: {error}");
+        assert!(error.contains("runvil-core"), "{unset:?}: {error}");
         assert!(!root.path().join("target").exists(), "{unset:?}");
     }
 }
 
 #[test]
-fn the_site_with_a_missing_harness_root_fails_naming_runvil_harness_and_the_path() {
+fn the_site_with_a_missing_core_root_fails_naming_runvil_core_and_the_path() {
     let root = tempfile::tempdir().expect("tempdir");
     let docs = tempfile::tempdir().expect("tempdir");
-    let missing = root.path().join("no-such-harness");
+    let missing = root.path().join("no-such-core");
     let error = site(
         root.path(),
         Some(docs.path().as_os_str()),
         Some(missing.as_os_str()),
         &[],
     )
-    .expect_err("missing harness root");
-    assert!(error.contains("RUNVIL_HARNESS"), "{error}");
+    .expect_err("missing core root");
+    assert!(error.contains("RUNVIL_CORE"), "{error}");
     assert!(error.contains(&missing.display().to_string()), "{error}");
     assert!(!root.path().join("target").exists());
 }
 
 #[test]
-fn a_books_only_build_reads_no_harness_checkout() {
+fn a_books_only_build_reads_no_core_checkout() {
     let docs = tempfile::tempdir().expect("tempdir");
-    let missing = docs.path().join("no-such-harness");
-    for harness in [None, Some(missing.as_os_str())] {
-        let (_, harness_root) = checkouts(
+    let missing = docs.path().join("no-such-core");
+    for core in [None, Some(missing.as_os_str())] {
+        let (_, core_root) = checkouts(
             Some(docs.path().as_os_str()),
-            harness,
+            core,
             Options { books_only: true },
         )
         .expect("a books-only build needs only the docs checkout");
-        assert_eq!(harness_root, None, "{harness:?}");
+        assert_eq!(core_root, None, "{core:?}");
     }
 }
 
 #[test]
-fn a_full_build_reads_the_docs_and_the_harness_checkouts() {
+fn a_full_build_reads_the_docs_and_the_core_checkouts() {
     let docs = tempfile::tempdir().expect("tempdir");
-    let harness = tempfile::tempdir().expect("tempdir");
-    let (docs_root, harness_root) = checkouts(
+    let core = tempfile::tempdir().expect("tempdir");
+    let (docs_root, core_root) = checkouts(
         Some(docs.path().as_os_str()),
-        Some(harness.path().as_os_str()),
+        Some(core.path().as_os_str()),
         Options { books_only: false },
     )
     .expect("both checkouts are directories");
     assert_eq!(docs_root, docs.path());
-    assert_eq!(harness_root.as_deref(), Some(harness.path()));
+    assert_eq!(core_root.as_deref(), Some(core.path()));
 }
 
 #[test]

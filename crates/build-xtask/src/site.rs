@@ -3,8 +3,8 @@
 //!
 //! 1. Checks that `RUNVIL_DOCS` names a directory, the root of the
 //!    `runvil-docs` checkout that holds the book chapters, and, unless
-//!    `--books-only` is set, that `RUNVIL_HARNESS` names one, the root of
-//!    the `runvil-harness` checkout whose crates the rustdoc sites
+//!    `--books-only` is set, that `RUNVIL_CORE` names one, the root of
+//!    the `runvil-core` checkout whose crates the rustdoc sites
 //!    document.
 //! 2. Clears `target/site/` and `target/site-books/`.
 //! 3. Stages one mdBook tree per book, and beside them each book's
@@ -16,7 +16,7 @@
 //!    folder, into `target/site/<book>/`. The folders are read from the
 //!    stage output; no book is named here.
 //! 5. Unless `--books-only` is set, builds every rustdoc site in
-//!    `RUSTDOC_SITES` by running `cargo doc` in the `runvil-harness`
+//!    `RUSTDOC_SITES` by running `cargo doc` in the `runvil-core`
 //!    checkout, through the separate `target/site-doc` folder of this
 //!    workspace, so the `target/doc` of neither checkout is touched. Each
 //!    page carries the `guide/chrome/banner.html` bar, and each site
@@ -32,7 +32,7 @@
 //!    skipped.
 //!
 //! Every path passed to a child process is absolute, built from the
-//! workspace root or made absolute from `RUNVIL_DOCS` or `RUNVIL_HARNESS`.
+//! workspace root or made absolute from `RUNVIL_DOCS` or `RUNVIL_CORE`.
 
 use std::borrow::Cow;
 use std::ffi::{OsStr, OsString};
@@ -50,16 +50,15 @@ const USAGE: &str = "usage: cargo xtask site [--books-only]";
 /// checkout.
 pub(crate) const DOCS_VAR: &str = "RUNVIL_DOCS";
 
-/// The environment variable naming the root of the `runvil-harness`
+/// The environment variable naming the root of the `runvil-core`
 /// checkout.
-pub(crate) const HARNESS_VAR: &str = "RUNVIL_HARNESS";
+pub(crate) const CORE_VAR: &str = "RUNVIL_CORE";
 
 /// The rustdoc sites: the folder under `target/site/`, the crate it
 /// documents, with default features, the facade as dependents read it, and
 /// the few broad words its landing row shows under Covers. The crates come
-/// from runvil-harness, so each site documents the commit of the checkout
-/// `RUNVIL_HARNESS` names. The `gateway-client` crate is a git dependency of
-/// that checkout, so its site documents the commit the checkout pins.
+/// from runvil-core, so each site documents the commit of the checkout
+/// `RUNVIL_CORE` names.
 const RUSTDOC_SITES: [(&str, &str, &str); 5] = [
     (
         "runvil-engine",
@@ -72,13 +71,13 @@ const RUSTDOC_SITES: [(&str, &str, &str); 5] = [
         "The one crate a Host depends on to run prompts",
     ),
     (
-        "harness-gateway-client",
-        "harness-gateway-client",
-        "Model calls through the Gateway",
+        "harness-client",
+        "harness-client",
+        "Model calls through the Gateway or direct providers",
     ),
     (
-        "gateway-client",
-        "gateway-client",
+        "runvil-client",
+        "runvil-client",
         "Chat completions for any server, and finding a Gateway",
     ),
     ("plugin-mcp", "plugin-mcp", "Tools from remote MCP servers"),
@@ -96,14 +95,14 @@ struct Options {
 
 /// Runs `cargo xtask site` with the arguments after `site`, reading the
 /// chapters from `docs`, the value of `RUNVIL_DOCS`, and documenting the
-/// crates in `harness`, the value of `RUNVIL_HARNESS`.
+/// crates in `core`, the value of `RUNVIL_CORE`.
 pub(crate) fn run(
     root: &Path,
     docs: Option<&OsStr>,
-    harness: Option<&OsStr>,
+    core: Option<&OsStr>,
     args: &[String],
 ) -> ExitCode {
-    match site(root, docs, harness, args) {
+    match site(root, docs, core, args) {
         Ok(site) => {
             println!("site: built {}", site.display());
             ExitCode::SUCCESS
@@ -121,30 +120,30 @@ pub(crate) fn run(
 fn site(
     root: &Path,
     docs: Option<&OsStr>,
-    harness: Option<&OsStr>,
+    core: Option<&OsStr>,
     args: &[String],
 ) -> Result<PathBuf, String> {
     let options = parse_args(args)?;
-    let (docs, harness) = checkouts(docs, harness, options)?;
-    build(root, &docs, harness.as_deref())
+    let (docs, core) = checkouts(docs, core, options)?;
+    build(root, &docs, core.as_deref())
 }
 
 /// The checkouts a build with `options` reads, each absolute: the docs
-/// root, from `docs`, and the harness root, from `harness`. A books-only
-/// build documents no crate, so it reads no harness checkout and returns
+/// root, from `docs`, and the core root, from `core`. A books-only
+/// build documents no crate, so it reads no core checkout and returns
 /// `None` for it.
 fn checkouts(
     docs: Option<&OsStr>,
-    harness: Option<&OsStr>,
+    core: Option<&OsStr>,
     options: Options,
 ) -> Result<(PathBuf, Option<PathBuf>), String> {
     let docs = checkout_root(DOCS_VAR, "runvil-docs", docs)?;
-    let harness = if options.books_only {
+    let core = if options.books_only {
         None
     } else {
-        Some(checkout_root(HARNESS_VAR, "runvil-harness", harness)?)
+        Some(checkout_root(CORE_VAR, "runvil-core", core)?)
     };
-    Ok((docs, harness))
+    Ok((docs, core))
 }
 
 /// The absolute form of `value`, the value of the variable `var`, or an
