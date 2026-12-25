@@ -31,7 +31,7 @@ jobs:
       RUNVIL_AGENT: ${{ github.workspace }}/runvil-agent
       RUNVIL_PLUGIN_STD: ${{ github.workspace }}/runvil-plugin-std
       RUNVIL_PLUGIN_WEB: ${{ github.workspace }}/runvil-plugin-web
-      RUNVIL_PLUGIN_MCP: ${{ vars.RUNVIL_MCP_PUBLISHED == 'true' && format('{0}/runvil-plugin-mcp', github.workspace) || '' }}
+      RUNVIL_PLUGIN_MCP: ${{ github.workspace }}/runvil-plugin-mcp
       RUNVIL_PLUGIN_URLS: ${{ github.workspace }}/runvil-plugin-urls
     steps:
       - uses: actions/checkout@v4
@@ -61,9 +61,7 @@ jobs:
           repository: cppalliance/runvil-plugin-web
           path: runvil-plugin-web
 
-      # Enable the independent Pack reference once the new checkout is public.
       - uses: actions/checkout@v4
-        if: vars.RUNVIL_MCP_PUBLISHED == 'true'
         with:
           repository: cppalliance/runvil-plugin-mcp
           path: runvil-plugin-mcp
