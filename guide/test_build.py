@@ -10,6 +10,8 @@ class SiteBuildTests(unittest.TestCase):
         guide = root / "guide"
         (guide / "landing" / "assets").mkdir(parents=True)
         (guide / "landing" / "style.css").write_text("body { margin: 0; }\n", encoding="utf-8")
+        for name in ("favicon.ico", "apple-touch-icon.png", "site.webmanifest"):
+            (guide / "landing" / name).touch()
         for asset in ("hero-ribbon.jpg", "credentials.png", "docs-preview.png", "ribbon-forge.jpg"):
             (guide / "landing" / "assets" / asset).write_bytes(b"img")
 
@@ -92,6 +94,14 @@ class SiteBuildTests(unittest.TestCase):
 
             landing_html = (out / "index.html").read_text(encoding="utf-8")
             self.assertNotIn("<script", landing_html.lower())
+            self.assertIn('rel="icon" href="favicon.ico"', landing_html)
+            self.assertIn('property="og:url" content="https://runvil.org/"', landing_html)
+            chapter = (out / "reference" / "std-read.html").read_text(encoding="utf-8")
+            self.assertIn('rel="icon" href="../favicon.ico"', chapter)
+            self.assertIn('property="og:url" content="https://runvil.org/reference/std-read.html"', chapter)
+            for page in (landing_html, chapter):
+                self.assertIn('property="og:image" content="https://runvil.org/social-preview.jpg"', page)
+                self.assertIn('name="twitter:card" content="summary_large_image"', page)
             for expected in (
                 "introduction.html",
                 "language/index.html",

@@ -706,6 +706,23 @@ def render_book_sidebar(book: BookMeta, active_html: str) -> str:
     return "".join(parts)
 
 
+def render_site_metadata(title: str, path: str = "", root_prefix: str = "") -> str:
+    return f"""<link rel="icon" href="{root_prefix}favicon.ico">
+<link rel="apple-touch-icon" href="{root_prefix}apple-touch-icon.png">
+<link rel="manifest" href="{root_prefix}site.webmanifest">
+<meta property="og:title" content="{html.escape(title)}">
+<meta property="og:description" content="Deterministic Prompting Engine">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://runvil.org/{html.escape(path)}">
+<meta property="og:image" content="https://runvil.org/social-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Runvil, a smiling anvil in sneakers, runs from a desert toward a futuristic city.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://runvil.org/social-preview.jpg">"""
+
+
 def render_doc_shell(
     page_title: str,
     book: BookMeta | None,
@@ -727,12 +744,14 @@ def render_doc_shell(
         )
     sidebar = render_book_sidebar(book, active_html) if book is not None else ""
     grid_cls = "doc-grid" if book is not None else "doc-grid doc-grid-single"
+    path = f"{book.slug}/{active_html}" if book else active_html
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(page_title)} - Runvil</title>
+{render_site_metadata(page_title + " - Runvil", path, root_prefix)}
 <link rel="stylesheet" href="{root_prefix}style.css">
 </head>
 <body class="doc-page">
@@ -914,6 +933,7 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Runvil - Deterministic Prompting Engine</title>
+{render_site_metadata("Runvil")}
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
