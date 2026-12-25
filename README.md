@@ -76,7 +76,7 @@ The Gateway is the one process that holds model credentials, so no other process
 
 ## Documentation
 
-The documentation site, [runvil.org](https://runvil.org), has the [Language guide](https://gh.cppalliance.org/runvil/language/) for writing prompts, the [Gateway guide](https://runvil.org/gateway/) for installing and configuring the Gateway, and the API references for embedding the Engine and the Harness in your own program. The Gateway's guide and its API reference live with the Gateway, in [its own repository](https://github.com/cppalliance/runvil-gateway).
+The [Runvil documentation](https://runvil.org) includes the [Language guide](https://runvil.org/language/), the [CLI guide](https://runvil.org/cli/) and the [Gateway guide](https://runvil.org/gateway/).
 
 ## Contributing
 

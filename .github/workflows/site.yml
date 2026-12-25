@@ -31,6 +31,7 @@ jobs:
       RUNVIL_AGENT: ${{ github.workspace }}/runvil-agent
       RUNVIL_PLUGIN_STD: ${{ github.workspace }}/runvil-plugin-std
       RUNVIL_PLUGIN_WEB: ${{ github.workspace }}/runvil-plugin-web
+      RUNVIL_PLUGIN_MCP: ${{ vars.RUNVIL_MCP_PUBLISHED == 'true' && format('{0}/runvil-plugin-mcp', github.workspace) || '' }}
       RUNVIL_PLUGIN_URLS: ${{ github.workspace }}/runvil-plugin-urls
     steps:
       - uses: actions/checkout@v4
@@ -60,30 +61,22 @@ jobs:
           repository: cppalliance/runvil-plugin-web
           path: runvil-plugin-web
 
+      # Enable the independent Pack reference once the new checkout is public.
+      - uses: actions/checkout@v4
+        if: vars.RUNVIL_MCP_PUBLISHED == 'true'
+        with:
+          repository: cppalliance/runvil-plugin-mcp
+          path: runvil-plugin-mcp
+
       - uses: actions/checkout@v4
         with:
           repository: cppalliance/runvil-plugin-urls
           path: runvil-plugin-urls
 
-      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
-        if: github.event_name != 'pull_request'
-
-      - name: Cache cargo
-        if: github.event_name != 'pull_request'
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
-
       - name: Test site builder
         run: python3 -m unittest discover -s guide -v
 
-      # The documented crates are in cppalliance/runvil-core, whose own CI
-      # builds their rustdoc on every PR, so PR runs here build only the
-      # guides, manuals, and landing page.
-      - name: Build books
-        if: github.event_name == 'pull_request'
-        run: python3 guide/build.py --books-only
-
       - name: Build site
-        if: github.event_name != 'pull_request'
         run: python3 guide/build.py
 
       - name: Upload artifact

@@ -12,8 +12,6 @@ Builds:
       * `gateway/`    from `RUNVIL_DOCS/src/gateway/`
       * `workshop/`   from `RUNVIL_DOCS/src/workshop/`
     plus single-file Markdown exports `<out>/runvil-<book>-guide.md`.
-  - Unless `--books-only` is passed, rustdoc API sites under `<out>/<crate>/`
-    by running `cargo doc` inside `RUNVIL_CORE`.
   - Strict verification of every relative `href`, `#anchor`, and `src` asset.
 """
 
@@ -24,7 +22,6 @@ import html
 import os
 import re
 import shutil
-import subprocess
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -35,20 +32,13 @@ CORE_VAR = "RUNVIL_CORE"
 AGENT_VAR = "RUNVIL_AGENT"
 PLUGIN_STD_VAR = "RUNVIL_PLUGIN_STD"
 PLUGIN_WEB_VAR = "RUNVIL_PLUGIN_WEB"
+PLUGIN_MCP_VAR = "RUNVIL_PLUGIN_MCP"
 PLUGIN_URLS_VAR = "RUNVIL_PLUGIN_URLS"
 
 DOCS_BOOKS: tuple[tuple[str, str, str, str], ...] = (
     ("language", "The Prompt Language", "Runvil Language Guide", "Writing prompts in Markdown and Lua"),
     ("gateway", "The Gateway", "Runvil Gateway Guide", "Installing, configuring, and serving the Gateway"),
     ("workshop", "The Workshop", "Runvil Workshop Guide", "The desktop app for writing and running prompts"),
-)
-
-RUSTDOC_SITES: tuple[tuple[str, str, str], ...] = (
-    ("runvil-engine", "runvil-engine", "The Engine: parsing and running prompts"),
-    ("runvil", "runvil", "The one crate a Host depends on to run prompts"),
-    ("harness-client", "harness-client", "Model calls through the Gateway or direct providers"),
-    ("runvil-client", "runvil-client", "Chat completions for any server, and finding a Gateway"),
-    ("plugin-mcp", "plugin-mcp", "Tools from remote MCP servers"),
 )
 
 IGNORED_PREFIXES = ("http:", "https:", "mailto:")
@@ -541,6 +531,7 @@ def read_cli_book(agent_root: Path | None) -> BookMeta | None:
     specs = (
         ("model-card.md", "01-model-card.html", "Model Entry Card"),
         ("cli.md", "02-cli-reference.html", "CLI, Auth & MCP Reference"),
+        ("workspaces.md", "03-workspaces.html", "Workspaces"),
     )
     chapters: list[Chapter] = []
     for src_name, html_name, fallback_title in specs:
@@ -580,6 +571,7 @@ def read_reference_book(
     std_root: Path | None,
     web_root: Path | None,
     urls_root: Path | None,
+    mcp_root: Path | None = None,
 ) -> BookMeta | None:
     chapters: list[Chapter] = []
     asset_dirs: list[Path] = []
@@ -633,6 +625,16 @@ def read_reference_book(
                     group="Built-in Packs",
                 )
             )
+
+    if mcp_root is not None:
+        mcp_doc = mcp_root / "docs" / "plugin-mcp.md"
+        if mcp_doc.is_file():
+            chapters.append(Chapter(
+                html_name="pack-mcp.html",
+                title="mcp (Agent Pack)",
+                raw_markdown=mcp_doc.read_text(encoding="utf-8"),
+                group="Built-in Packs",
+            ))
 
     if web_root is not None and (web_root / "docs" / "tools").is_dir():
         wtools = web_root / "docs" / "tools"
@@ -878,12 +880,6 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
             f'<td class="kind-cell">Guide ({len(b.chapters)})</td>'
             f'<td class="covers-cell">{html.escape(b.description)}</td></tr>'
         )
-    for folder, krate, covers in RUSTDOC_SITES:
-        rows.append(
-            f'<tr><td><a class="mono" href="{html.escape(folder)}/index.html">{html.escape(krate)}</a></td>'
-            f'<td class="kind-cell">API reference</td>'
-            f'<td class="covers-cell">{html.escape(covers)}</td></tr>'
-        )
     rows_html = "\n".join(rows)
 
     hello_code = highlight_markdown_prompt(
@@ -946,7 +942,7 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
       <a href="#replay">replay</a>
       <a href="#credentials">credentials</a>
       <a href="#docs">docs</a>
-      <a href="#reference">reference</a>
+      <a href="#reference">guides</a>
       <a class="nav-accent" href="https://github.com/cppalliance/runvil-agent">github &rarr;</a>
     </nav>
   </header>
@@ -1076,8 +1072,8 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
   <!-- Row 6: Full-width Forge Ribbon + Reference Directory -->
   <section id="reference" class="glass-sec">
     <div class="shot forge-shot"><img src="assets/ribbon-forge.jpg" alt="Runvil Modern Robotic Forge"></div>
-    <div class="sec-label mono">06 // REFERENCE DIRECTORY</div>
-    <h2>Guides, Manuals &amp; Rust API Crates</h2>
+    <div class="sec-label mono">06 // DOCUMENTATION</div>
+    <h2>Guides and Manuals</h2>
     <table class="ref-table">
       <thead>
         <tr><th>Documentation</th><th>Kind</th><th>Covers</th></tr>
@@ -1098,46 +1094,12 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
 """
 
 
-def build_rustdoc(root: Path, core: Path, site: Path) -> None:
-    target_dir = root / "target" / "site-doc"
-    banner = root / "guide" / "chrome" / "banner.html"
-    flags = f"--html-before-content\x1f{banner}"
-    env = os.environ.copy()
-    cargo = env.get("CARGO", "cargo")
-    for folder, krate, _ in RUSTDOC_SITES:
-        subprocess.run([cargo, "clean", "--doc", "--target-dir", str(target_dir)], cwd=core, check=True)
-        doc_env = env.copy()
-        doc_env["CARGO_ENCODED_RUSTDOCFLAGS"] = flags
-        subprocess.run(
-            [cargo, "doc", "-p", krate, "--no-deps", "--target-dir", str(target_dir)],
-            cwd=core,
-            env=doc_env,
-            check=True,
-        )
-        out_dir = site / folder
-        shutil.copytree(target_dir / "doc", out_dir, dirs_exist_ok=True)
-        crate_page = f"{krate.replace('-', '_')}/index.html"
-        (out_dir / "index.html").write_text(
-            "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
-            f'<meta http-equiv="refresh" content="0; url={crate_page}">\n'
-            f"<title>{html.escape(krate)}</title>\n</head>\n<body>\n"
-            f'<p><a href="{crate_page}">{html.escape(krate)}</a></p>\n</body>\n</html>\n',
-            encoding="utf-8",
-        )
-
-
 def collect_ids(html_text: str) -> set[str]:
     return set(re.findall(r'\bid="([^"]+)"', html_text))
 
 
-def check_links(site: Path, skip_rustdoc: bool) -> None:
-    rustdoc_folders = {folder for folder, _, _ in RUSTDOC_SITES}
-    html_pages: list[Path] = []
-    for p in sorted(site.rglob("*.html")):
-        rel = p.relative_to(site)
-        if rel.parts and rel.parts[0] in rustdoc_folders:
-            continue
-        html_pages.append(p)
+def check_links(site: Path) -> None:
+    html_pages = sorted(site.rglob("*.html"))
 
     ids_cache: dict[Path, set[str]] = {}
     broken: list[str] = []
@@ -1157,11 +1119,9 @@ def check_links(site: Path, skip_rustdoc: bool) -> None:
                 path_part, _, _ = before_frag.partition("?")
                 resolved = (page.parent / path_part).resolve() if path_part else page.resolve()
                 try:
-                    rel_target = resolved.relative_to(site.resolve())
+                    resolved.relative_to(site.resolve())
                 except ValueError:
                     broken.append(f"{rel_page}: {target} (leaves site root)")
-                    continue
-                if skip_rustdoc and rel_target.parts and rel_target.parts[0] in rustdoc_folders:
                     continue
                 if not resolved.is_file():
                     broken.append(f"{rel_page}: {target} (no such file)")
@@ -1182,10 +1142,10 @@ def build_site(
     core_root: Path | None,
     out_site: Path,
     *,
-    run_rustdoc: bool = True,
     agent_root: Path | None = None,
     plugin_std_root: Path | None = None,
     plugin_web_root: Path | None = None,
+    plugin_mcp_root: Path | None = None,
     plugin_urls_root: Path | None = None,
 ) -> Path:
     guide_dir = root / "guide"
@@ -1209,7 +1169,7 @@ def build_site(
     cli_book = read_cli_book(agent_root)
     if cli_book is not None:
         books.append(cli_book)
-    ref_book = read_reference_book(core_root, plugin_std_root, plugin_web_root, plugin_urls_root)
+    ref_book = read_reference_book(core_root, plugin_std_root, plugin_web_root, plugin_urls_root, plugin_mcp_root)
     if ref_book is not None:
         books.append(ref_book)
     if "gateway" in docs_books:
@@ -1222,32 +1182,26 @@ def build_site(
     for book in books:
         write_book(out_site, book, books, has_intro=has_intro)
 
-    if run_rustdoc and core_root is not None:
-        build_rustdoc(root, core_root, out_site)
-
     shutil.copytree(guide_dir / "landing", out_site, dirs_exist_ok=True)
     (out_site / "index.html").write_text(render_landing_page(books, has_intro), encoding="utf-8")
 
-    check_links(out_site, skip_rustdoc=not (run_rustdoc and core_root is not None))
+    check_links(out_site)
     return out_site
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the Runvil static documentation site.")
-    parser.add_argument("--books-only", action="store_true", help="Skip cargo doc rustdoc build.")
     parser.add_argument("--out", default=None, help="Output directory (default: <repo>/target/site).")
     args = parser.parse_args(argv)
 
     root = Path(__file__).resolve().parent.parent
-    docs_root = checkout_root(DOCS_VAR, "runvil-docs", os.environ.get(DOCS_VAR))
+    docs_root = optional_checkout(root, DOCS_VAR, "runvil-docs", None) or checkout_root(DOCS_VAR, "runvil-docs", None)
 
-    if args.books_only:
-        core_root = optional_checkout(root, CORE_VAR, "runvil-core", None)
-    else:
-        core_root = checkout_root(CORE_VAR, "runvil-core", os.environ.get(CORE_VAR))
+    core_root = optional_checkout(root, CORE_VAR, "runvil-core", None)
 
     agent_root = optional_checkout(root, AGENT_VAR, "runvil-agent", None)
     plugin_std_root = optional_checkout(root, PLUGIN_STD_VAR, "runvil-plugin-std", None)
+    plugin_mcp_root = optional_checkout(root, PLUGIN_MCP_VAR, "runvil-plugin-mcp", None)
     plugin_web_root = optional_checkout(root, PLUGIN_WEB_VAR, "runvil-plugin-web", None)
     plugin_urls_root = optional_checkout(root, PLUGIN_URLS_VAR, "runvil-plugin-urls", None)
 
@@ -1257,10 +1211,10 @@ def main(argv: list[str] | None = None) -> int:
         docs_root,
         core_root,
         out_site,
-        run_rustdoc=not args.books_only,
         agent_root=agent_root,
         plugin_std_root=plugin_std_root,
         plugin_web_root=plugin_web_root,
+        plugin_mcp_root=plugin_mcp_root,
         plugin_urls_root=plugin_urls_root,
     )
     print(f"site: built {built}")

@@ -84,7 +84,6 @@ class SiteBuildTests(unittest.TestCase):
                 docs,
                 core,
                 out,
-                run_rustdoc=False,
                 agent_root=agent,
                 plugin_std_root=pstd,
                 plugin_web_root=pweb,
@@ -93,6 +92,9 @@ class SiteBuildTests(unittest.TestCase):
             self.assertEqual(built, out)
 
             landing_html = (out / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("API reference", landing_html)
+            self.assertNotIn("Rust API", landing_html)
+            self.assertFalse((out / "runvil-engine").exists())
             self.assertNotIn("<script", landing_html.lower())
             self.assertIn('rel="icon" href="favicon.ico"', landing_html)
             self.assertIn('property="og:url" content="https://runvil.org/"', landing_html)
@@ -109,7 +111,6 @@ class SiteBuildTests(unittest.TestCase):
                 "reference/index.html",
                 "gateway/index.html",
                 "workshop/index.html",
-                "runvil-engine",
             ):
                 self.assertIn(expected, landing_html)
 
@@ -136,7 +137,7 @@ class SiteBuildTests(unittest.TestCase):
                 "```rust\n// [literal](../example.md)\n```\n",
                 encoding="utf-8",
             )
-            out = build.build_site(root, docs, core, root / "out", run_rustdoc=False)
+            out = build.build_site(root, docs, core, root / "out")
             overview = (out / "reference" / "index.html").read_text(encoding="utf-8")
             self.assertIn('href="inference.html">Rust Inference</a>', overview)
             page = (out / "reference" / "inference.html").read_text(encoding="utf-8")
@@ -159,7 +160,7 @@ class SiteBuildTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with self.assertRaises(RuntimeError) as ctx:
-                build.build_site(root, docs, None, root / "out", run_rustdoc=False)
+                build.build_site(root, docs, None, root / "out")
             self.assertIn("missing anchor #does-not-exist", str(ctx.exception))
 
     def test_slugify_preserves_underscores_in_identifiers(self) -> None:
@@ -186,7 +187,7 @@ class SiteBuildTests(unittest.TestCase):
                 encoding="utf-8",
             )
             out = root / "out"
-            build.build_site(root, docs, None, out, run_rustdoc=False)
+            build.build_site(root, docs, None, out)
 
             intro_html = (out / "language" / "01-intro.html").read_text(encoding="utf-8")
             self.assertNotIn("introduction.html", intro_html)
