@@ -86,8 +86,16 @@ class SiteBuildTests(unittest.TestCase):
             rag = Path(tmp) / "runvil-plugin-rag"
             rag_docs = rag / "crates" / "plugin-rag" / "docs"
             (rag_docs / "tools").mkdir(parents=True)
-            (rag_docs / "plugin-rag.md").write_text("# RAG\n\nUse `rag.context`.\n", encoding="utf-8")
-            (rag_docs / "tools" / "query.md").write_text("# Retrieve\n\nFilter by ID.\n", encoding="utf-8")
+            (rag_docs / "plugin-rag.md").write_text(
+                "# RAG\n\nUse `rag.context`. See [query](tools/query.md#retrieve).\n", encoding="utf-8"
+            )
+            (rag_docs / "tools" / "query.md").write_text(
+                "# Retrieve\n\nFilter by ID. [Create](./create.md) a [collection](../plugin-rag.md).\n"
+                "![Hits](hits.png)\n\n`[code](create.md)`\n",
+                encoding="utf-8",
+            )
+            (rag_docs / "tools" / "create.md").write_text("# Create\n", encoding="utf-8")
+            (rag_docs / "tools" / "hits.png").write_bytes(b"results")
             built = build.build_site(
                 root,
                 docs,
@@ -104,8 +112,12 @@ class SiteBuildTests(unittest.TestCase):
             self.assertEqual((out / "reference" / "mcp.png").read_bytes(), b"tools")
             rag_page = (out / "reference" / "pack-rag.html").read_text(encoding="utf-8")
             self.assertIn("rag.context", rag_page)
-            self.assertIn("rag-query.html", rag_page)
-            self.assertIn("Filter by ID.", (out / "reference" / "rag-query.html").read_text(encoding="utf-8"))
+            self.assertIn('href="rag-query.html#retrieve"', rag_page)
+            query = (out / "reference" / "rag-query.html").read_text(encoding="utf-8")
+            self.assertIn('href="rag-create.html">Create</a>', query)
+            self.assertIn('href="pack-rag.html">collection</a>', query)
+            self.assertIn("[code](create.md)", query)
+            self.assertEqual((out / "reference" / "hits.png").read_bytes(), b"results")
 
             landing_html = (out / "index.html").read_text(encoding="utf-8")
             self.assertNotIn("API reference", landing_html)

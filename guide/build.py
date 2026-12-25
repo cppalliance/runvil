@@ -567,6 +567,18 @@ def read_core_chapter(path: Path) -> str:
     return "".join(lines)
 
 
+def read_rag_chapter(path: Path, names: dict[str, str]) -> str:
+    """Resolve sibling links to the names used by the flat reference book."""
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    for i, line in unfenced_lines(lines):
+        lines[i] = re.sub(
+            r"(`+).+?\1|\]\(([^?#()\s]+\.md)(?=[?#)])",
+            lambda m: m[0] if m[1] else "](" + names.get(m[2].removeprefix("./"), m[2]),
+            line,
+        )
+    return "".join(lines)
+
+
 def read_reference_book(
     core_root: Path | None,
     std_root: Path | None,
@@ -643,19 +655,23 @@ def read_reference_book(
         rag_docs = rag_root / "crates" / "plugin-rag" / "docs"
         prelude = rag_docs / "plugin-rag.md"
         if prelude.is_file():
-            asset_dirs.append(rag_docs)
+            tools = rag_docs / "tools"
+            asset_dirs.extend((rag_docs, tools))
+            notes = sorted(tools.glob("*.md"))
+            tool_links = {p.name: f"rag-{p.name}" for p in notes}
+            pack_links = {f"tools/{name}": target for name, target in tool_links.items()}
             chapters.append(Chapter(
                 html_name="pack-rag.html",
                 title="rag (Pack)",
-                raw_markdown=prelude.read_text(encoding="utf-8"),
+                raw_markdown=read_rag_chapter(prelude, pack_links),
                 group="Built-in Packs",
             ))
-            tools = rag_docs / "tools"
-            for p in sorted(tools.glob("*.md")):
+            tool_links["../plugin-rag.md"] = "pack-rag.md"
+            for p in notes:
                 chapters.append(Chapter(
                     html_name=f"rag-{p.stem}.html",
                     title=f"rag/{p.stem}",
-                    raw_markdown=p.read_text(encoding="utf-8"),
+                    raw_markdown=read_rag_chapter(p, tool_links),
                     group="Retrieval Tools (rag/*)",
                 ))
 
