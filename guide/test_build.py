@@ -79,6 +79,10 @@ class SiteBuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root, docs, core, agent, pstd, pweb, purls = self._make_fake_tree(Path(tmp))
             out = root / "out"
+            mcp = Path(tmp) / "runvil-plugin-mcp"
+            (mcp / "docs").mkdir(parents=True)
+            (mcp / "docs" / "plugin-mcp.md").write_text("# MCP\n\n![Tools](mcp.png)\n", encoding="utf-8")
+            (mcp / "docs" / "mcp.png").write_bytes(b"tools")
             built = build.build_site(
                 root,
                 docs,
@@ -88,8 +92,10 @@ class SiteBuildTests(unittest.TestCase):
                 plugin_std_root=pstd,
                 plugin_web_root=pweb,
                 plugin_urls_root=purls,
+                plugin_mcp_root=mcp,
             )
             self.assertEqual(built, out)
+            self.assertEqual((out / "reference" / "mcp.png").read_bytes(), b"tools")
 
             landing_html = (out / "index.html").read_text(encoding="utf-8")
             self.assertNotIn("API reference", landing_html)

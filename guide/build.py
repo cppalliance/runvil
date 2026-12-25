@@ -629,6 +629,7 @@ def read_reference_book(
     if mcp_root is not None:
         mcp_doc = mcp_root / "docs" / "plugin-mcp.md"
         if mcp_doc.is_file():
+            asset_dirs.append(mcp_doc.parent)
             chapters.append(Chapter(
                 html_name="pack-mcp.html",
                 title="mcp (Agent Pack)",
