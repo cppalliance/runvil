@@ -26,6 +26,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -458,9 +459,9 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
     return "\n".join(parts), headings
 
 
-def first_h1(raw: str) -> str | None:
+def unfenced_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
     in_fence: tuple[str, int] | None = None
-    for line in raw.lstrip("\ufeff").splitlines():
+    for i, line in enumerate(lines):
         m_fence = re.match(r"^(`{3,}|~{3,})", line)
         if m_fence:
             marker = m_fence.group(1)
@@ -469,8 +470,12 @@ def first_h1(raw: str) -> str | None:
             elif marker[0] == in_fence[0] and len(marker) >= in_fence[1] and line.strip() == marker:
                 in_fence = None
             continue
-        if in_fence is not None:
-            continue
+        if in_fence is None:
+            yield i, line
+
+
+def first_h1(raw: str) -> str | None:
+    for _, line in unfenced_lines(raw.lstrip("\ufeff").splitlines()):
         if line.startswith("# "):
             cand = line[2:].strip()
             if cand:
@@ -558,6 +563,18 @@ def read_cli_book(agent_root: Path | None) -> BookMeta | None:
     )
 
 
+def read_core_chapter(path: Path) -> str:
+    """Resolve links out of Core's docs directory before either export."""
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    for i, line in unfenced_lines(lines):
+        lines[i] = re.sub(
+            r"(`+).+?\1|\]\(\.\./(?!\.\./)",
+            lambda m: m[0] if m[1] else "](https://github.com/cppalliance/runvil-core/blob/master/",
+            line,
+        )
+    return "".join(lines)
+
+
 def read_reference_book(
     core_root: Path | None,
     std_root: Path | None,
@@ -573,10 +590,11 @@ def read_reference_book(
         for src_name, html_name, title in (
             ("language.md", "language.html", "Language Specification"),
             ("practices.md", "practices.html", "Prompting Best Practices"),
+            ("inference.md", "inference.html", "Rust Inference"),
         ):
             p = cdocs / src_name
             if p.is_file():
-                chapters.append(Chapter(html_name=html_name, title=title, raw_markdown=p.read_text(encoding="utf-8"), group="Core Reference"))
+                chapters.append(Chapter(html_name=html_name, title=title, raw_markdown=read_core_chapter(p), group="Core Reference"))
 
         engine_dir = cdocs / "engine"
         if engine_dir.is_dir():
