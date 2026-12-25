@@ -83,6 +83,11 @@ class SiteBuildTests(unittest.TestCase):
             (mcp / "docs").mkdir(parents=True)
             (mcp / "docs" / "plugin-mcp.md").write_text("# MCP\n\n![Tools](mcp.png)\n", encoding="utf-8")
             (mcp / "docs" / "mcp.png").write_bytes(b"tools")
+            rag = Path(tmp) / "runvil-plugin-rag"
+            rag_docs = rag / "crates" / "plugin-rag" / "docs"
+            (rag_docs / "tools").mkdir(parents=True)
+            (rag_docs / "plugin-rag.md").write_text("# RAG\n\nUse `rag.context`.\n", encoding="utf-8")
+            (rag_docs / "tools" / "query.md").write_text("# Retrieve\n\nFilter by ID.\n", encoding="utf-8")
             built = build.build_site(
                 root,
                 docs,
@@ -93,9 +98,14 @@ class SiteBuildTests(unittest.TestCase):
                 plugin_web_root=pweb,
                 plugin_urls_root=purls,
                 plugin_mcp_root=mcp,
+                plugin_rag_root=rag,
             )
             self.assertEqual(built, out)
             self.assertEqual((out / "reference" / "mcp.png").read_bytes(), b"tools")
+            rag_page = (out / "reference" / "pack-rag.html").read_text(encoding="utf-8")
+            self.assertIn("rag.context", rag_page)
+            self.assertIn("rag-query.html", rag_page)
+            self.assertIn("Filter by ID.", (out / "reference" / "rag-query.html").read_text(encoding="utf-8"))
 
             landing_html = (out / "index.html").read_text(encoding="utf-8")
             self.assertNotIn("API reference", landing_html)

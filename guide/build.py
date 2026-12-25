@@ -33,6 +33,7 @@ AGENT_VAR = "RUNVIL_AGENT"
 PLUGIN_STD_VAR = "RUNVIL_PLUGIN_STD"
 PLUGIN_WEB_VAR = "RUNVIL_PLUGIN_WEB"
 PLUGIN_MCP_VAR = "RUNVIL_PLUGIN_MCP"
+PLUGIN_RAG_VAR = "RUNVIL_PLUGIN_RAG"
 PLUGIN_URLS_VAR = "RUNVIL_PLUGIN_URLS"
 
 DOCS_BOOKS: tuple[tuple[str, str, str, str], ...] = (
@@ -572,6 +573,7 @@ def read_reference_book(
     web_root: Path | None,
     urls_root: Path | None,
     mcp_root: Path | None = None,
+    rag_root: Path | None = None,
 ) -> BookMeta | None:
     chapters: list[Chapter] = []
     asset_dirs: list[Path] = []
@@ -637,6 +639,26 @@ def read_reference_book(
                 group="Built-in Packs",
             ))
 
+    if rag_root is not None:
+        rag_docs = rag_root / "crates" / "plugin-rag" / "docs"
+        prelude = rag_docs / "plugin-rag.md"
+        if prelude.is_file():
+            asset_dirs.append(rag_docs)
+            chapters.append(Chapter(
+                html_name="pack-rag.html",
+                title="rag (Pack)",
+                raw_markdown=prelude.read_text(encoding="utf-8"),
+                group="Built-in Packs",
+            ))
+            tools = rag_docs / "tools"
+            for p in sorted(tools.glob("*.md")):
+                chapters.append(Chapter(
+                    html_name=f"rag-{p.stem}.html",
+                    title=f"rag/{p.stem}",
+                    raw_markdown=p.read_text(encoding="utf-8"),
+                    group="Retrieval Tools (rag/*)",
+                ))
+
     if web_root is not None and (web_root / "docs" / "tools").is_dir():
         wtools = web_root / "docs" / "tools"
         asset_dirs.append(wtools)
@@ -686,7 +708,7 @@ def read_reference_book(
         nav_label="Engine & Packs",
         part_title="Engine & Packs Manual",
         title="Engine & Packs Reference",
-        description="Compact specifications for every Lua global (`engine/*`) and built-in Pack (`std`, `web`, `urls`, `lexical`, `mcp`)",
+        description="Compact specifications for every Lua global (`engine/*`) and built-in Pack (`std`, `web`, `urls`, `lexical`, `mcp`, `rag`)",
         chapters=chapters,
         asset_dirs=tuple(asset_dirs),
     )
@@ -1147,6 +1169,7 @@ def build_site(
     plugin_std_root: Path | None = None,
     plugin_web_root: Path | None = None,
     plugin_mcp_root: Path | None = None,
+    plugin_rag_root: Path | None = None,
     plugin_urls_root: Path | None = None,
 ) -> Path:
     guide_dir = root / "guide"
@@ -1170,7 +1193,9 @@ def build_site(
     cli_book = read_cli_book(agent_root)
     if cli_book is not None:
         books.append(cli_book)
-    ref_book = read_reference_book(core_root, plugin_std_root, plugin_web_root, plugin_urls_root, plugin_mcp_root)
+    ref_book = read_reference_book(
+        core_root, plugin_std_root, plugin_web_root, plugin_urls_root, plugin_mcp_root, plugin_rag_root
+    )
     if ref_book is not None:
         books.append(ref_book)
     if "gateway" in docs_books:
@@ -1203,6 +1228,7 @@ def main(argv: list[str] | None = None) -> int:
     agent_root = optional_checkout(root, AGENT_VAR, "runvil-agent", None)
     plugin_std_root = optional_checkout(root, PLUGIN_STD_VAR, "runvil-plugin-std", None)
     plugin_mcp_root = optional_checkout(root, PLUGIN_MCP_VAR, "runvil-plugin-mcp", None)
+    plugin_rag_root = optional_checkout(root, PLUGIN_RAG_VAR, "runvil-plugin-rag", None)
     plugin_web_root = optional_checkout(root, PLUGIN_WEB_VAR, "runvil-plugin-web", None)
     plugin_urls_root = optional_checkout(root, PLUGIN_URLS_VAR, "runvil-plugin-urls", None)
 
@@ -1216,6 +1242,7 @@ def main(argv: list[str] | None = None) -> int:
         plugin_std_root=plugin_std_root,
         plugin_web_root=plugin_web_root,
         plugin_mcp_root=plugin_mcp_root,
+        plugin_rag_root=plugin_rag_root,
         plugin_urls_root=plugin_urls_root,
     )
     print(f"site: built {built}")
