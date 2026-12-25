@@ -107,6 +107,7 @@ class SiteBuildTests(unittest.TestCase):
             self.assertTrue((out / "cli" / "img" / "shot.png").is_file())
             self.assertTrue((out / "gateway" / "01-install.html").is_file())
             self.assertTrue((out / "reference" / "engine-args.html").is_file())
+            self.assertNotIn("inference.html", (out / "reference" / "index.html").read_text(encoding="utf-8"))
             self.assertTrue((out / "reference" / "img" / "arch.png").is_file())
             self.assertTrue((out / "reference" / "pack-urls.html").is_file())
             self.assertTrue((out / "reference" / "web-search.html").is_file())
@@ -114,6 +115,31 @@ class SiteBuildTests(unittest.TestCase):
             std_read = (out / "reference" / "std-read.html").read_text(encoding="utf-8")
             self.assertIn("<h1 id=\"stdread\"><code class=\"inline\">std/read</code></h1>", std_read)
             self.assertNotIn("<script", std_read.lower())
+
+    def test_rust_inference_links_in_reference_and_markdown(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, docs, core, *_ = self._make_fake_tree(Path(tmp))
+            (core / "docs" / "inference.md").write_text(
+                "# One model turn\n\nSee [journal](../decisions/setup.md#resume) "
+                "and [`chat`](../crates-client/examples/chat.rs).\n\n"
+                "Back to [top](#one-model-turn). Keep `[literal](../inline.md)`.\n\n"
+                "```rust\n// [literal](../example.md)\n```\n",
+                encoding="utf-8",
+            )
+            out = build.build_site(root, docs, core, root / "out", run_rustdoc=False)
+            overview = (out / "reference" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="inference.html">Rust Inference</a>', overview)
+            page = (out / "reference" / "inference.html").read_text(encoding="utf-8")
+            export = (out / "runvil-reference-guide.md").read_text(encoding="utf-8")
+            self.assertEqual(export.count("# One model turn"), 1)
+            for target in ("decisions/setup.md#resume", "crates-client/examples/chat.rs"):
+                url = f"https://github.com/cppalliance/runvil-core/blob/master/{target}"
+                self.assertIn(f'href="{url}"', page)
+                self.assertIn(f"]({url})", export)
+            self.assertIn('href="#one-model-turn"', page)
+            for text in (page, export):
+                self.assertIn("[literal](../inline.md)", text)
+                self.assertIn("[literal](../example.md)", text)
 
     def test_broken_anchor_fails_link_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
