@@ -17,6 +17,9 @@ plugin-rag = { path = "../runvil-plugin-rag/crates/plugin-rag" }
 [patch."https://github.com/cppalliance/runvil-plugin-std"]
 plugin-std = { path = "../runvil-plugin-std/crates/plugin-std" }
 
+[patch."https://github.com/cppalliance/runvil-plugin-terminal"]
+plugin-terminal = { path = "../runvil-plugin-terminal" }
+
 [patch."https://github.com/cppalliance/runvil-plugin-urls"]
 plugin-urls = { path = "../runvil-plugin-urls/crates/plugin-urls" }
 

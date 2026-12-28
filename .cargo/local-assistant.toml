@@ -1,18 +1,15 @@
-include = ["local-api.toml"]
+include = ["local-web.toml"]
 
 [patch."https://github.com/cppalliance/runvil-core"]
 runvil-host = { path = "../runvil-core/crates-host/runvil-host" }
 runvil-lua = { path = "../runvil-core/crates-engine/runvil-lua" }
 runvil-types = { path = "../runvil-core/crates/runvil-types" }
 
-[patch."https://github.com/cppalliance/runvil-plugin-bashkit"]
-plugin-bashkit = { path = "../runvil-plugin-bashkit/crates/plugin-bashkit" }
-
 [patch."https://github.com/cppalliance/runvil-plugin-mcp"]
 plugin-mcp-client = { path = "../runvil-plugin-mcp/crates/plugin-mcp-client" }
 
-[patch."https://github.com/cppalliance/runvil-plugin-rag"]
-plugin-rag = { path = "../runvil-plugin-rag/crates/plugin-rag" }
-
 [patch."https://github.com/cppalliance/runvil-plugin-std"]
 plugin-std = { path = "../runvil-plugin-std/crates/plugin-std" }
+
+[patch."https://github.com/cppalliance/runvil-plugin-web"]
+plugin-web = { path = "../runvil-plugin-web/crates/plugin-web" }

@@ -17,6 +17,7 @@ runvil-plugin-mcp/
 runvil-plugin-bashkit/
 runvil-plugin-rag/
 runvil-plugin-std/
+runvil-plugin-terminal/
 runvil-plugin-urls/
 runvil-plugin-web/
 ```
@@ -30,13 +31,13 @@ cargo local-test-all
 cargo local-clippy-all
 ```
 
-Each command runs Cargo in all eleven workspaces with their default features. Check and Clippy cover all targets. The [Rust runner](tools/local/src/main.rs) reports failures by repository, continues through the remaining workspaces and returns a failing exit status if any failed.
+Each command runs Cargo in all twelve workspaces with their default features. Check and Clippy cover all targets. The [Rust runner](tools/local/src/main.rs) reports failures by repository, continues through the remaining workspaces and returns a failing exit status if any failed.
 
 On the first ecosystem run and whenever a workspace's tracked `Cargo.lock` changes, the runner copies that lockfile to `target/local/Cargo.lock` before applying sibling patches. This keeps unrelated dependencies on their pinned versions when compatible. Later runs reuse the development lockfile.
 
 - `runvil-plugin-api` supplies the local SDK and system bindings to Core and the plugins.
 - `runvil-core` supplies the engine and client. Web, Assistant and Agent use local Core crates.
-- `runvil-plugin-mcp`, `runvil-plugin-rag`, `runvil-plugin-std`, `runvil-plugin-urls` and `runvil-plugin-web` run their own suites as well as participating in consumer integration.
+- `runvil-plugin-mcp`, `runvil-plugin-rag`, `runvil-plugin-std`, `runvil-plugin-terminal`, `runvil-plugin-urls` and `runvil-plugin-web` run their own suites as well as participating in consumer integration.
 - `runvil-plugin-bashkit` builds and tests against the local SDK even while Agent has it disabled.
 - `runvil-cloud-providers` builds and tests the model catalog independently. Testing the generator does not publish a catalog or test how consumers use new metadata.
 - `runvil-assistant` checks the assistant workspace against its local Core, Plugin API and plugin checkouts.
