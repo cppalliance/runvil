@@ -8,7 +8,7 @@ lockfile-path = "target/local/Cargo.lock"
 plugin-lexical = { path = "../runvil-core/crates/plugin-lexical" }
 runvil-harness = { path = "../runvil-core/crates-harness/runvil-harness" }
 runvil-host = { path = "../runvil-core/crates-host/runvil-host" }
-runvil-journal = { path = "../runvil-core/crates/runvil-journal" }
+runvil-harness-journal = { path = "../runvil-core/crates-harness/runvil-harness-journal" }
 runvil-types = { path = "../runvil-core/crates/runvil-types" }
 
 [patch."https://github.com/cppalliance/runvil-plugin-rag"]
