@@ -19,6 +19,10 @@ xtask = "run -p build-xtask --"
 # `cargo install vibelight` user. With this name the checkout stays the default
 # here, and `cargo vibelight` runs whichever version is installed.
 outline = "run --release --bin vibelight --manifest-path ../vibelight/Cargo.toml --"
+local-check-all = "run -q --manifest-path tools/local/Cargo.toml --target-dir target/local/tool -- check"
+local-build-all = "run -q --manifest-path tools/local/Cargo.toml --target-dir target/local/tool -- build"
+local-test-all = "run -q --manifest-path tools/local/Cargo.toml --target-dir target/local/tool -- test"
+local-clippy-all = "run -q --manifest-path tools/local/Cargo.toml --target-dir target/local/tool -- clippy"
 
 # Clippy appends a docs-link line to every diagnostic; the lint name already
 # identifies it.
