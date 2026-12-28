@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   fmt:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, runvil]
     steps:
       - uses: actions/checkout@v4
 
@@ -20,12 +20,14 @@ jobs:
         run: cargo fmt --all --check
 
   clippy:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, runvil]
     steps:
       - uses: actions/checkout@v4
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          save-if: ${{ runner.environment == 'github-hosted' }}
 
       - name: Clippy
         env:
@@ -33,7 +35,7 @@ jobs:
         run: cargo clippy --workspace --all-targets --all-features
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, runvil]
     steps:
       - uses: actions/checkout@v4
 
@@ -48,6 +50,8 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          save-if: ${{ runner.environment == 'github-hosted' }}
 
       - name: Test (concurrent via nextest)
         run: cargo nextest run --locked --workspace --all-features
@@ -64,7 +68,7 @@ jobs:
           fi
 
   docs:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, runvil]
     env:
       RUSTDOCFLAGS: -D warnings
     steps:
@@ -72,6 +76,8 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          save-if: ${{ runner.environment == 'github-hosted' }}
 
       - name: Docs
         run: cargo doc --workspace --no-deps --all-features
@@ -79,7 +85,7 @@ jobs:
   # The wording scan reads the rulebooks with Node's own modules, so it
   # needs no install.
   wording:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, runvil]
     steps:
       - uses: actions/checkout@v4
 
@@ -91,7 +97,7 @@ jobs:
         run: node --test tools/docs-claims.mjs
 
   scripts:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, runvil]
     steps:
       - uses: actions/checkout@v4
 
@@ -106,7 +112,7 @@ jobs:
         run: python3 -m unittest discover -s guide -v
 
   workflows:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, runvil]
     steps:
       - uses: actions/checkout@v4
 
@@ -125,7 +131,7 @@ jobs:
           "$RUNNER_TEMP/actionlint"
 
   supply-chain:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, runvil]
     steps:
       - uses: actions/checkout@v4
 
@@ -147,7 +153,7 @@ jobs:
   # job runs on 24.04: the prebuilt cargo-dylint and dylint-link binaries
   # need glibc 2.38 or later.
   dylint:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, runvil]
     steps:
       - uses: actions/checkout@v4
 
@@ -159,6 +165,8 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          save-if: ${{ runner.environment == 'github-hosted' }}
 
       - name: Dylint
         run: cargo dylint --all -- --locked --workspace --all-targets --all-features
@@ -177,7 +185,7 @@ jobs:
   # needs: is a static list, so every newly added job must be added to it
   # or that job bypasses this gate.
   ci-green:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, runvil]
     needs: [fmt, clippy, test, docs, wording, scripts, workflows, supply-chain, dylint]
     if: always()
     steps:
