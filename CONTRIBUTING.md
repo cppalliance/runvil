@@ -47,23 +47,23 @@ The `runvil` installer and website, the `runvil-docs` guide and `runvil-design` 
 
 ## Work in one workspace with local dependencies
 
-For a faster loop, pass the matching config from `../runvil/.cargo/` when running from a consumer repository root. For example, from `runvil-agent`:
+For a faster loop, pass the matching config from `../runvil/.cargo/` and the cwd-relative lockfile override when running from a consumer repository root. For example, from `runvil-agent`:
 
 ```sh
-cargo check --config ../runvil/.cargo/local-agent.toml
-cargo build --config ../runvil/.cargo/local-agent.toml
-cargo test --config ../runvil/.cargo/local-agent.toml
-cargo clippy --config ../runvil/.cargo/local-agent.toml
+cargo check --config ../runvil/.cargo/local-agent.toml --config "resolver.lockfile-path='target/local/Cargo.lock'"
+cargo build --config ../runvil/.cargo/local-agent.toml --config "resolver.lockfile-path='target/local/Cargo.lock'"
+cargo test --config ../runvil/.cargo/local-agent.toml --config "resolver.lockfile-path='target/local/Cargo.lock'"
+cargo clippy --config ../runvil/.cargo/local-agent.toml --config "resolver.lockfile-path='target/local/Cargo.lock'"
 ```
 
-These commands load the chosen `.cargo/local-*.toml` for that invocation. Cargo builds from sibling working trees, including uncommitted edits, using a separate `target/local/Cargo.lock` in each workspace. The first run may fetch Git and registry sources.
+These commands load the chosen `.cargo/local-*.toml` for that invocation and keep the lockfile at `target/local/Cargo.lock` inside the current consumer workspace (passing `resolver.lockfile-path` in a `.cargo/*.toml` file would resolve relative to `../runvil/` instead). Cargo builds from sibling working trees, including uncommitted edits. The first run may fetch Git and registry sources.
 
 ## Check which sources Cargo selected
 
 If Cargo reports an unused patch or a sibling edit seems to have no effect, inspect the local dependency graph:
 
 ```sh
-cargo tree --config ../runvil/.cargo/local-agent.toml
+cargo tree --config ../runvil/.cargo/local-agent.toml --config "resolver.lockfile-path='target/local/Cargo.lock'"
 ```
 
 Look for sibling paths next to Runvil packages. If you see a Git revision instead, check the patch URL, package name and version requirement. The ecosystem runner checks for Runvil Git dependencies before building. When adding a dependency, put its patch in the configuration used by its consumers: [Plugin API](.cargo/local-api.toml), [Web](.cargo/local-web.toml), [Assistant](.cargo/local-assistant.toml) or [Agent](.cargo/local-agent.toml). Agent includes Web's configuration, which includes the API patches.

@@ -1,9 +1,6 @@
 # Loaded only by the local runner. Paths start at the workspace repository root.
 include = ["local-web.toml"]
 
-[resolver]
-lockfile-path = "target/local/Cargo.lock"
-
 [patch."https://github.com/cppalliance/runvil-core"]
 plugin-lexical = { path = "../runvil-core/crates/plugin-lexical" }
 runvil-harness = { path = "../runvil-core/crates-harness/runvil-harness" }
