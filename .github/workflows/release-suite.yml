@@ -42,7 +42,7 @@ on:
         default: "whisper-lib-b4938"
         type: string
       publish-nightly:
-        description: "Publish as rolling nightly prerelease"
+        description: "Publish as rolling suite-nightly prerelease"
         required: false
         default: false
         type: boolean
@@ -79,7 +79,7 @@ jobs:
             version="${tag#v}"
           elif [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$INPUT_NIGHTLY" = "true" ]; then
             mode="nightly"
-            tag="nightly"
+            tag="suite-nightly"
             version="$ws_version"
           else
             mode="dry-run"
@@ -249,15 +249,22 @@ jobs:
         env:
           PLATFORM: ${{ matrix.platform }}
           VERSION: ${{ needs.prepare.outputs.version }}
+          MODE: ${{ needs.prepare.outputs.mode }}
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/suite-out"
           mkdir -p "$out"
           py_bin="python3"
           command -v "$py_bin" >/dev/null 2>&1 || py_bin="python"
+          if [ "$MODE" = "nightly" ]; then
+            nightly_flag="--nightly"
+          else
+            nightly_flag=""
+          fi
           "$py_bin" .github/installers/build-suite.py \
             --platform "$PLATFORM" \
             --version "$VERSION" \
+            $nightly_flag \
             --assets "$RUNNER_TEMP/suite-assets" \
             --repo-root "$PWD" \
             --icons-dir "$PWD/workshop-icons/crates/workshop/desktop/icons" \

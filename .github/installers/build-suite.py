@@ -127,6 +127,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--platform", required=True, choices=["windows", "macos-arm", "macos-intel", "linux", "linux-arm"])
     parser.add_argument("--version", required=True)
+    parser.add_argument("--nightly", action="store_true")
     parser.add_argument("--assets", required=True, type=Path)
     parser.add_argument("--repo-root", required=True, type=Path)
     parser.add_argument("--icons-dir", required=True, type=Path)
@@ -147,13 +148,15 @@ def main() -> None:
     is_mac = plat.startswith("macos")
     is_linux = plat.startswith("linux")
 
+    prefix = "Runvil-Suite-Nightly" if args.nightly else "Runvil-Suite"
+    title = "Runvil Suite Nightly" if args.nightly else f"Runvil Suite {version}"
     target_dir = "@ApplicationsDir@/Runvil" if is_mac else "@HomeDir@/Runvil"
     installer_names = {
-        "windows": "Runvil-Suite_x64-setup.exe",
-        "macos-arm": "Runvil-Suite_aarch64-setup.dmg",
-        "macos-intel": "Runvil-Suite_x64-setup.dmg",
-        "linux": "Runvil-Suite_amd64-setup.run",
-        "linux-arm": "Runvil-Suite_aarch64-setup.run",
+        "windows": f"{prefix}_x64-setup.exe",
+        "macos-arm": f"{prefix}_aarch64-setup.dmg",
+        "macos-intel": f"{prefix}_x64-setup.dmg",
+        "linux": f"{prefix}_amd64-setup.run",
+        "linux-arm": f"{prefix}_aarch64-setup.run",
     }
     license_file = root / "LICENSE"
     ifw_assets = root / "crates" / "build-installer" / "ifw" / "config"
@@ -187,9 +190,9 @@ def main() -> None:
             cfg / "config.xml",
             f"""<?xml version="1.0" encoding="UTF-8"?>
 <Installer>
-    <Name>Runvil Suite</Name>
+    <Name>{"Runvil Suite Nightly" if args.nightly else "Runvil Suite"}</Name>
     <Version>{version}</Version>
-    <Title>Runvil Suite {version}</Title>
+    <Title>{title}</Title>
     <Publisher>The C++ Alliance, Inc.</Publisher>
     <ProductUrl>https://github.com/cppalliance/runvil</ProductUrl>
     <TargetDir>{target_dir}</TargetDir>
@@ -441,7 +444,7 @@ Component.prototype.createOperations = function () {{
             run(["codesign", "--force", "--sign", "-", str(app_path)])
             run([
                 "hdiutil", "create",
-                "-volname", f"Runvil Suite {version}",
+                "-volname", title,
                 "-srcfolder", str(dmg_dir),
                 "-fs", "HFS+",
                 "-format", "UDZO",
