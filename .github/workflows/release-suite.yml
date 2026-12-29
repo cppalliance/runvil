@@ -1,7 +1,8 @@
 name: Release Suite
 
-# Assembles Runvil Suite from the published releases of Workshop, Assistant,
-# Agent, TeachPad, and the speech assets (models + whisper.cpp runtime libs).
+# Builds offline Qt IFW Runvil Suite installers with component checkboxes for
+# Workshop, Assistant (Windows x64), Agent CLI, TeachPad (except Linux ARM64),
+# and Speech (models + platform whisper.cpp runtime, plus optional CUDA).
 on:
   push:
     tags:
@@ -54,12 +55,147 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  assemble:
+  prepare:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      mode: ${{ steps.resolve.outputs.mode }}
+      tag: ${{ steps.resolve.outputs.tag }}
     steps:
-      - name: Gather and archive Runvil Suite components
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - id: resolve
+        shell: bash
+        env:
+          INPUT_NIGHTLY: ${{ inputs.publish-nightly }}
+        run: |
+          set -euo pipefail
+          ws_version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])')"
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            mode="release"
+            tag="$GITHUB_REF_NAME"
+            version="${tag#v}"
+          elif [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$INPUT_NIGHTLY" = "true" ]; then
+            mode="nightly"
+            tag="nightly"
+            version="$ws_version"
+          else
+            mode="dry-run"
+            tag=""
+            version="$ws_version"
+          fi
+          {
+            echo "version=$version"
+            echo "mode=$mode"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-latest
+            ifw-archive: windows_x86/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-win-x64.7z
+            ifw-sha256: f97a2911755d0d7022e12b1e87eafa130e4a22ab3bacbc49d47b314e89983b6f
+            whisper-cpu: whisper-b4938-windows-x86_64.zip
+            whisper-cuda: whisper-b4938-windows-x86_64-cuda.zip
+            agent-asset: runvil-x86_64-pc-windows-msvc.zip
+            workshop-pattern: "Runvil_*_x64-setup.exe"
+            assistant-asset: runvil-assistant-x86_64-pc-windows-msvc.zip
+            teachpad-pattern: "TeachPad_*_x64-setup.exe"
+          - platform: macos-arm
+            runner: macos-latest
+            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612161302ifw-mac-universal.7z
+            ifw-sha256: 620966823f0bc4bdb657b906b75d4c6e1991161d17ff57d3e95fe31d2bc18fe0
+            whisper-cpu: whisper-b4938-macos-aarch64-metal.zip
+            whisper-cuda: ""
+            agent-asset: runvil-aarch64-apple-darwin.tar.gz
+            workshop-pattern: "Runvil-Workshop_aarch64.dmg"
+            assistant-asset: ""
+            teachpad-pattern: "TeachPad_*_aarch64.dmg"
+          - platform: macos-intel
+            runner: macos-latest
+            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612161302ifw-mac-universal.7z
+            ifw-sha256: 620966823f0bc4bdb657b906b75d4c6e1991161d17ff57d3e95fe31d2bc18fe0
+            whisper-cpu: whisper-b4938-macos-x86_64.zip
+            whisper-cuda: ""
+            agent-asset: runvil-x86_64-apple-darwin.tar.gz
+            workshop-pattern: "Runvil-Workshop_x64.dmg"
+            assistant-asset: ""
+            teachpad-pattern: "TeachPad_*_x64.dmg"
+          - platform: linux
+            runner: ubuntu-22.04
+            ifw-archive: linux_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-linux-x64.7z
+            ifw-sha256: 99da2da1ea1ada93e2e7229007b78a5bb4b9015c0a2f17bf6aa72e957114e044
+            whisper-cpu: whisper-b4938-linux-x86_64.zip
+            whisper-cuda: whisper-b4938-linux-x86_64-cuda.zip
+            agent-asset: runvil-x86_64-unknown-linux-gnu.tar.gz
+            workshop-pattern: "Runvil_*_amd64.AppImage"
+            assistant-asset: ""
+            teachpad-pattern: "TeachPad_*_amd64.AppImage"
+          - platform: linux-arm
+            runner: ubuntu-24.04-arm
+            ifw-archive: linux_arm64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-linux-arm64.7z
+            ifw-sha256: 86619cc489e7b17b991a4d2b8886e804f23b149f11904edae86866df2c16dafb
+            whisper-cpu: whisper-b4938-linux-aarch64.zip
+            whisper-cuda: ""
+            agent-asset: runvil-aarch64-unknown-linux-gnu.tar.gz
+            workshop-pattern: "Runvil_*_aarch64.AppImage"
+            assistant-asset: ""
+            teachpad-pattern: ""
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install Linux dependencies
+        if: startsWith(matrix.platform, 'linux')
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            p7zip-full libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 \
+            libxcb-xfixes0 libxcb-xkb1 libxcb-util1 libfontconfig1 libfreetype6 libdbus-1-3
+
+      - name: Install Qt IFW 4.11.1
+        shell: bash
+        env:
+          ARCHIVE: ${{ matrix.ifw-archive }}
+          REQUIRED: ${{ matrix.ifw-sha256 }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/qtifw.7z"
+          curl --fail --location --retry 3 -o "$archive" "https://download.qt.io/online/qtsdkrepository/$ARCHIVE"
+          if [ "$RUNNER_OS" = macOS ]; then
+            actual="$(shasum -a 256 "$archive" | cut -d ' ' -f 1)"
+          else
+            actual="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+          fi
+          [ "$actual" = "$REQUIRED" ] || { echo "Qt IFW SHA-256 mismatch: got $actual, expected $REQUIRED"; exit 1; }
+          dir="$RUNNER_TEMP/qtifw"
+          mkdir -p "$dir"
+          if [ "$RUNNER_OS" = macOS ]; then
+            bsdtar -xf "$archive" -C "$dir"
+          else
+            7z x -o"$dir" "$archive" > /dev/null
+          fi
+          if [ "$RUNNER_OS" = Windows ]; then
+            found="$(find "$dir" -path '*/bin/binarycreator.exe' -type f | head -n 1)"
+          else
+            found="$(find "$dir" -path '*/bin/binarycreator' -type f | head -n 1)"
+          fi
+          [ -n "$found" ] || { echo "Qt IFW binarycreator not found in $dir"; exit 1; }
+          echo "QTIFWDIR=$(dirname "$(dirname "$found")")" >> "$GITHUB_ENV"
+
+      - name: Download component assets
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -70,50 +206,130 @@ jobs:
           TEACHPAD_TAG: ${{ inputs.teachpad-tag || 'teachpad-nightly' }}
           SPEECH_MODELS_TAG: ${{ inputs.speech-models-tag || 'speech-models-b4938' }}
           WHISPER_LIB_TAG: ${{ inputs.whisper-lib-tag || 'whisper-lib-b4938' }}
+          WORKSHOP_PATTERN: ${{ matrix.workshop-pattern }}
+          ASSISTANT_ASSET: ${{ matrix.assistant-asset }}
+          AGENT_ASSET: ${{ matrix.agent-asset }}
+          TEACHPAD_PATTERN: ${{ matrix.teachpad-pattern }}
+          WHISPER_CPU: ${{ matrix.whisper-cpu }}
+          WHISPER_CUDA: ${{ matrix.whisper-cuda }}
         run: |
           set -euo pipefail
-          mkdir -p suite upload
-          echo "# Runvil Suite" > upload/COMPONENTS.md
-          echo >> upload/COMPONENTS.md
-          for spec in \
-            "workshop:$WORKSHOP_TAG:tgz" \
-            "assistant:$ASSISTANT_TAG:tgz" \
-            "agent:$AGENT_TAG:tgz" \
-            "teachpad:$TEACHPAD_TAG:tgz" \
-            "speech-models:$SPEECH_MODELS_TAG:tar" \
-            "whisper-lib:$WHISPER_LIB_TAG:tar"; do
-            IFS=':' read -r name tag fmt <<< "$spec"
-            gh release view "$tag" >/dev/null
-            mkdir -p "suite/$name"
-            gh release download "$tag" --dir "suite/$name" --pattern '*'
-            if [ "$fmt" = "tar" ]; then
-              tar -cf "upload/runvil-suite-${name}.tar" -C "suite/$name" .
-            else
-              tar -czf "upload/runvil-suite-${name}.tar.gz" -C "suite/$name" .
-            fi
-            rm -rf "suite/$name"
-            echo "- $name: $tag" >> upload/COMPONENTS.md
-          done
-          (cd upload && sha256sum * | sort -k2 > SHA256SUMS)
-          ls -lh upload
+          assets="$RUNNER_TEMP/suite-assets"
+          mkdir -p "$assets"
+          gh release download "$WORKSHOP_TAG" --dir "$assets" --pattern "$WORKSHOP_PATTERN"
+          if [ -n "$ASSISTANT_ASSET" ]; then
+            gh release download "$ASSISTANT_TAG" --dir "$assets" --pattern "$ASSISTANT_ASSET"
+          fi
+          gh release download "$AGENT_TAG" --dir "$assets" --pattern "$AGENT_ASSET"
+          if [ -n "$TEACHPAD_PATTERN" ]; then
+            gh release download "$TEACHPAD_TAG" --dir "$assets" --pattern "$TEACHPAD_PATTERN"
+          fi
+          gh release download "$SPEECH_MODELS_TAG" --dir "$assets" --pattern "ggml-*.bin"
+          gh release download "$WHISPER_LIB_TAG" --dir "$assets" --pattern "$WHISPER_CPU"
+          if [ -n "$WHISPER_CUDA" ]; then
+            gh release download "$WHISPER_LIB_TAG" --dir "$assets" --pattern "$WHISPER_CUDA"
+          fi
+          ls -lh "$assets"
+
+      - name: Check out Workshop icons
+        uses: actions/checkout@v5
+        with:
+          repository: cppalliance/runvil-workshop
+          path: workshop-icons
+          sparse-checkout: crates/workshop/desktop/icons
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Build Runvil Suite installer
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/suite-out"
+          mkdir -p "$out"
+          py_bin="python3"
+          command -v "$py_bin" >/dev/null 2>&1 || py_bin="python"
+          "$py_bin" .github/installers/build-suite.py \
+            --platform "$PLATFORM" \
+            --version "$VERSION" \
+            --assets "$RUNNER_TEMP/suite-assets" \
+            --repo-root "$PWD" \
+            --icons-dir "$PWD/workshop-icons/crates/workshop/desktop/icons" \
+            --qtifw-dir "$QTIFWDIR" \
+            --output-dir "$out"
+          ls -lh "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: suite-${{ matrix.platform }}
+          path: ${{ runner.temp }}/suite-out/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [prepare, build]
+    if: github.repository == 'cppalliance/runvil' && needs.prepare.outputs.mode != 'dry-run'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: suite-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Write notes and checksums
+        shell: bash
+        env:
+          WORKSHOP_TAG: ${{ inputs.workshop-tag || 'workshop-nightly' }}
+          ASSISTANT_TAG: ${{ inputs.assistant-tag || 'assistant-nightly' }}
+          AGENT_TAG: ${{ inputs.agent-tag || 'agent-nightly' }}
+          TEACHPAD_TAG: ${{ inputs.teachpad-tag || 'teachpad-nightly' }}
+          SPEECH_MODELS_TAG: ${{ inputs.speech-models-tag || 'speech-models-b4938' }}
+          WHISPER_LIB_TAG: ${{ inputs.whisper-lib-tag || 'whisper-lib-b4938' }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<EOF
+          # Runvil Suite
+
+          Unified offline installers with selectable components:
+
+          - **Workshop:** \`$WORKSHOP_TAG\`
+          - **Assistant (Windows x64):** \`$ASSISTANT_TAG\`
+          - **Agent CLI:** \`$AGENT_TAG\`
+          - **TeachPad (Windows x64, macOS, Linux x64):** \`$TEACHPAD_TAG\`
+          - **Speech models:** \`$SPEECH_MODELS_TAG\`
+          - **Whisper runtime (optional CUDA on Windows/Linux x64):** \`$WHISPER_LIB_TAG\`
+          EOF
+          (cd release-assets && sha256sum * | sort -k2 > SHA256SUMS)
+          ls -lh release-assets
 
       - name: Publish Runvil Suite release
-        if: github.repository == 'cppalliance/runvil' && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.publish-nightly == true)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          EVENT: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
+          MODE: ${{ needs.prepare.outputs.mode }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           set -euo pipefail
-          if [ "$EVENT" = "push" ]; then
-            gh release create "$REF_NAME" upload/* --verify-tag --title "Runvil Suite $REF_NAME" --notes-file upload/COMPONENTS.md --latest=true
-          else
-            if gh release view nightly >/dev/null 2>&1; then
-              gh release upload nightly upload/* --clobber
-              gh release edit nightly --prerelease --latest=false --notes-file upload/COMPONENTS.md
+          if [ "$MODE" = "nightly" ]; then
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              # Replace old tarball assets cleanly so only installers stay.
+              for old in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
+                gh release delete-asset "$TAG" "$old" --yes
+              done
+              gh release upload "$TAG" release-assets/* --clobber
+              gh release edit "$TAG" --prerelease --latest=false --title "Runvil Suite Nightly" --notes-file release-notes.md
             else
-              gh release create nightly upload/* --target "$GITHUB_SHA" --title "Runvil Suite Nightly" --prerelease --latest=false --notes-file upload/COMPONENTS.md
+              gh release create "$TAG" release-assets/* --target "$GITHUB_SHA" --title "Runvil Suite Nightly" --prerelease --latest=false --notes-file release-notes.md
             fi
+          else
+            gh release create "$TAG" release-assets/* --verify-tag --title "Runvil Suite $TAG" --notes-file release-notes.md --latest=true
           fi
