@@ -1,0 +1,106 @@
+name: Release Suite
+
+# Assembles Runvil Suite from the published/pinned releases of Agent,
+# Workshop, Assistant, and TeachPad (speech remains an on-demand download).
+on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+    inputs:
+      agent-tag:
+        description: "Agent release tag to bundle (default: agent-nightly)"
+        required: false
+        default: "agent-nightly"
+        type: string
+      workshop-tag:
+        description: "Workshop release tag to bundle (default: workshop-latest)"
+        required: false
+        default: "workshop-latest"
+        type: string
+      assistant-tag:
+        description: "Assistant release tag to bundle (default: assistant-nightly)"
+        required: false
+        default: "assistant-nightly"
+        type: string
+      teachpad-tag:
+        description: "TeachPad release tag to bundle (default: teachpad-nightly)"
+        required: false
+        default: "teachpad-nightly"
+        type: string
+      publish-nightly:
+        description: "Publish as rolling nightly prerelease"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-suite-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Gather product release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGENT_TAG: ${{ inputs.agent-tag || 'agent-nightly' }}
+          WORKSHOP_TAG: ${{ inputs.workshop-tag || 'workshop-latest' }}
+          ASSISTANT_TAG: ${{ inputs.assistant-tag || 'assistant-nightly' }}
+          TEACHPAD_TAG: ${{ inputs.teachpad-tag || 'teachpad-nightly' }}
+        run: |
+          set -euo pipefail
+          mkdir -p suite
+          for pair in \
+            "agent:$AGENT_TAG" \
+            "workshop:$WORKSHOP_TAG" \
+            "assistant:$ASSISTANT_TAG" \
+            "teachpad:$TEACHPAD_TAG"; do
+            name="${pair%%:*}"
+            tag="${pair#*:}"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              mkdir -p "suite/$name"
+              gh release download "$tag" --dir "suite/$name" --pattern '*'
+              echo "- $name: $tag" >> suite/COMPONENTS.md
+            else
+              echo "::warning::Release tag '$tag' for $name does not exist yet; skipping"
+              echo "- $name: missing ($tag)" >> suite/COMPONENTS.md
+            fi
+          done
+          (cd suite && find . -type f ! -name 'SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+
+      - name: Publish Runvil Suite release
+        if: github.repository == 'cppalliance/runvil' && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.publish-nightly == true)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p upload
+          cp suite/COMPONENTS.md suite/SHA256SUMS upload/
+          for sub in suite/*/; do
+            [ -d "$sub" ] || continue
+            name="$(basename "$sub")"
+            tar -czf "upload/runvil-suite-${name}.tar.gz" -C "$sub" .
+          done
+          if [ "$EVENT" = "push" ]; then
+            gh release create "$REF_NAME" upload/* --verify-tag --title "Runvil Suite $REF_NAME" --notes-file suite/COMPONENTS.md --latest=true
+          else
+            if gh release view nightly >/dev/null 2>&1; then
+              gh release upload nightly upload/* --clobber
+              gh release edit nightly --prerelease --latest=false --notes-file suite/COMPONENTS.md
+            else
+              gh release create nightly upload/* --target "$GITHUB_SHA" --title "Runvil Suite Nightly" --prerelease --latest=false --notes-file suite/COMPONENTS.md
+            fi
+          fi

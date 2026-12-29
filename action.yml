@@ -1,0 +1,48 @@
+name: "Setup runvil"
+author: "The C++ Alliance"
+description: "Download a verified prebuilt runvil binary from GitHub Releases and add it to PATH."
+branding:
+  icon: "terminal"
+  color: "blue"
+inputs:
+  version:
+    description: "Release tag to install (for example v0.1.0), or latest"
+    required: false
+    default: "latest"
+outputs:
+  binary-path:
+    description: "Absolute path to the installed runvil binary"
+    value: ${{ steps.install-unix.outputs.binary-path || steps.install-windows.outputs.binary-path }}
+runs:
+  using: "composite"
+  steps:
+    - name: Install runvil (Unix)
+      id: install-unix
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        RUNVIL_ACTION_PATH: ${{ github.action_path }}
+        RUNVIL_AGENT_VERSION: ${{ inputs.version }}
+        RUNVIL_NO_MODIFY_PATH: "1"
+      run: |
+        set -euo pipefail
+        install_dir="$(mktemp -d "${RUNNER_TEMP}/runvil.XXXXXX")"
+        RUNVIL_INSTALL_DIR="${install_dir}" sh "${RUNVIL_ACTION_PATH}/install.sh"
+        echo "${install_dir}" >> "$GITHUB_PATH"
+        echo "binary-path=${install_dir}/runvil" >> "$GITHUB_OUTPUT"
+
+    - name: Install runvil (Windows)
+      id: install-windows
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        RUNVIL_ACTION_PATH: ${{ github.action_path }}
+        RUNVIL_AGENT_VERSION: ${{ inputs.version }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $installDir = Join-Path $env:RUNNER_TEMP ("runvil-" + [System.Guid]::NewGuid().ToString("N"))
+        $env:RUNVIL_INSTALL_DIR = $installDir
+        & (Join-Path $env:RUNVIL_ACTION_PATH "install.ps1") -NoModifyPath
+        Add-Content -Path $env:GITHUB_PATH -Value $installDir
+        $bin = Join-Path $installDir "runvil.exe"
+        Add-Content -Path $env:GITHUB_OUTPUT -Value "binary-path=$bin"

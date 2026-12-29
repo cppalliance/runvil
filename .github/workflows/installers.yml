@@ -29,7 +29,7 @@ run-name: Runvil installers (${{ github.event_name == 'push' && github.ref_name 
 on:
   push:
     tags:
-      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "workshop-v[0-9]+.[0-9]+.[0-9]+"
   workflow_dispatch:
     inputs:
       workshop-ref:
@@ -87,9 +87,9 @@ jobs:
           case "$GITHUB_EVENT_NAME" in
             push)
               mode=release
-              [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
-                { echo "release tag $GITHUB_REF_NAME must be vX.Y.Z"; exit 1; }
-              tag_version="${GITHUB_REF_NAME#v}"
+              [[ "$GITHUB_REF_NAME" =~ ^workshop-v[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+                { echo "release tag $GITHUB_REF_NAME must be workshop-vX.Y.Z"; exit 1; }
+              tag_version="${GITHUB_REF_NAME#workshop-v}"
               [ "$tag_version" = "$version" ] ||
                 { echo "tag $GITHUB_REF_NAME names version $tag_version, but the workspace version in Cargo.toml is $version"; exit 1; }
               ;;
@@ -692,9 +692,9 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: Runvil ${{ github.ref_name }}
+          name: Runvil Workshop ${{ github.ref_name }}
           body_path: ${{ runner.temp }}/notes/release-notes.md
-          make_latest: true
+          make_latest: false
           files: dist/*
 
       # Copies made only after the release exists: latest.json names the

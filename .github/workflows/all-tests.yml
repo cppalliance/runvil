@@ -14,11 +14,6 @@ name: All tests
 
 on:
   workflow_dispatch:
-    inputs:
-      stt-miri:
-        description: Also run the Gateway's STT Miri workflow (up to about 31 minutes)
-        type: boolean
-        default: false
 
 # A second click waits until the first run has finished.
 concurrency:
@@ -43,8 +38,4 @@ jobs:
       - name: Start every workflow and summarize the runs
         env:
           GH_TOKEN: ${{ secrets.RUNVIL_ALL_TESTS_TOKEN }}
-          STT_MIRI: ${{ inputs.stt-miri }}
-        run: |
-          args=()
-          if [ "$STT_MIRI" = true ]; then args+=(--extra stt-miri); fi
-          node tools/run-all-tests.mjs "${args[@]}"
+        run: node tools/run-all-tests.mjs

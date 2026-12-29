@@ -31,15 +31,9 @@ export const CI_WORKFLOWS = [
   "runvil",
   "runvil-core",
   "runvil-workshop",
-  "runvil-gateway",
-  "runvil-gateway-v2",
+  "runvil-assistant",
+  "teachpad",
   "runvil-cloud-providers",
-  "runvil-plugin-api",
-  "runvil-plugin-bashkit",
-  "runvil-plugin-std",
-  "runvil-plugin-urls",
-  "runvil-plugin-web",
-  "runvil-agent",
 ].map((repo) => ({ repo, file: "ci.yml", name: "CI" }));
 
 export const PACKAGING_WORKFLOWS = [
@@ -49,9 +43,7 @@ export const PACKAGING_WORKFLOWS = [
 
 export const DEFAULT_WORKFLOWS = [...CI_WORKFLOWS, ...PACKAGING_WORKFLOWS];
 
-export const EXTRA_WORKFLOWS = {
-  "stt-miri": { repo: "runvil-gateway", file: "stt-miri.yml", name: "STT Miri" },
-};
+export const EXTRA_WORKFLOWS = {};
 
 const POLL_MS = 60_000;
 // The workflow's job stops at 180 minutes; stopping here first leaves time

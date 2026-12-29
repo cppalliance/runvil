@@ -1,0 +1,111 @@
+name: Mirror assets
+
+# Fetches third-party runtimes and models listed in assets/provenance.toml,
+# verifies every SHA-256 digest, and publishes them onto immutable, non-latest
+# release tags in cppalliance/runvil. Existing tags are never overwritten.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Only mirror a single release_tag (leave empty to mirror all)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-assets
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: [self-hosted, Linux, X64, runvil]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Download and verify upstream assets
+        shell: bash
+        env:
+          ONLY_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, os, pathlib, sys, tomllib, urllib.request
+
+          only = os.environ.get("ONLY_TAG", "").strip()
+          manifest = tomllib.loads(pathlib.Path("assets/provenance.toml").read_text())
+          out_root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "mirrored"
+          out_root.mkdir(parents=True, exist_ok=True)
+          count = 0
+          for asset in manifest.get("asset", []):
+              upstream = asset.get("upstream_url")
+              if not upstream:
+                  continue
+              tag = asset["release_tag"]
+              if only and tag != only:
+                  continue
+              dest_dir = out_root / tag
+              dest_dir.mkdir(parents=True, exist_ok=True)
+              dest = dest_dir / asset["filename"]
+              print(f"Fetching {tag}/{asset['filename']} from {upstream}")
+              urllib.request.urlretrieve(upstream, dest)
+              actual = hashlib.sha256(dest.read_bytes()).hexdigest()
+              expected = asset["sha256"].lower()
+              if actual != expected:
+                  sys.exit(f"SHA-256 mismatch for {dest.name}: got {actual}, expected {expected}")
+              if "bytes" in asset and dest.stat().st_size != asset["bytes"]:
+                  sys.exit(f"Byte size mismatch for {dest.name}: got {dest.stat().st_size}, expected {asset['bytes']}")
+              count += 1
+          if count == 0:
+              sys.exit(f"No assets matched tag filter '{only}'")
+          for tag_dir in sorted(p for p in out_root.iterdir() if p.is_dir()):
+              files = sorted(p for p in tag_dir.iterdir() if p.is_file() and p.name != "SHA256SUMS")
+              lines = [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}" for f in files]
+              (tag_dir / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+          PY
+
+      - name: Upload verified assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirrored-assets
+          path: ${{ runner.temp }}/mirrored
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: fetch
+    if: github.repository == 'cppalliance/runvil'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified assets
+        uses: actions/download-artifact@v4
+        with:
+          name: mirrored-assets
+          path: ${{ runner.temp }}/mirrored
+
+      - name: Publish immutable release tags
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for tag_dir in "$RUNNER_TEMP"/mirrored/*/; do
+            [ -d "$tag_dir" ] || continue
+            tag="$(basename "$tag_dir")"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Skipping existing immutable tag: $tag"
+              continue
+            fi
+            gh release create "$tag" "$tag_dir"* \
+              --target "$GITHUB_SHA" \
+              --title "$tag" \
+              --notes "Mirrored upstream assets recorded in assets/provenance.toml." \
+              --latest=false
+          done

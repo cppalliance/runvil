@@ -3,20 +3,12 @@
 | Repository | Visibility | Description |
 | --- | --- | --- |
 | [runvil](https://github.com/cppalliance/runvil) | Public | Markdown is the program, the model is the CPU - Runvil product installers and releases |
-| [runvil-agent](https://github.com/cppalliance/runvil-agent) | Public | Standalone CLI host pairing Markdown prose with sandboxed Lua 5.5, SQLite time-travel replay, and an MCP server |
 | [runvil-assistant](https://github.com/cppalliance/runvil-assistant) | Public | Codex-style desktop assistant with WebView2 UI built directly on Runvil's Rust crates |
 | [runvil-cloud-providers](https://github.com/cppalliance/runvil-cloud-providers) | Public | Rolling GitHub release catalog of live model offerings across 23 AI cloud providers |
-| [runvil-core](https://github.com/cppalliance/runvil-core) | Public | Engine-independent host, deterministic Lua prompt engine, async harness, and local Whisper speech crates |
-| [runvil-plugin-api](https://github.com/cppalliance/runvil-plugin-api) | Public | Stable C ABI, raw Rust mirror, and safe SDK decoupling Runvil plugins from the engine and harness |
-| [runvil-plugin-bashkit](https://github.com/cppalliance/runvil-plugin-bashkit) | Public | Virtual Bash shell plugin exposing 160+ LLM-friendly commands without touching the host OS |
-| [runvil-plugin-git](https://github.com/cppalliance/runvil-plugin-git) | Public | Policy-gated Git plugin exposing status, diff, history, branching, and commit operations to Runvil prompts and agents |
-| [runvil-plugin-mcp](https://github.com/cppalliance/runvil-plugin-mcp) | Public | MCP client plugin supporting stdio and Streamable HTTP, dynamic discovery, and encrypted task recovery |
-| [runvil-plugin-rag](https://github.com/cppalliance/runvil-plugin-rag) | Public | In-memory hybrid BM25 and local-embedding RAG plugin with deterministic replay support |
-| [runvil-plugin-std](https://github.com/cppalliance/runvil-plugin-std) | Public | Standard coding-agent file tools (Read, ListDir, Grep, Write, StrReplace, Delete, Glob) behind host policy |
-| [runvil-plugin-terminal](https://github.com/cppalliance/runvil-plugin-terminal) | Public | OS-sandboxed native terminal plugin backed by MXC (Windows), bubblewrap (Linux), and Seatbelt (macOS) |
-| [runvil-plugin-urls](https://github.com/cppalliance/runvil-plugin-urls) | Public | RFC 3986 URL parsing, canonicalization, deduplication, and extraction Lua prelude modeled on Boost.URL |
-| [runvil-plugin-web](https://github.com/cppalliance/runvil-plugin-web) | Public | WebSearch and WebFetch tool pack for Runvil prompts and coding agents |
+| [runvil-core](https://github.com/cppalliance/runvil-core) | Public | Engine, Harness, Host services, speech, Plugin API, first-party Plugins, and Runvil Agent CLI |
+| [runvil-plugin-api](https://github.com/cppalliance/runvil-plugin-api) | Public | Read-only mirror of `runvil-core/crates-plugin-api/` (C ABI, raw Rust mirror, and safe SDK) |
 | [runvil-workshop](https://github.com/cppalliance/runvil-workshop) | Public | Tauri desktop IDE with editor, chat panel, and local Whisper dictation powered by Runvil |
+| [teachpad](https://github.com/cppalliance/teachpad) | Public | Desktop teaching app built on `runvil-core` |
 
 ## Organization Policy & Runner Groups (`cppalliance`)
 
@@ -115,22 +107,14 @@ When creating a new `cppalliance/runvil-*` repository (or onboarding an existing
 
 ## Current Compliance Status
 
-All 15 `vinniefalco` forks match their `cppalliance` descriptions and `master` commits. All 15 `cppalliance` repos have active `No-Branches` and `No-Rewrites` rulesets and inherit org-level `default_workflow_permissions: read`, `can_approve_pull_request_reviews: false`, and `approval_policy: all_external_contributors`.
+All 7 `vinniefalco` forks match their `cppalliance` descriptions and `master` commits. All 7 `cppalliance` repos have active `No-Branches` and `No-Rewrites` rulesets and inherit org-level `default_workflow_permissions: read`, `can_approve_pull_request_reviews: false`, and `approval_policy: all_external_contributors`.
 
 | Repository | Runner Group | Self-Hosted `runs-on` Lines | Repo `sha_pinning_required` | Unpinned Actions | Missing `permissions:` |
 | --- | --- | --- | --- | --- | --- |
 | `runvil` | `runvil` (3) | `ci.yml` (Linux) | false | 45 | `ci.yml` |
-| `runvil-agent` | `runvil` (3) | `ci.yml` (Linux, Windows), `rag.yml` (Windows) | false | 30 | `ci.yml` |
 | `runvil-assistant` | `runvil-assistant-ui` (4) | `ui-smoke.yml` (isolated UI runner) | **true** | 0 | none |
 | `runvil-cloud-providers` | `runvil` (3) | none (`ubuntu-24.04` / `ubuntu-latest`) | false | 3 | `models.yml` |
-| `runvil-core` | `runvil` (3) | `ci.yml` (Linux, Windows) | false | 17 | `ci.yml` |
-| `runvil-plugin-api` | `runvil` (3) | `ci.yml` (Linux, Windows) | false | 6 | `ci.yml` |
-| `runvil-plugin-bashkit` | `runvil` (3) | `ci.yml` (Linux, Windows) | false | 5 | `ci.yml` |
-| `runvil-plugin-git` | none | none (no workflows yet) | **true** | 0 | none |
-| `runvil-plugin-mcp` | `runvil` (3) | `ci.yml` (Linux; Windows uses `windows-latest`) | **true** | 0 | none |
-| `runvil-plugin-rag` | `runvil` (3) | `checks.yml` (Linux) | false | 4 | none |
-| `runvil-plugin-std` | `runvil` (3) | `ci.yml` (Linux, Windows) | false | 5 | `ci.yml` |
-| `runvil-plugin-terminal` | `runvil` (3) (added) | `ci.yml` (Linux, Windows) | **true** | 0 | none |
-| `runvil-plugin-urls` | `runvil` (3) | `ci.yml` (Linux, Windows) | false | 4 | `ci.yml` |
-| `runvil-plugin-web` | `runvil` (3) | `ci.yml` (Linux, Windows) | false | 6 | `ci.yml` |
+| `runvil-core` | `runvil` (3) | `ci.yml` (Linux, Windows), `mirror-plugin-api.yml` (Linux) | false | 17 | `ci.yml` |
+| `runvil-plugin-api` | none (read-only mirror) | none (checked in `runvil-core`) | false | 0 | none |
 | `runvil-workshop` | `runvil` (3) | `ci.yml` (Linux), `bundle.yml` (Linux) | false | 27 | `ci.yml` |
+| `teachpad` | `runvil` (3) | `ci.yml` (Linux), `release.yml` (Linux) | false | 0 | none |

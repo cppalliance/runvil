@@ -105,10 +105,9 @@ test("a log that runs other checks gives no counts", () => {
   assert.deepEqual(parseTestCounts(log("##[group]Run cargo fmt --all --check", "##[endgroup]")), { counts: null, failedTests: [] });
 });
 
-test("the command line takes each extra by name and rejects others", () => {
-  assert.deepEqual(parseArguments(["--extra", "stt-miri"]), { extras: ["stt-miri"], existing: false });
+test("the command line rejects unknown extras and accepts --existing", () => {
   assert.deepEqual(parseArguments(["--existing"]), { extras: [], existing: true });
-  assert.throws(() => parseArguments(["--extra", "miri"]), { message: "unknown --extra miri; the extras are stt-miri" });
+  assert.throws(() => parseArguments(["--extra", "miri"]), { message: /unknown --extra miri/ });
 });
 
 function completedRun(id, conclusion, attempt = 1) {
@@ -133,7 +132,7 @@ test("the summary gives one row per workflow and lists what failed", () => {
       run: completedRun(12, "failure"),
       jobs: [job("check-workshop", "failure", { passed: 426, failed: 25, skipped: 13 }, Array.from({ length: 25 }, (_, i) => `t${i}`))],
     },
-    { workflow: CI_WORKFLOWS[6], jobs: [], startError: "HTTP 422: Workflow does not have 'workflow_dispatch' trigger" },
+    { workflow: CI_WORKFLOWS[5], jobs: [], startError: "HTTP 422: Workflow does not have 'workflow_dispatch' trigger" },
   ];
   const markdown = renderSummary(results);
   assert.match(markdown, /^## All tests: 1 of 3 runs passed$/m);
@@ -142,11 +141,11 @@ test("the summary gives one row per workflow and lists what failed", () => {
       "| [runvil-core CI](https://github.com/cppalliance/runvil-core/actions/runs/11) | [af9eb141d](https://github.com/cppalliance/runvil-core/commit/af9eb141d0123456789) | success | 3 | 3345 / 0 / 24 |",
     ),
   );
-  assert.ok(markdown.includes("| runvil-plugin-api CI | - | not started | - | - |"));
+  assert.ok(markdown.includes("| runvil-cloud-providers CI | - | not started | - | - |"));
   assert.ok(markdown.includes("  - Job [check-workshop](https://example.test/check-workshop) ended in failure, with 25 failed tests:"));
   assert.ok(markdown.includes("    - `t19`\n    - and 5 more"));
   assert.ok(!markdown.includes("`t20`"));
-  assert.ok(markdown.includes("- **runvil-plugin-api CI** could not start: HTTP 422: Workflow does not have 'workflow_dispatch' trigger"));
+  assert.ok(markdown.includes("- **runvil-cloud-providers CI** could not start: HTTP 422: Workflow does not have 'workflow_dispatch' trigger"));
 });
 
 test("a cancelled CI run still lists the jobs that failed and their failed tests", () => {
@@ -180,7 +179,7 @@ function fakeGitHub() {
       let match;
       if ((match = /^\/repos\/cppalliance\/([\w-]+)\/actions\/workflows\/([\w.-]+)\/dispatches$/.exec(path))) {
         assert.deepEqual(body, { ref: "master", return_run_details: true });
-        if (match[1] === "runvil-plugin-std" && match[2] === "ci.yml") {
+        if (match[1] === "teachpad" && match[2] === "ci.yml") {
           return { status: 422, data: { message: "Workflow does not have 'workflow_dispatch' trigger" } };
         }
         const id = DEFAULT_WORKFLOWS.findIndex((workflow) => workflow.repo === match[1] && workflow.file === match[2]) + 1;
@@ -239,16 +238,16 @@ test("runAllTests dispatches every default workflow, waits for the runs, and sum
   assert.equal(sleeps, 2);
   assert.equal(calls.filter((call) => call.startsWith("POST ")).length, DEFAULT_WORKFLOWS.length);
   assert.match(markdown, new RegExp(`^## All tests: ${DEFAULT_WORKFLOWS.length - 2} of ${DEFAULT_WORKFLOWS.length} runs passed$`, "m"));
-  assert.ok(markdown.includes("| runvil-plugin-std CI | - | not started | - | - |"));
+  assert.ok(markdown.includes("| teachpad CI | - | not started | - | - |"));
   assert.ok(markdown.includes("| [runvil-core CI](https://github.com/cppalliance/runvil-core/actions/runs/2) |"));
-  assert.ok(markdown.includes("| [runvil-gateway-v2 CI]("));
-  assert.ok(markdown.includes("| [runvil-plugin-urls CI]("));
+  assert.ok(markdown.includes("| [runvil-assistant CI]("));
+  assert.ok(markdown.includes("| [runvil-cloud-providers CI]("));
   assert.ok(markdown.includes("| [runvil Installers]("));
   assert.ok(markdown.includes("| [runvil-workshop Bundle]("));
   assert.ok(markdown.includes("| success | 3 | 3345 / 0 / 24 |"));
   assert.ok(markdown.includes("| failure | 3 | 426 / 4 / 13 |"));
   assert.ok(markdown.includes(`    - \`${FAILED_TESTS[3]}\``));
-  assert.ok(markdown.includes("- **runvil-plugin-std CI** could not start: HTTP 422: Workflow does not have 'workflow_dispatch' trigger"));
+  assert.ok(markdown.includes("- **teachpad CI** could not start: HTTP 422: Workflow does not have 'workflow_dispatch' trigger"));
   assert.ok(calls.includes("GET /repos/cppalliance/runvil-core/actions/runs/2/attempts/1/jobs?per_page=100&page=2"));
   assert.ok(progress.some((line) => line.startsWith(`waiting for ${DEFAULT_WORKFLOWS.length - 1} runs: runvil CI (in_progress)`)));
 });

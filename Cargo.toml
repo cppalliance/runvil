@@ -52,6 +52,18 @@ libraries = [{ git = "https://github.com/cppalliance/dylints", rev = "982b297ede
 git = "https://github.com/cppalliance/runvil-workshop"
 rev = "79e4e93a73c690484ba46b5ab651ec15dc627f6c"
 
+[workspace.metadata.core]
+git = "https://github.com/cppalliance/runvil-core"
+rev = "a98ed6a8ea777f40a851471490018a5a6a0d6eba"
+
+[workspace.metadata.assistant]
+git = "https://github.com/cppalliance/runvil-assistant"
+rev = "26d6e238d466d4f56533acf7cfe646f80b7839cb"
+
+[workspace.metadata.teachpad]
+git = "https://github.com/cppalliance/teachpad"
+rev = "c68bb2f1e45e7a7a1c349ea55b477cee532a91fc"
+
 [workspace.lints.rust]
 unsafe_code = "deny"
 missing_docs = "warn"

@@ -6,18 +6,10 @@ use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 
 const WORKSPACES: &[(&str, Option<&str>)] = &[
-    ("runvil-plugin-api", None),
-    ("runvil-plugin-mcp", Some("local-api.toml")),
-    ("runvil-core", Some("local-api.toml")),
-    ("runvil-plugin-bashkit", Some("local-api.toml")),
-    ("runvil-plugin-rag", Some("local-api.toml")),
-    ("runvil-plugin-std", Some("local-api.toml")),
-    ("runvil-plugin-terminal", Some("local-api.toml")),
-    ("runvil-plugin-urls", Some("local-api.toml")),
-    ("runvil-plugin-web", Some("local-web.toml")),
+    ("runvil-core", None),
     ("runvil-cloud-providers", None),
-    ("runvil-assistant", Some("local-assistant.toml")),
-    ("runvil-agent", Some("local-agent.toml")),
+    ("runvil-assistant", None),
+    ("teachpad", None),
 ];
 
 // Keep third-party versions aligned with the pinned build. Cargo can then

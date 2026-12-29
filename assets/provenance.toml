@@ -1,0 +1,153 @@
+# Provenance manifest for every third-party runtime and model mirrored onto
+# immutable, non-latest releases in cppalliance/runvil.
+# Never overwrite an existing release tag; add a new tag on version/digest change.
+
+[[asset]]
+id = "onnxruntime-win-x64"
+release_tag = "onnxruntime-1.31.1"
+filename = "onnxruntime-win-x64-1.31.1.zip"
+upstream_url = "https://github.com/microsoft/onnxruntime/releases/download/v1.31.1/onnxruntime-win-x64-1.31.1.zip"
+upstream_ref = "v1.31.1"
+license = "MIT"
+notices = ["LICENSE", "ThirdPartyNotices.txt"]
+sha256 = "5869e26bb25314375f2d5ef1877e3ea06b1543d6c710e6e4a1ec2f7177ab4b2c"
+consumer = "runvil-core/crates-plugins/rag/scripts/install-runtime.ps1"
+
+[[asset]]
+id = "onnxruntime-linux-x64"
+release_tag = "onnxruntime-1.31.1"
+filename = "onnxruntime-linux-x64-1.31.1.tgz"
+upstream_url = "https://github.com/microsoft/onnxruntime/releases/download/v1.31.1/onnxruntime-linux-x64-1.31.1.tgz"
+upstream_ref = "v1.31.1"
+license = "MIT"
+notices = ["LICENSE", "ThirdPartyNotices.txt"]
+sha256 = "c849e36a1ef3e22d4ff217b9d1ce4a3cf5b9467b975610913ae959ad5b16bdc9"
+consumer = "runvil-core/crates-plugins/rag/scripts/install-runtime.ps1"
+
+[[asset]]
+id = "onnxruntime-osx-arm64"
+release_tag = "onnxruntime-1.31.1"
+filename = "onnxruntime-osx-arm64-1.31.1.tgz"
+upstream_url = "https://github.com/microsoft/onnxruntime/releases/download/v1.31.1/onnxruntime-osx-arm64-1.31.1.tgz"
+upstream_ref = "v1.31.1"
+license = "MIT"
+notices = ["LICENSE", "ThirdPartyNotices.txt"]
+sha256 = "2e1344a1926ee50eb25b38153cb6992c3567515aef0e677a1a520a1798896d6f"
+consumer = "runvil-core/crates-plugins/rag/scripts/install-runtime.ps1"
+
+[[asset]]
+id = "bge-small-en-v1.5-int8-graph"
+release_tag = "embedding-bge-small-en-v1.5-int8"
+filename = "model_quantized.onnx"
+upstream_url = "https://huggingface.co/Xenova/bge-small-en-v1.5/resolve/ea104dacec62c0de699686887e3f920caeb4f3e3/onnx/model_quantized.onnx"
+upstream_ref = "Xenova/bge-small-en-v1.5@ea104dacec62c0de699686887e3f920caeb4f3e3"
+license = "MIT"
+bytes = 34014426
+sha256 = "6c9c6101a956d62dfb5e7190c538226c0c5bb9cb27b651234b6df063ee7dbfe4"
+consumer = "runvil-core/crates-plugins/rag/crates/plugin-rag/src/embedding/model.rs"
+
+[[asset]]
+id = "bge-small-en-v1.5-int8-tokenizer"
+release_tag = "embedding-bge-small-en-v1.5-int8"
+filename = "tokenizer.json"
+upstream_url = "https://huggingface.co/Xenova/bge-small-en-v1.5/resolve/ea104dacec62c0de699686887e3f920caeb4f3e3/tokenizer.json"
+upstream_ref = "Xenova/bge-small-en-v1.5@ea104dacec62c0de699686887e3f920caeb4f3e3"
+license = "MIT"
+bytes = 711396
+sha256 = "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+consumer = "runvil-core/crates-plugins/rag/crates/plugin-rag/src/embedding/model.rs"
+
+[[asset]]
+id = "whisper-model-base-en"
+release_tag = "speech-models-b4938"
+filename = "ggml-base.en.bin"
+upstream_url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin"
+upstream_ref = "ggerganov/whisper.cpp@main"
+license = "MIT"
+sha256 = "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002"
+consumer = "runvil-core/crates-speech/speech-assets/src/pins.rs"
+
+[[asset]]
+id = "whisper-model-small-en"
+release_tag = "speech-models-b4938"
+filename = "ggml-small.en.bin"
+upstream_url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin"
+upstream_ref = "ggerganov/whisper.cpp@main"
+license = "MIT"
+sha256 = "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d"
+consumer = "runvil-core/crates-speech/speech-assets/src/pins.rs"
+
+[[asset]]
+id = "silero-vad-v6.2.0"
+release_tag = "speech-models-b4938"
+filename = "ggml-silero-v6.2.0.bin"
+upstream_url = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin"
+upstream_ref = "ggml-org/whisper-vad@main"
+license = "MIT"
+bytes = 885098
+sha256 = "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
+consumer = "runvil-core/crates-speech/speech-assets/src/pins.rs"
+
+# Already hosted on cppalliance/runvil under whisper-lib-b4938 (built from whisper.cpp b4938).
+[[asset]]
+id = "whisper-lib-windows-x86_64"
+release_tag = "whisper-lib-b4938"
+filename = "whisper-b4938-windows-x86_64.zip"
+upstream_ref = "ggml-org/whisper.cpp@b4938"
+license = "MIT"
+sha256 = "7d4b402495dd8ce1574abcdde3fb37823155571efc3f056caaf3c2b4220de42f"
+consumer = "runvil-core/crates-speech/speech-assets/src/pins.rs"
+
+[[asset]]
+id = "whisper-lib-windows-x86_64-cuda"
+release_tag = "whisper-lib-b4938"
+filename = "whisper-b4938-windows-x86_64-cuda.zip"
+upstream_ref = "ggml-org/whisper.cpp@b4938 (CUDA, includes Blackwell sm_120)"
+license = "MIT"
+sha256 = "b2683fe38fd28d80fdb42d123c3e03d480786095b4a0affa0542ae1ce88ac752"
+consumer = "runvil-core/crates-speech/speech-assets/src/pins.rs"
+
+[[asset]]
+id = "whisper-lib-macos-aarch64-metal"
+release_tag = "whisper-lib-b4938"
+filename = "whisper-b4938-macos-aarch64-metal.zip"
+upstream_ref = "ggml-org/whisper.cpp@b4938 (Metal)"
+license = "MIT"
+sha256 = "3afe9e7b5754af9bb0231e6b817f2a3dc164e8d72f7e5dab11aaab529cd0e37f"
+consumer = "runvil-core/crates-speech/speech-assets/src/pins.rs"
+
+[[asset]]
+id = "whisper-lib-macos-x86_64"
+release_tag = "whisper-lib-b4938"
+filename = "whisper-b4938-macos-x86_64.zip"
+upstream_ref = "ggml-org/whisper.cpp@b4938"
+license = "MIT"
+sha256 = "7dc019031785d1d9d5da3e0235cfd4e161b9b28dee842ef743d9a11965af081a"
+consumer = "runvil-core/crates-speech/speech-assets/src/pins.rs"
+
+[[asset]]
+id = "whisper-lib-linux-x86_64"
+release_tag = "whisper-lib-b4938"
+filename = "whisper-b4938-linux-x86_64.zip"
+upstream_ref = "ggml-org/whisper.cpp@b4938"
+license = "MIT"
+sha256 = "1f29906b27587b5ed3412bdcaaa335cd2058e2291c496a73c03a8977e387d427"
+consumer = "runvil-core/crates-speech/speech-assets/src/pins.rs"
+
+[[asset]]
+id = "whisper-lib-linux-x86_64-cuda"
+release_tag = "whisper-lib-b4938"
+filename = "whisper-b4938-linux-x86_64-cuda.zip"
+upstream_ref = "ggml-org/whisper.cpp@b4938 (CUDA, includes Blackwell sm_120)"
+license = "MIT"
+sha256 = "d08cfcdfc72ee373745b19a71da8fd67d32fa42ac8d63cfb4a28034937eafa97"
+consumer = "runvil-core/crates-speech/speech-assets/src/pins.rs"
+
+[[asset]]
+id = "whisper-lib-linux-aarch64"
+release_tag = "whisper-lib-b4938"
+filename = "whisper-b4938-linux-aarch64.zip"
+upstream_ref = "ggml-org/whisper.cpp@b4938"
+license = "MIT"
+sha256 = "30033c694a77dc5a82a73a99f846461af38820efc558fd0e2c0665c43fbeee1f"
+consumer = "runvil-core/crates-speech/speech-assets/src/pins.rs"
