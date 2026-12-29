@@ -1021,7 +1021,6 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         <div class="sec-label mono">THE RUNVIL ECOSYSTEM</div>
         <h2>One deterministic engine, four companion apps</h2>
       </div>
-      <p class="rv-section-note mono">flat dark glass &middot; alternating tilts &middot; rounded-rect avatars</p>
     </div>
 
     <!-- 01: TeachPad (Image LEFT / Text RIGHT - iPad tilts away to right, toward its text) -->
