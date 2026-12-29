@@ -12,7 +12,7 @@ class SiteBuildTests(unittest.TestCase):
         (guide / "landing" / "style.css").write_text("body { margin: 0; }\n", encoding="utf-8")
         for name in ("favicon.ico", "apple-touch-icon.png", "site.webmanifest"):
             (guide / "landing" / name).touch()
-        for asset in ("hero-ribbon.jpg", "credentials.png", "docs-preview.png", "ribbon-forge.jpg"):
+        for asset in ("hero-ribbon.jpg", "credentials.png", "docs-preview.png", "ribbon-forge.jpg", "suite-fan.png"):
             (guide / "landing" / "assets" / asset).write_bytes(b"img")
 
         docs = root / "runvil-docs"

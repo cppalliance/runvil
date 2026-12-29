@@ -4,7 +4,9 @@ Reusable prompt system for generating dark glass 3D UI marketing artwork in the 
 
 ## Layout
 
-- `style-system.md` - Core visual DNA shared by every image: surfaces, palette, lighting, glass slab bevels, typography, amber discipline, chrome rules, and negative constraints.
+- `products.md` - Finished-state marketing brief describing Runvil Agent, Runvil Workshop, Runvil Assistant, Teach Pad, Runvil Nexus, and cross-product speech-to-text for website copy, READMEs, and artwork.
+- `facts/` - Internal single-source-of-truth product facts (not user-facing) separating what ships today from design/target intent across all five products: `facts/README.md`, `facts/runvil-agent.md`, `facts/runvil-workshop.md`, `facts/runvil-assistant.md`, `facts/teachpad.md`, and `facts/runvil-nexus.md`.
+- `style-system.md` - Core visual DNA shared by every image: surfaces, palette, lighting, flat glass shading, typography, amber discipline, chrome rules, and negative constraints.
 - `templates/` - Modular scene blocks you pair with `style-system.md` for different product surfaces:
   - `templates/desktop-window.md` - Full tilted desktop application window
   - `templates/popup-and-callout.md` - Primary window with an elevated floating pop-up or contextual callout card
