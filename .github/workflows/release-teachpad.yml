@@ -89,9 +89,13 @@ jobs:
           ref: ${{ needs.prepare.outputs.teachpad-ref }}
           persist-credentials: false
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.triple }}
+      # The first cargo call installs the toolchain that rust-toolchain.toml
+      # pins (1.99); then add the requested target to that toolchain.
+      - name: Install Rust toolchain and target
+        shell: bash
+        run: |
+          cargo --version
+          rustup target add ${{ matrix.triple }}
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
