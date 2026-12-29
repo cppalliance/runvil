@@ -27,9 +27,6 @@ run-name: Runvil installers (${{ github.event_name == 'push' && github.ref_name 
 # signatures a release has.
 
 on:
-  push:
-    tags:
-      - "workshop-v[0-9]+.[0-9]+.[0-9]+"
   workflow_dispatch:
     inputs:
       workshop-ref:

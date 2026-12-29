@@ -1,7 +1,7 @@
 name: Release Suite
 
-# Assembles Runvil Suite from the published/pinned releases of Agent,
-# Workshop, Assistant, and TeachPad (speech remains an on-demand download).
+# Assembles Runvil Suite from the published releases of Workshop, Assistant,
+# Agent, TeachPad, and the speech assets (models + whisper.cpp runtime libs).
 on:
   push:
     tags:
@@ -10,25 +10,35 @@ on:
     - cron: "0 9 * * *"
   workflow_dispatch:
     inputs:
-      agent-tag:
-        description: "Agent release tag to bundle (default: agent-nightly)"
-        required: false
-        default: "agent-nightly"
-        type: string
       workshop-tag:
-        description: "Workshop release tag to bundle (default: workshop-latest)"
+        description: "Workshop release tag to bundle (default: workshop-nightly)"
         required: false
-        default: "workshop-latest"
+        default: "workshop-nightly"
         type: string
       assistant-tag:
         description: "Assistant release tag to bundle (default: assistant-nightly)"
         required: false
         default: "assistant-nightly"
         type: string
+      agent-tag:
+        description: "Agent release tag to bundle (default: agent-nightly)"
+        required: false
+        default: "agent-nightly"
+        type: string
       teachpad-tag:
         description: "TeachPad release tag to bundle (default: teachpad-nightly)"
         required: false
         default: "teachpad-nightly"
+        type: string
+      speech-models-tag:
+        description: "Speech models release tag to bundle (default: speech-models-b4938)"
+        required: false
+        default: "speech-models-b4938"
+        type: string
+      whisper-lib-tag:
+        description: "Whisper library release tag to bundle (default: whisper-lib-b4938)"
+        required: false
+        default: "whisper-lib-b4938"
         type: string
       publish-nightly:
         description: "Publish as rolling nightly prerelease"
@@ -49,35 +59,43 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Gather product release assets
+      - name: Gather and archive Runvil Suite components
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          AGENT_TAG: ${{ inputs.agent-tag || 'agent-nightly' }}
-          WORKSHOP_TAG: ${{ inputs.workshop-tag || 'workshop-latest' }}
+          WORKSHOP_TAG: ${{ inputs.workshop-tag || 'workshop-nightly' }}
           ASSISTANT_TAG: ${{ inputs.assistant-tag || 'assistant-nightly' }}
+          AGENT_TAG: ${{ inputs.agent-tag || 'agent-nightly' }}
           TEACHPAD_TAG: ${{ inputs.teachpad-tag || 'teachpad-nightly' }}
+          SPEECH_MODELS_TAG: ${{ inputs.speech-models-tag || 'speech-models-b4938' }}
+          WHISPER_LIB_TAG: ${{ inputs.whisper-lib-tag || 'whisper-lib-b4938' }}
         run: |
           set -euo pipefail
-          mkdir -p suite
-          for pair in \
-            "agent:$AGENT_TAG" \
-            "workshop:$WORKSHOP_TAG" \
-            "assistant:$ASSISTANT_TAG" \
-            "teachpad:$TEACHPAD_TAG"; do
-            name="${pair%%:*}"
-            tag="${pair#*:}"
-            if gh release view "$tag" >/dev/null 2>&1; then
-              mkdir -p "suite/$name"
-              gh release download "$tag" --dir "suite/$name" --pattern '*'
-              echo "- $name: $tag" >> suite/COMPONENTS.md
+          mkdir -p suite upload
+          echo "# Runvil Suite" > upload/COMPONENTS.md
+          echo >> upload/COMPONENTS.md
+          for spec in \
+            "workshop:$WORKSHOP_TAG:tgz" \
+            "assistant:$ASSISTANT_TAG:tgz" \
+            "agent:$AGENT_TAG:tgz" \
+            "teachpad:$TEACHPAD_TAG:tgz" \
+            "speech-models:$SPEECH_MODELS_TAG:tar" \
+            "whisper-lib:$WHISPER_LIB_TAG:tar"; do
+            IFS=':' read -r name tag fmt <<< "$spec"
+            gh release view "$tag" >/dev/null
+            mkdir -p "suite/$name"
+            gh release download "$tag" --dir "suite/$name" --pattern '*'
+            if [ "$fmt" = "tar" ]; then
+              tar -cf "upload/runvil-suite-${name}.tar" -C "suite/$name" .
             else
-              echo "::warning::Release tag '$tag' for $name does not exist yet; skipping"
-              echo "- $name: missing ($tag)" >> suite/COMPONENTS.md
+              tar -czf "upload/runvil-suite-${name}.tar.gz" -C "suite/$name" .
             fi
+            rm -rf "suite/$name"
+            echo "- $name: $tag" >> upload/COMPONENTS.md
           done
-          (cd suite && find . -type f ! -name 'SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          (cd upload && sha256sum * | sort -k2 > SHA256SUMS)
+          ls -lh upload
 
       - name: Publish Runvil Suite release
         if: github.repository == 'cppalliance/runvil' && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.publish-nightly == true)
@@ -89,20 +107,13 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          mkdir -p upload
-          cp suite/COMPONENTS.md suite/SHA256SUMS upload/
-          for sub in suite/*/; do
-            [ -d "$sub" ] || continue
-            name="$(basename "$sub")"
-            tar -czf "upload/runvil-suite-${name}.tar.gz" -C "$sub" .
-          done
           if [ "$EVENT" = "push" ]; then
-            gh release create "$REF_NAME" upload/* --verify-tag --title "Runvil Suite $REF_NAME" --notes-file suite/COMPONENTS.md --latest=true
+            gh release create "$REF_NAME" upload/* --verify-tag --title "Runvil Suite $REF_NAME" --notes-file upload/COMPONENTS.md --latest=true
           else
             if gh release view nightly >/dev/null 2>&1; then
               gh release upload nightly upload/* --clobber
-              gh release edit nightly --prerelease --latest=false --notes-file suite/COMPONENTS.md
+              gh release edit nightly --prerelease --latest=false --notes-file upload/COMPONENTS.md
             else
-              gh release create nightly upload/* --target "$GITHUB_SHA" --title "Runvil Suite Nightly" --prerelease --latest=false --notes-file suite/COMPONENTS.md
+              gh release create nightly upload/* --target "$GITHUB_SHA" --title "Runvil Suite Nightly" --prerelease --latest=false --notes-file upload/COMPONENTS.md
             fi
           fi

@@ -50,7 +50,7 @@ libraries = [{ git = "https://github.com/cppalliance/dylints", rev = "982b297ede
 # differs from this workspace's.
 [workspace.metadata.workshop]
 git = "https://github.com/cppalliance/runvil-workshop"
-rev = "79e4e93a73c690484ba46b5ab651ec15dc627f6c"
+rev = "0f2fa860b0b7b015c5eedb0fe1c1d7ec18c48601"
 
 [workspace.metadata.core]
 git = "https://github.com/cppalliance/runvil-core"
