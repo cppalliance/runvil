@@ -53,6 +53,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           AGENT_TAG: ${{ inputs.agent-tag || 'agent-nightly' }}
           WORKSHOP_TAG: ${{ inputs.workshop-tag || 'workshop-latest' }}
           ASSISTANT_TAG: ${{ inputs.assistant-tag || 'assistant-nightly' }}
@@ -83,6 +84,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
         run: |

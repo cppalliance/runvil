@@ -118,6 +118,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           MODE: ${{ needs.prepare.outputs.mode }}
           TAG: ${{ needs.prepare.outputs.tag }}
           REF: ${{ needs.prepare.outputs.assistant-ref }}
