@@ -288,6 +288,8 @@ jobs:
       - name: Write notes and checksums
         shell: bash
         env:
+          MODE: ${{ needs.prepare.outputs.mode }}
+          TAG: ${{ needs.prepare.outputs.tag }}
           WORKSHOP_TAG: ${{ inputs.workshop-tag || 'workshop-nightly' }}
           ASSISTANT_TAG: ${{ inputs.assistant-tag || 'assistant-nightly' }}
           AGENT_TAG: ${{ inputs.agent-tag || 'agent-nightly' }}
@@ -296,8 +298,13 @@ jobs:
           WHISPER_LIB_TAG: ${{ inputs.whisper-lib-tag || 'whisper-lib-b4938' }}
         run: |
           set -euo pipefail
+          if [ "$MODE" = "nightly" ]; then
+            heading="Runvil Suite Nightly"
+          else
+            heading="Runvil Suite ${TAG:-preview}"
+          fi
           cat > release-notes.md <<EOF
-          # Runvil Suite
+          # $heading
 
           Unified offline installers with selectable components:
 
