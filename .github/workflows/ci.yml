@@ -109,7 +109,7 @@ jobs:
         run: node --test tools/run-all-tests.test.mjs
 
       - name: Test the Python site builder
-        run: python3 -m unittest discover -s guide -v
+        run: python3 -m unittest discover -s site -v
 
   workflows:
     runs-on: [self-hosted, Linux, X64, runvil]

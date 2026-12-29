@@ -4,7 +4,7 @@ __pycache__/
 /vibe-review.md
 /conformance-audit.md
 /local/
-/guide/scratch/
+/site/scratch/
 *.env
 # Standing guard: the operator's real secrets file must never be tracked.
 /secrets.env

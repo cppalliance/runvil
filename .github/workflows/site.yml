@@ -1,97 +1,92 @@
 name: Deploy docs site to Pages
+
 on:
   push:
     branches: [main, master]
-  # The documentation chapters and manuals live in runvil-docs, runvil-core,
-  # runvil-agent, and the shipped plugin repos. A push to any of those does
-  # not start this workflow, so a nightly run publishes them.
+    paths:
+      - "site/**"
+      - ".github/workflows/site.yml"
+  # Documentation chapters also live in runvil-docs and runvil-core; a nightly
+  # run rebuilds and deploys only when the built site hash actually changed.
   schedule:
     - cron: "17 7 * * *"
   workflow_dispatch:
   pull_request:
     paths:
-      - guide/**
-      - .github/workflows/site.yml
+      - "site/**"
+      - ".github/workflows/site.yml"
+
 permissions:
   contents: read
-# Deploys share the `pages` group and never cancel one another. PR runs get
-# their own group, so they never queue behind a deploy, and a new push to a
-# PR cancels its stale run.
+
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('site-pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  # Forks have no Pages site for these docs; skip both jobs there.
   build:
     if: github.repository == 'cppalliance/runvil'
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
     env:
       RUNVIL_DOCS: ${{ github.workspace }}/runvil-docs
       RUNVIL_CORE: ${{ github.workspace }}/runvil-core
-      RUNVIL_AGENT: ${{ github.workspace }}/runvil-agent
-      RUNVIL_PLUGIN_STD: ${{ github.workspace }}/runvil-plugin-std
-      RUNVIL_PLUGIN_WEB: ${{ github.workspace }}/runvil-plugin-web
-      RUNVIL_PLUGIN_MCP: ${{ github.workspace }}/runvil-plugin-mcp
-      RUNVIL_PLUGIN_RAG: ${{ github.workspace }}/runvil-plugin-rag
-      RUNVIL_PLUGIN_URLS: ${{ github.workspace }}/runvil-plugin-urls
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: cppalliance/runvil-docs
           path: runvil-docs
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: cppalliance/runvil-core
           path: runvil-core
 
-      - uses: actions/checkout@v4
-        with:
-          repository: cppalliance/runvil-agent
-          path: runvil-agent
-
-      - uses: actions/checkout@v4
-        with:
-          repository: cppalliance/runvil-plugin-std
-          path: runvil-plugin-std
-
-      - uses: actions/checkout@v4
-        with:
-          repository: cppalliance/runvil-plugin-web
-          path: runvil-plugin-web
-
-      - uses: actions/checkout@v4
-        with:
-          repository: cppalliance/runvil-plugin-mcp
-          path: runvil-plugin-mcp
-
-      - uses: actions/checkout@v4
-        with:
-          repository: cppalliance/runvil-plugin-rag
-          path: runvil-plugin-rag
-
-      - uses: actions/checkout@v4
-        with:
-          repository: cppalliance/runvil-plugin-urls
-          path: runvil-plugin-urls
-
       - name: Test site builder
-        run: python3 -m unittest discover -s guide -v
+        run: python3 -m unittest discover -s site -v
 
       - name: Build site
-        run: python3 guide/build.py
+        run: python3 site/build.py
+
+      - name: Check whether built site changed
+        id: diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          hash="$(python3 - <<'PY'
+          import hashlib, pathlib
+          root = pathlib.Path("target/site")
+          h = hashlib.sha256()
+          for p in sorted(f for f in root.rglob("*") if f.is_file() and f.name != "site-hash.txt"):
+              h.update(p.relative_to(root).as_posix().encode())
+              h.update(b"\0")
+              h.update(p.read_bytes())
+              h.update(b"\0")
+          print(h.hexdigest())
+          PY
+          )"
+          echo "$hash" > target/site/site-hash.txt
+          live="$(curl -fsSL https://runvil.org/site-hash.txt 2>/dev/null | tr -d '[:space:]' || true)"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$hash" != "$live" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Site changed (new=$hash, live=${live:-none})"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Site unchanged ($hash); skipping deploy"
+          fi
 
       - name: Upload artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.diff.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: target/site
+
   deploy:
-    if: github.repository == 'cppalliance/runvil' && github.event_name != 'pull_request'
+    if: github.repository == 'cppalliance/runvil' && github.event_name != 'pull_request' && needs.build.outputs.changed == 'true'
     needs: build
-    # The Pages permissions live only on this job, which never runs on PRs.
     permissions:
       pages: write
       id-token: write

@@ -7,7 +7,7 @@ import build
 
 class SiteBuildTests(unittest.TestCase):
     def _make_fake_tree(self, root: Path) -> tuple[Path, Path, Path, Path, Path, Path, Path]:
-        guide = root / "guide"
+        guide = root / "site"
         (guide / "landing" / "assets").mkdir(parents=True)
         (guide / "landing" / "style.css").write_text("body { margin: 0; }\n", encoding="utf-8")
         for name in ("favicon.ico", "apple-touch-icon.png", "site.webmanifest"):

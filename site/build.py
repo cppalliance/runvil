@@ -616,6 +616,8 @@ def read_reference_book(
                 )
 
         lex = cdocs / "plugin-lexical.md"
+        if not lex.is_file():
+            lex = core_root / "crates-plugins" / "lexical" / "docs" / "plugin-lexical.md"
         if lex.is_file():
             chapters.append(
                 Chapter(
@@ -1188,7 +1190,7 @@ def build_site(
     plugin_rag_root: Path | None = None,
     plugin_urls_root: Path | None = None,
 ) -> Path:
-    guide_dir = root / "guide"
+    guide_dir = root / "site"
     docs_src = docs_root / "src"
     if not docs_src.is_dir():
         raise RuntimeError(f"site: {docs_src} is not a directory")
@@ -1241,12 +1243,22 @@ def main(argv: list[str] | None = None) -> int:
 
     core_root = optional_checkout(root, CORE_VAR, "runvil-core", None)
 
-    agent_root = optional_checkout(root, AGENT_VAR, "runvil-agent", None)
-    plugin_std_root = optional_checkout(root, PLUGIN_STD_VAR, "runvil-plugin-std", None)
-    plugin_mcp_root = optional_checkout(root, PLUGIN_MCP_VAR, "runvil-plugin-mcp", None)
-    plugin_rag_root = optional_checkout(root, PLUGIN_RAG_VAR, "runvil-plugin-rag", None)
-    plugin_web_root = optional_checkout(root, PLUGIN_WEB_VAR, "runvil-plugin-web", None)
-    plugin_urls_root = optional_checkout(root, PLUGIN_URLS_VAR, "runvil-plugin-urls", None)
+    def nested_or_env(var: str, rel: str, sibling: str) -> Path | None:
+        explicit = optional_checkout(root, var, sibling, None)
+        if explicit is not None:
+            return explicit
+        if core_root is not None:
+            candidate = core_root / rel
+            if candidate.is_dir():
+                return candidate
+        return None
+
+    agent_root = nested_or_env(AGENT_VAR, "crates-apps/agent", "runvil-agent")
+    plugin_std_root = nested_or_env(PLUGIN_STD_VAR, "crates-plugins/std", "runvil-plugin-std")
+    plugin_mcp_root = nested_or_env(PLUGIN_MCP_VAR, "crates-plugins/mcp", "runvil-plugin-mcp")
+    plugin_rag_root = nested_or_env(PLUGIN_RAG_VAR, "crates-plugins/rag", "runvil-plugin-rag")
+    plugin_web_root = nested_or_env(PLUGIN_WEB_VAR, "crates-plugins/web", "runvil-plugin-web")
+    plugin_urls_root = nested_or_env(PLUGIN_URLS_VAR, "crates-plugins/urls", "runvil-plugin-urls")
 
     out_site = Path(args.out).resolve() if args.out else root / "target" / "site"
     built = build_site(
