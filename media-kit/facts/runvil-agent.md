@@ -98,7 +98,7 @@ Source: `runvil-agent/` (`README.md`, `AGENTS.md`, `action.yml`, `install.sh`, `
 
 ## 10. Built today vs design/historical notes
 
-- Gateway decoupling shipped: Core's `InferenceBroker` talks directly to providers and Brave with no mandatory Gateway proxy.
+- Direct routing shipped: Core's `InferenceBroker` talks directly to providers and Brave with no proxy required.
 - Daemon, HTTP/stdio MCP, background jobs, `retry_key`, workspace snapshots, and OS services all shipped (beyond the original single-shot CLI spec).
 - Local browser Credentials Console + OpenRouter PKCE + MCP Registry search shipped. `runvil mcp auth slack` from older design notes does not exist.
 - `bashkit-plugin` is commented out (not bundled).

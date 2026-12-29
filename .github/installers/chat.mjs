@@ -1,29 +1,25 @@
-// Gives a running Gateway CheapSeek as its chat model and sends it one chat
-// request, for the install cells of installers.yml.
+// Sends one chat request to a running OpenAI-compatible server configured
+// with CheapSeek, for the install cells of installers.yml.
 //
 // Usage: node chat.mjs <discovery-file> <cheapseek-url>
-//   <discovery-file>  the file a running Gateway writes its port and key to,
-//                     ~/.runvil/run/gateway.json
+//   <discovery-file>  the JSON file holding the server's port and api_key
 //   <cheapseek-url>   the base URL a running CheapSeek prints, such as
 //                     http://127.0.0.1:54321/v1
 //
 // CheapSeek (https://github.com/cppalliance/cheapseek) is a test server that
 // speaks the OpenAI chat API and computes each reply from fixed rules.
 //
-// The Gateway's first start writes a config that holds speech models and no
-// chat model. This script adds CheapSeek to that config as an endpoint with
-// one model, through the routes the Gateway's Settings page saves with, so
-// the rest of the config stays as the first start wrote it.
+// This script adds CheapSeek to the server config as an endpoint with one
+// model through /admin/config and applies the change before sending a chat
+// completion request.
 //
 // Needs Node 22 or later and no install.
 import { writeSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
-// The name of the endpoint and of its model in the Gateway's config, and
-// the name CheapSeek gives the model it serves.
+// The name of the endpoint and of its model in the server config, and the
+// name CheapSeek gives the model it serves.
 const NAME = "cheapseek";
-// The Gateway applies a config change after the speech download its first
-// start began, which is about 600 MB.
 const LIMIT_MS = 10 * 60 * 1000;
 
 // The line is written before the exit: a line queued on a pipe can be lost
@@ -41,7 +37,7 @@ if (!discoveryFile || !cheapseekUrl || process.argv.length !== 4) {
 const { port, api_key: key } = JSON.parse(await readFile(discoveryFile, "utf8"));
 const origin = `http://127.0.0.1:${port}`;
 
-// One request to the Gateway. Anything but a 2xx answer with a JSON body
+// One request to the server. Anything but a 2xx answer with a JSON body
 // ends the script.
 async function call(method, path, body) {
   let response;
@@ -87,6 +83,6 @@ const reply = await call("POST", "/v1/chat/completions", {
 });
 const answer = reply.choices?.[0]?.message?.content;
 if (typeof answer !== "string" || answer.trim() === "") {
-  fail(`the Gateway's reply must hold text in choices[0].message.content; it is ${JSON.stringify(reply)}`);
+  fail(`the reply must hold text in choices[0].message.content; it is ${JSON.stringify(reply)}`);
 }
-console.log(`chat: the Gateway at ${origin} answered a chat request with ${JSON.stringify(answer)}`);
+console.log(`chat: the server at ${origin} answered a chat request with ${JSON.stringify(answer)}`);

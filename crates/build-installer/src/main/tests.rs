@@ -16,8 +16,6 @@ mod bundle_tests;
 mod collect_tests;
 #[path = "tests/failures.rs"]
 mod failures;
-#[path = "tests/gateway.rs"]
-mod gateway_tests;
 #[path = "tests/ifw.rs"]
 mod ifw_tests;
 #[path = "tests/installer.rs"]
@@ -30,7 +28,6 @@ mod workshop_tests;
 enum FakeResponse {
     Completed(CommandResult),
     CompletedAndCanceled,
-    CanceledBeforeStart,
     CanceledAfterStart,
     SpawnFailed(io::ErrorKind, &'static str),
     /// Runs the effect, standing in for what the real child does to the
@@ -43,7 +40,6 @@ impl fmt::Debug for FakeResponse {
         match self {
             Self::Completed(result) => write!(formatter, "Completed({result:?})"),
             Self::CompletedAndCanceled => formatter.write_str("CompletedAndCanceled"),
-            Self::CanceledBeforeStart => formatter.write_str("CanceledBeforeStart"),
             Self::CanceledAfterStart => formatter.write_str("CanceledAfterStart"),
             Self::SpawnFailed(kind, message) => {
                 write!(formatter, "SpawnFailed({kind:?}, {message})")
@@ -80,7 +76,7 @@ impl FakeRunner {
                     stderr: String::new(),
                 })
             }
-            FakeResponse::CanceledBeforeStart | FakeResponse::CanceledAfterStart => {
+            FakeResponse::CanceledAfterStart => {
                 self.cancel_observed = true;
                 Err(io::Error::new(io::ErrorKind::Interrupted, "canceled"))
             }
@@ -144,10 +140,6 @@ fn write_file(path: &Path, contents: &[u8]) {
     std::fs::write(path, contents).expect("write file");
 }
 
-/// The Gateway version the test Workshop checkout's pin names, apart from
-/// Workshop's own so a test can tell the two apart.
-const GATEWAY_VERSION: &str = "0.9.3";
-
 /// The Cargo manifest of a Workshop checkout at `version`.
 fn workshop_manifest(version: &str) -> String {
     format!("[workspace.package]\nversion = \"{version}\"\n")
@@ -155,50 +147,16 @@ fn workshop_manifest(version: &str) -> String {
 
 /// A build environment whose Workshop checkout and target directory are
 /// in a temporary directory. The workspace root is this repository, whose
-/// IFW definition, Gateway bundle template, `LICENSE`, and toolchain file
-/// the build reads and never writes.
+/// IFW definition, `LICENSE`, and toolchain file the build reads and never
+/// writes.
 struct TestEnvironment {
     temp: TempDir,
     environment: BuildEnvironment,
 }
 
-impl TestEnvironment {
-    /// Stages a Gateway for `target` in the Workshop checkout, where its
-    /// `tools/fetch-gateway-sidecar.mjs` leaves one.
-    fn stage_gateway(&self, target: &str) -> PathBuf {
-        let staged = gateway::staged_path(&self.environment.workshop_root, target);
-        write_file(&staged, b"gateway");
-        staged
-    }
-
-    /// A Gateway binary outside the Workshop checkout, as
-    /// `--gateway-binary` or `RUNVIL_GATEWAY_SIDECAR` names one.
-    fn given_gateway(&self) -> PathBuf {
-        let path = self.temp.path().join("given").join("runvil-gateway");
-        write_file(&path, b"given gateway");
-        path
-    }
-
-    /// Writes the Workshop checkout's `gateway-pin/pin.json` naming
-    /// `version`.
-    fn pin(&self, version: &str) {
-        let pin = self
-            .environment
-            .workshop_root
-            .join("gateway-pin")
-            .join("pin.json");
-        write_file(
-            &pin,
-            serde_json::json!({ "version": version })
-                .to_string()
-                .as_bytes(),
-        );
-    }
-}
-
 /// The environment of a build whose Workshop checkout agrees with this
-/// workspace: its version, this repository's toolchain file, the Gateway
-/// pin, and placeholders for the two icons the installer reads.
+/// workspace: its version, this repository's toolchain file, and
+/// placeholders for the two icons the installer reads.
 fn environment() -> TestEnvironment {
     let temp = tempfile::tempdir().expect("temporary root");
     let workspace_root = repository_root();
@@ -219,7 +177,7 @@ fn environment() -> TestEnvironment {
         );
     }
     let qtifw_dir = Some(ifw_tests::fake_ifw(temp.path()).into_os_string());
-    let test_environment = TestEnvironment {
+    TestEnvironment {
         temp,
         environment: BuildEnvironment {
             workspace_root,
@@ -228,14 +186,11 @@ fn environment() -> TestEnvironment {
             target_root_from_env: true,
             cargo: PathBuf::from("selected-cargo"),
             signing_key: None,
-            gateway_sidecar: None,
             qtifw_dir,
             path: None,
             release_date: "2026-10-11".to_owned(),
         },
-    };
-    test_environment.pin(GATEWAY_VERSION);
-    test_environment
+    }
 }
 
 fn strings(values: &[&str]) -> Vec<OsString> {

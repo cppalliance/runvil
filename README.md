@@ -1,87 +1,172 @@
-[![CI](https://github.com/cppalliance/runvil/actions/workflows/ci.yml/badge.svg)](https://github.com/cppalliance/runvil/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-BSL--1.0-blue.svg)](LICENSE)
+<div align="center">
+
+<img src="site/landing/assets/suite-hero-ribbon.jpg" alt="Runvil - Deterministic Prompting Engine" width="100%">
 
 # Runvil
 
-Runvil runs AI prompt pipelines defined in a single Markdown file. The Markdown is the program, and the model is the CPU.
+**The deterministic prompting engine for humans and coding agents.**
 
-You write the model's instructions as prose and the logic as Lua, side by side in one file. Runvil runs that file with deterministic control flow, sends every model request through one gateway that holds your keys, and records every run.
+[![CI](https://github.com/cppalliance/runvil/actions/workflows/ci.yml/badge.svg)](https://github.com/cppalliance/runvil/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/cppalliance/runvil?include_prereleases&color=0969da)](https://github.com/cppalliance/runvil/releases)
+[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-1f2328)](#install)
+[![Docs](https://img.shields.io/badge/docs-runvil.org-d97706)](https://runvil.org)
+[![License](https://img.shields.io/badge/license-BSL--1.0-blue.svg)](LICENSE)
 
-![Workshop with a folder open, a file in the editor, and an agent answering in the chat panel](images/workshop-window.jpg)
+**[runvil.org](https://runvil.org)** &middot; **[Agent Guide](https://runvil.org/agent/)** &middot; **[Language Guide](https://runvil.org/language/)**
 
-Workshop is the desktop app for writing prompts, running them against local or remote models, and reviewing every run it records. One installer per platform installs it with the gateway:
+</div>
+
+Stop hoping a wall of prose follows instructions on the fifth turn. Runvil pairs Markdown prose with sandboxed Lua 5.5 so your prompts run like real software: deterministic control flow, parallel fan-out, time-travel debugging, and hard token accounting.
+
+This repository is the home of the **Runvil ecosystem**, the **unified suite installers**, and **[runvil.org](https://runvil.org)**.
+
+- **Deterministic prompting engine:** Prose drives model reasoning while Lua controls branching, loops, parallel fan-out, tools, and state.
+- **Time-travel debugging and rewind:** Record runs in SQLite (`--journal`), pause at breakpoints (`--stop-after`), inspect intermediate state (`inspect`), and prefix-replay (`replay`) downstream edits without re-running prior LLM or web search calls.
+- **Token optimization:** Built-in per-section token accounting, top-call attribution, run diffs, and deterministic Lua filtering cut wasted rounds.
+- **Automated prompt engineering:** Instant static checks (`--check`), structured JSON diagnostics, self-hosted docs, and a built-in MCP server let your coding agent write, test, debug, and optimize prompts in a tight loop.
+
+## The Runvil Ecosystem
+
+Visit **[runvil.org](https://runvil.org)** to explore the full family of apps:
+
+- **Runvil Agent** ([runvil-core](https://github.com/cppalliance/runvil-core), under `crates-apps/agent`) - CLI and MCP prompt engine for running, inspecting, and replaying Markdown + Lua workflows from any coding harness.
+- **TeachPad** ([teachpad](https://github.com/cppalliance/teachpad)) - Living textbook with a personal AI tutor beside every lesson pack and on-device speech-to-text.
+- **Runvil Workshop** ([runvil-workshop](https://github.com/cppalliance/runvil-workshop)) - Fast Rust desktop IDE inspired by Visual Studio Code with a built-in agent window and local dictation.
+- **Runvil Assistant** ([runvil-assistant](https://github.com/cppalliance/runvil-assistant)) - Codex-style thread-first desktop workspace with concurrent chats, queueing, steering, and durable journals.
+- **Runvil Nexus** ([77.113.97.90](https://77.113.97.90/)) - Cloud or self-hosted collaboration server for sharing plans, immutable snapshots, and team reviews.
+
+## Use Your Existing AI Harness via MCP
+
+You do not need to learn a new IDE or hand-write Runvil prompts from scratch. Connect the built-in Runvil Agent MCP server to the harness you already use - **Cursor**, **Grok Build**, **Claude Code**, **Codex**, or any MCP client - and let your agent do the heavy lifting.
+
+```sh
+# Install once as a lightweight background service (or use `runvil mcp` on demand)
+runvil service install
+```
+
+Add one block to `.cursor/mcp.json` (or your client's MCP config):
+
+```json
+{
+  "mcpServers": {
+    "runvil": { "url": "http://127.0.0.1:8190/mcp" }
+  }
+}
+```
+
+Now just open a chat and say:
+
+> *"Help me write a Runvil prompt that researches a topic, deduplicates sources, and writes a brief."*
+
+The editor can call `runvil_doc({"topics":["quickstart"]})` for a complete prompt, `runvil_check` to validate it, and `runvil_run` to execute it.
+
+## Configure Keys and Local Models Once
+
+Run `runvil auth` to open the local credentials console in your browser. Paste a key, click **Test**, and you are done. Runvil stores everything securely in your native OS keyring (Windows Credential Manager, macOS Keychain, Linux Secret Service, or an encrypted fallback vault on headless machines) and remembers your setup across every project and MCP session.
+
+<div align="center">
+<img src="site/landing/assets/agent-window-credentials.jpg" alt="Runvil Credentials Console showing Anthropic, OpenAI, Google Gemini, and local Unsloth Studio" width="88%">
+</div>
+
+- **Frontier cloud providers:** Anthropic, OpenAI (ChatGPT), Google Gemini, OpenRouter (1-click OAuth PKCE via `runvil auth login openrouter`), xAI, DeepSeek, Groq, Mistral, Cohere, and more.
+- **Local models and Unsloth:** First-class support for **[Unsloth](https://unsloth.ai/)** (`unsloth/<model>`), RunPod, and any custom OpenAI-, Anthropic-, or Gemini-compatible local endpoint.
+- **Mix models by role:** Bind `default`, `strong`, `fast`, `small`, and `creative` roles once (for example, Claude Opus for `strong`, Gemini Flash for `fast`, and a local Unsloth model for `small`) and switch providers without touching prompt code.
+
+## Find help by task
+
+Use a task, command, tool name, or option. `runvil doc step`, `runvil_doc({"topics":["runvil_replay"]})`, and `runvil://docs/replay` lead to the same worked example on matching builds.
+
+<div align="center">
+<img src="site/landing/assets/agent-window-docs.jpg" alt="Terminal preview of runvil doc showing built-in scopes and installed packs" width="88%">
+</div>
+
+```sh
+runvil --help-model                     # First prompt and topic index
+runvil doc engine/language engine/tasks # Syntax and parallel work
+runvil doc models engine/models         # Available IDs vs Lua model controls
+runvil doc workspaces                   # Run a directory of prompts
+runvil daemon doc jobs                  # Recovery on the connected daemon
+```
+
+## Hello World
+
+Save as `hello.md`. This first example works offline:
+
+````markdown
+---
+name: hello
+description: Greet a caller using Markdown prose and Lua
+runvil: 0
+---
+
+## Prepare
+
+```lua
+var.name = args.text or "world"
+```
+
+## Greet
+
+Hello, {{var.name}}!
+
+```lua
+return prose
+```
+````
+
+Expect **Hello, Ada!** Choose one:
+
+- Local: `runvil hello.md --input Ada --offline`
+- Daemon: `runvil daemon run hello.md --input Ada --offline`
+- MCP: `runvil_run({"prompt":"hello.md","input":"Ada","offline":true})` with a path the daemon can read.
+
+To validate without running, use `runvil hello.md --check` or `runvil_check({"prompt":"hello.md"})`. Offline execution blocks live inference, Brave search, and outbound MCP calls. Lua and file writes still run.
+
+## Follow a job or debug a recording
+
+`runvil daemon run hello.md --offline --wait-seconds 0` submits background work. Use `runvil daemon get-job JOB_ID --wait-seconds 25` to follow the returned handle. The wait limits how long this call blocks. `--timeout-seconds` limits execution.
+
+Before submitting work you need to recover, generate and save a private random UUID as `retry_key`. If the first reply is lost, call `runvil_get_job({"retry_key":"KEY"})` with the same key. A match confirms admission. A miss after eviction or restart is inconclusive.
+
+For a recording use `runvil hello.md --input Ada --offline --journal runs.db --stop-after Prepare`. Edit Greet and run `runvil replay 1 --journal runs.db --prompt hello.md --until-after Prepare --offline`, substituting the actual ID. Omitting the prompt reuses the archive. Follow each child ID.
+
+## Choose a model and reasoning level
+
+`runvil models --provider anthropic` queries live model IDs. For a live run, select `--model endpoint/model`, set `RUNVIL_MODEL`, or bind a role such as `--role strong=anthropic/claude-opus-4-6`. For an OpenAI-compatible server, register its API root with `runvil auth add-endpoint` and use its ID as the endpoint. The Web Plugin uses a separate Brave key for `web/search`. Use `--offline` for model-free runs.
+
+Use `models.use("strong", {max_tokens = 8192})` to switch models and cap generation. For deployments that support reasoning levels, try this replacement for the Greet Lua block with a live role binding instead of `--offline`:
+
+```lua
+local review = models.get("strong", { effort = "highest", max_tokens = 8192 })
+return models.infer(review, prose .. "\n\nCaller: " .. (args.text or "world"))
+```
+
+Add `--journal runs.db` to record. With the returned ID, `runvil inspect 1 --journal runs.db --manifest --rounds --json` shows the saved setup and each round's provider and model when available.
+
+## Install
+
+Download the unified Runvil Suite installer for your platform from the [latest release](https://github.com/cppalliance/runvil/releases/latest):
 
 | Platform | Installer |
-|---|---|
+| --- | --- |
 | Windows x64 | [Runvil-setup.exe](https://github.com/cppalliance/runvil/releases/download/workshop-latest/Runvil-setup.exe) |
 | macOS, Apple silicon | [Runvil-arm64.dmg](https://github.com/cppalliance/runvil/releases/download/workshop-latest/Runvil-arm64.dmg) |
 | macOS, Intel | [Runvil-x64.dmg](https://github.com/cppalliance/runvil/releases/download/workshop-latest/Runvil-x64.dmg) |
 | Linux x64 (Ubuntu 22.04, Debian 12, or later) | [Runvil-x64.run](https://github.com/cppalliance/runvil/releases/download/workshop-latest/Runvil-x64.run) |
 | Linux ARM64 (Ubuntu 24.04, Debian 13, or later) | [Runvil-arm64.run](https://github.com/cppalliance/runvil/releases/download/workshop-latest/Runvil-arm64.run) |
 
-The [latest release](https://github.com/cppalliance/runvil/releases/latest) holds the same installers under versioned names, with a `SHA256SUMS` file that lists them by those names. On Linux, make the `.run` file executable and run it from your desktop session.
+Source for **Runvil Agent** lives inside [runvil-core](https://github.com/cppalliance/runvil-core) under `crates-apps/agent`.
 
-The installer offers Workshop, the desktop app, and the Gateway, the local gateway described below, with its tray icon and Settings page. On Windows it also offers Speech to Text, which needs the Gateway. The Gateway downloads its speech runtime and two speech models, about 0.6 GB, the first time it starts with speech configured, so dictation works offline after that. Workshop installed without the Gateway attaches to a gateway already running for you, or else uses the one `~/.runvil/workshop.toml` names. By default, Windows installs into `%LOCALAPPDATA%\Runvil`, macOS into `/Applications/Runvil`, and Linux into `~/Runvil`.
+<details>
+<summary>Contributing, CI, and License</summary>
 
-Workshop checks for updates when it starts and offers each new version, which it installs when you accept. The Gateway is its own product with its own releases, at [cppalliance/runvil-gateway](https://github.com/cppalliance/runvil-gateway); each installer holds the Gateway release that Workshop pins.
+- Pull requests are welcome, and every change must pass the formatting, lint, and test checks that CI runs. [AGENTS.md](AGENTS.md) explains the project's terms and conventions.
+- Runvil is distributed under the [Boost Software License 1.0](LICENSE).
 
-The installers are not code-signed yet. On Windows, SmartScreen may stop the setup: choose More info, then Run anyway. On macOS, the first open is refused: open System Settings, then Privacy & Security, choose Open Anyway, and open the installer again. Until the apps are signed, the gateway's Launch at Login does not work on macOS.
+</details>
 
-## Workshop
+<div align="center">
+<img src="site/landing/assets/suite-banner-forge.jpg" alt="Runvil Robotic Blacksmith Forge" width="100%">
+</div>
 
-Workshop is the desktop app. You open your folders in it, edit files, and work with agents in the chat panel beside the editor. Every agent is a Runvil prompt: the built-in chat agent is one, and any prompt you put in your agents folder shows up next to it. Agents can search and read the web, ask you questions, and use the MCP servers you configure, and Workshop records each run in a local log that only ever grows.
-
-Workshop connects to a Gateway that's already running or starts the installed one, and the Gateway stays in the system tray after you close the window, so your loaded models stay loaded.
-
-Workshop is developed in its own repository, [cppalliance/runvil-workshop](https://github.com/cppalliance/runvil-workshop). This repository builds the installers from the Workshop commit that its root `Cargo.toml` pins.
-
-## What a prompt looks like
-
-This is [`prompts/greet.md`](https://github.com/cppalliance/runvil-core/blob/master/prompts/greet.md), one of the sample prompts in the Engine's repository:
-
-````markdown
----
-name: greet
-description: Greet a name using a Lua-computed value
-runvil: 0
-args:
-  type: object
-  properties:
-    name: { type: string, description: The name to greet }
-  required: [name]
----
-
-Computes a greeting for its `name` argument in Lua, substitutes it into the prose, and has the model echo it.
-
-## Main
-
-```lua
-var.greeting = "Hello, " .. args.name .. "!"
-```
-
-Repeat exactly, with no extra words: {{ var.greeting }}
-
-```lua
-return models.infer(prose)
-```
-````
-
-The `args:` key declares the one argument the prompt takes, a required string named `name`. The prompt declares no models, so `models.infer(prose)` runs on the Host's default model. Given the arguments `{"name":"Ada"}`, the first block in `## Main` builds `Hello, Ada!`, the placeholder puts it into the prose, and `models.infer(prose)` sends that prose to the model. The model's reply is the run's result. A prompt can pick another of the five roles (`default`, `strong`, `small`, `fast`, `creative`) with `models.use(role)`, and the Host decides which model fills each role. The paragraph above `## Main` never reaches the model, because text before the first heading with no Lua block in it is a comment.
-
-## How it fits together
-
-The Engine and the Harness are Rust libraries. The Engine parses a prompt and steps through it, and whenever the run needs a model reply, a Pack's render of the tools a section offers, a Pack tool's result, a timer, or a store operation, it asks for one and waits. The Harness answers each of those requests and records the run. A Host is any application that runs prompts through the Harness. Workshop is one, and your own program becomes one when it embeds the Harness. The Engine and the Harness are developed in their own repository, [cppalliance/runvil-core](https://github.com/cppalliance/runvil-core).
-
-The Gateway is the one process that holds model credentials, so no other process ever sees a vendor key. It serves an OpenAI-compatible API and routes each request to a cloud provider or to a model running on your own machine. It also provides web search, speech-to-text, text-to-speech, and a settings page in your browser, and you can run it on its own, on a desktop or a server. It is developed and released separately, in [cppalliance/runvil-gateway](https://github.com/cppalliance/runvil-gateway).
-
-## Documentation
-
-The [Runvil documentation](https://runvil.org) includes the [Language guide](https://runvil.org/language/), the [CLI guide](https://runvil.org/cli/) and the [Gateway guide](https://runvil.org/gateway/).
-
-## Contributing
-
-Pull requests are welcome, and every change must pass the formatting, lint, and test checks that CI runs. [AGENTS.md](AGENTS.md) explains the project's terms and conventions and how to run those checks locally.
-
-## License
-
-Runvil is distributed under the [Boost Software License 1.0](LICENSE).
+Full documentation, guides, and the Runvil ecosystem live at **[runvil.org](https://runvil.org)**.

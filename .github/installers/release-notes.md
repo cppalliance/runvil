@@ -14,10 +14,10 @@ The other files are for Workshop's updater (`latest.json`, the `.app.tar.gz` and
 
 ## What gets installed
 
-Workshop, the desktop app, and the Gateway, with its tray icon and Settings page. On macOS and Linux the Gateway always sets up speech; on Windows, Speech to Text is a choice in the setup. The first time the Gateway starts with speech configured, it downloads about 0.6 GB of speech files, so dictation then works offline. This release includes Gateway {gateway_version}.
+Workshop, the desktop app.
 
 ## Unsigned installers
 
 The installers are not code-signed yet.
 - **Windows:** if SmartScreen stops the setup, choose More info, then Run anyway.
-- **macOS:** the first open is refused. Open System Settings, then Privacy & Security, choose Open Anyway, and open the installer again. Until the apps are signed, the Gateway's Launch at Login does not work on macOS.
+- **macOS:** the first open is refused. Open System Settings, then Privacy & Security, choose Open Anyway, and open the installer again.

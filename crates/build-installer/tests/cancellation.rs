@@ -10,9 +10,9 @@ use tempfile::TempDir;
 
 const WAIT_BOUND: Duration = Duration::from_secs(15);
 
-// A Windows installer needs no Gateway and no Qt IFW, so the bundle is its
-// first command. The fake Cargo builds nothing, so the Windows target
-// serves on every machine.
+// A Windows installer needs no Qt IFW, so the bundle is its first command.
+// The fake Cargo builds nothing, so the Windows target serves on every
+// machine.
 const TARGET: &str = "x86_64-pc-windows-msvc";
 
 #[test]
@@ -34,7 +34,6 @@ fn cancel_signal_during_the_bundle_kills_the_child_fails_and_leaves_no_output() 
         .env("CARGO", fake_cargo)
         .env("RUNVIL_WORKSHOP", &workshop_root)
         .env("CARGO_TARGET_DIR", &target_root)
-        .env_remove("RUNVIL_GATEWAY_SIDECAR")
         .current_dir(temp.path())
         .env("BUILD_INSTALLER_BLOCKED_MARKER", &blocked_marker)
         .stdout(Stdio::from(stdout))

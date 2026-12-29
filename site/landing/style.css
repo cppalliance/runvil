@@ -1444,3 +1444,336 @@ body.rv-landing {
     padding: 0;
   }
 }
+
+/* ==========================================================================
+   ALTERNATING PRODUCT ROWS + TESTIMONIALS
+   ========================================================================== */
+.rv-rows {
+  padding: 20px 0 10px;
+}
+
+.rv-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+  gap: 42px;
+  align-items: center;
+  padding: 40px 0;
+  border-bottom: 1px solid #23252c;
+}
+
+.rv-row:last-child {
+  border-bottom: 0;
+}
+
+.rv-row-flip .rv-row-media {
+  order: 2;
+}
+
+.rv-row-flip .rv-row-copy {
+  order: 1;
+}
+
+.rv-row-media {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #2e3038;
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.48);
+  background: #0e0f12;
+}
+
+.rv-row-media img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.rv-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rv-row-kicker {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #ebb062;
+  font-weight: 600;
+}
+
+.rv-row-copy h3 {
+  margin: 0;
+  font-family: Georgia, "Newsreader", "Times New Roman", serif;
+  font-size: clamp(30px, 3.6vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #f5ecdd;
+  font-weight: 700;
+}
+
+.rv-row-lead {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: #d6dae3;
+  max-width: 52ch;
+}
+
+.rv-bullets {
+  list-style: none;
+  margin: 4px 0 6px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.rv-bullets li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #aeb4c1;
+}
+
+.rv-bullets li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #ebb062;
+}
+
+.rv-bullets strong {
+  color: #f5ecdd;
+  font-weight: 650;
+}
+
+.rv-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.rv-row-meta .rv-tag {
+  margin-left: 0;
+}
+
+/* Testimonials */
+.rv-quotes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 10px;
+}
+
+.rv-quote {
+  margin: 0;
+  background: rgba(23, 24, 27, 0.9);
+  border: 1px solid #2e3038;
+  border-radius: 14px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rv-quote p {
+  margin: 0;
+  font-family: Georgia, "Newsreader", "Times New Roman", serif;
+  font-style: italic;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #f5ecdd;
+}
+
+.rv-quote footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-top: 1px solid #262830;
+  padding-top: 14px;
+  font-family: inherit;
+}
+
+.rv-quote footer strong {
+  display: block;
+  font-size: 13.5px;
+  color: #f5ecdd;
+}
+
+.rv-quote footer span {
+  font-size: 12px;
+  color: #9fa4b0;
+}
+
+/* Hero top row + non-shrinking rendered download buttons across breakpoints */
+.rv-hero-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 28px;
+  margin-bottom: 14px;
+}
+
+.rv-hero-text {
+  min-width: 0;
+}
+
+.rv-hero-dl {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-shrink: 0;
+  padding-bottom: 12px;
+}
+
+.rv-dl-btn {
+  display: inline-block;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.rv-dl-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+/* Fixed intrinsic button sizes - never squish or shrink */
+.rv-dl-suite img {
+  width: 310px;
+  height: 92px;
+  max-width: none;
+  display: block;
+}
+
+.rv-dl-suite .rv-img-mobile {
+  display: none;
+}
+
+.rv-dl-row {
+  margin-top: 8px;
+  align-self: flex-start;
+}
+
+.rv-dl-row img {
+  width: 248px;
+  height: 67px;
+  max-width: none;
+  display: block;
+}
+
+/* Recommended responsive breakpoints: 1280px, 1024px, 768px, 480px */
+@media (max-width: 1280px) {
+  .rv-landing .wrap {
+    max-width: 1120px;
+  }
+
+  .rv-row {
+    gap: 32px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .rv-row,
+  .rv-quotes-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .rv-row-flip .rv-row-media,
+  .rv-row-flip .rv-row-copy {
+    order: initial;
+  }
+
+  .rv-found-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rv-hero-top {
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 18px;
+  }
+
+  .rv-hero-dl {
+    justify-content: flex-start;
+    padding-bottom: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+
+  .topbar nav {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    font-size: 12px;
+  }
+
+  .rv-hero {
+    padding: 24px 0 26px;
+  }
+
+  .rv-hero h1 {
+    font-size: clamp(32px, 8vw, 44px);
+  }
+
+  .rv-lead {
+    font-size: 15.5px;
+    margin-bottom: 12px;
+  }
+
+  /* Dedicated compact mobile button instead of shrinking the hero desktop button */
+  .rv-dl-suite .rv-img-desktop {
+    display: none;
+  }
+
+  .rv-dl-suite .rv-img-mobile {
+    display: block;
+    width: 248px;
+    height: 70px;
+  }
+
+  .rv-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .rv-row {
+    padding: 28px 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .rv-landing .wrap {
+    padding: 0 16px;
+  }
+
+  .rv-found-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rv-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rv-btn {
+    width: 100%;
+  }
+
+  .rv-dl-row img,
+  .rv-dl-suite .rv-img-mobile {
+    width: 236px;
+    height: auto;
+  }
+}

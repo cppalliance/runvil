@@ -12,28 +12,17 @@ const RELEASE_DATE: &str = "2026-10-11";
 /// A payload as `collect` leaves it, with executables `0755`.
 fn payload(root: &Path, macos: bool) -> PathBuf {
     let payload = root.join("payload");
-    let executables = if macos {
-        let gateway = payload.join("Runvil Gateway.app").join("Contents");
-        write_file(&gateway.join("Info.plist"), b"plist");
-        write_file(&gateway.join("Resources").join("icon.icns"), b"icns");
-        vec![
-            payload
-                .join("Runvil.app")
-                .join("Contents")
-                .join("MacOS")
-                .join("runvil-workshop"),
-            gateway.join("MacOS").join("runvil-gateway"),
-        ]
+    let executable = if macos {
+        payload
+            .join("Runvil.app")
+            .join("Contents")
+            .join("MacOS")
+            .join("runvil-workshop")
     } else {
-        vec![
-            payload.join("Runvil.AppImage"),
-            payload.join("runvil-gateway"),
-        ]
+        payload.join("Runvil.AppImage")
     };
-    for executable in executables {
-        write_file(&executable, b"program");
-        set_mode(&executable, 0o755);
-    }
+    write_file(&executable, b"program");
+    set_mode(&executable, 0o755);
     payload
 }
 
@@ -66,24 +55,14 @@ fn expected_files(macos: bool) -> Vec<String> {
         "config/installer-logo@2x.png",
         "config/installer-watermark.png",
         "config/installer-watermark@2x.png",
-        "packages/com.runvil.gateway/meta/LICENSE.txt",
-        "packages/com.runvil.gateway/meta/installscript.qs",
-        "packages/com.runvil.gateway/meta/package.xml",
         "packages/com.runvil.workshop/meta/LICENSE.txt",
         "packages/com.runvil.workshop/meta/installscript.qs",
         "packages/com.runvil.workshop/meta/package.xml",
     ];
     if macos {
-        files.extend([
-            "packages/com.runvil.gateway/data/Runvil Gateway.app/Contents/Info.plist",
-            "packages/com.runvil.gateway/data/Runvil Gateway.app/Contents/MacOS/runvil-gateway",
-            "packages/com.runvil.gateway/data/Runvil Gateway.app/Contents/Resources/icon.icns",
-            "packages/com.runvil.workshop/data/Runvil.app/Contents/MacOS/runvil-workshop",
-        ]);
+        files.push("packages/com.runvil.workshop/data/Runvil.app/Contents/MacOS/runvil-workshop");
     } else {
         files.extend([
-            "packages/com.runvil.gateway/data/runvil-gateway",
-            "packages/com.runvil.gateway/data/runvil-gateway.png",
             "packages/com.runvil.workshop/data/Runvil.AppImage",
             "packages/com.runvil.workshop/data/runvil-workshop.png",
         ]);
@@ -108,15 +87,7 @@ fn the_staged_definition_is_filled_for_each_platform_with_the_payload_in_place()
         let stage = temp.join("ifw");
         let platform = Platform::from_triple(target).expect("platform");
 
-        ifw::stage(
-            &sources,
-            &payload,
-            platform,
-            RELEASE_DATE,
-            GATEWAY_VERSION,
-            &stage,
-        )
-        .expect("stage");
+        ifw::stage(&sources, &payload, platform, RELEASE_DATE, &stage).expect("stage");
 
         assert_eq!(staged_files(&stage), expected_files(macos), "{target}");
         check_templates(&stage, target, target_dir);
@@ -142,30 +113,16 @@ fn check_templates(stage: &Path, target: &str, target_dir: &str) {
         assert!(config.contains(&expected), "{target}: {config}");
     }
     let packages = stage.join("packages");
-    for (package, version) in [("workshop", VERSION), ("gateway", GATEWAY_VERSION)] {
-        let xml = read(&packages.join(format!("com.runvil.{package}/meta/package.xml")));
-        for expected in [
-            format!("<Version>{version}</Version>"),
-            format!("<ReleaseDate>{RELEASE_DATE}</ReleaseDate>"),
-        ] {
-            assert!(xml.contains(&expected), "{target}: {xml}");
-        }
+    let xml = read(&packages.join("com.runvil.workshop/meta/package.xml"));
+    for expected in [
+        format!("<Version>{VERSION}</Version>"),
+        format!("<ReleaseDate>{RELEASE_DATE}</ReleaseDate>"),
+    ] {
+        assert!(xml.contains(&expected), "{target}: {xml}");
     }
     let license = std::fs::read(repository_root().join("LICENSE")).expect("LICENSE");
-    for package in ["workshop", "gateway"] {
-        let copy = packages.join(format!("com.runvil.{package}/meta/LICENSE.txt"));
-        assert_eq!(std::fs::read(copy).expect("license copy"), license);
-    }
-    let gateway_script = read(&packages.join("com.runvil.gateway/meta/installscript.qs"));
-    let gateway_executable = if target.ends_with("apple-darwin") {
-        "Runvil Gateway.app/Contents/MacOS/runvil-gateway"
-    } else {
-        "runvil-gateway"
-    };
-    assert!(
-        gateway_script.contains(&format!("\"/{gateway_executable}\"")),
-        "{target}: {gateway_script}"
-    );
+    let copy = packages.join("com.runvil.workshop/meta/LICENSE.txt");
+    assert_eq!(std::fs::read(copy).expect("license copy"), license);
     // The Workshop script reads its executable only on Linux.
     if !target.ends_with("apple-darwin") {
         let workshop_script = read(&packages.join("com.runvil.workshop/meta/installscript.qs"));
@@ -176,9 +133,9 @@ fn check_templates(stage: &Path, target: &str, target_dir: &str) {
     }
 }
 
-/// The installer's own icons and the payload copies are byte-identical to
-/// their sources, the copies are executable, and each Linux package holds
-/// its own icon.
+/// The installer's own icons and the payload copy are byte-identical to
+/// their sources, the copy is executable, and the Linux package holds its
+/// own icon.
 fn check_data(stage: &Path, sources: &Sources, macos: bool) {
     for name in ["icon.icns", "icon.png"] {
         assert_eq!(
@@ -189,23 +146,18 @@ fn check_data(stage: &Path, sources: &Sources, macos: bool) {
     }
     let packages = stage.join("packages");
     let icon = std::fs::read(sources.icons.join("icon.png")).expect("icon");
-    let items = if macos {
-        [
-            "Runvil.app/Contents/MacOS/runvil-workshop",
-            "Runvil Gateway.app/Contents/MacOS/runvil-gateway",
-        ]
+    let item = if macos {
+        "Runvil.app/Contents/MacOS/runvil-workshop"
     } else {
-        ["Runvil.AppImage", "runvil-gateway"]
+        "Runvil.AppImage"
     };
-    for (package, item) in ["workshop", "gateway"].into_iter().zip(items) {
-        let data = packages.join(format!("com.runvil.{package}")).join("data");
-        let copy = data.join(item);
-        assert_eq!(std::fs::read(&copy).expect("data copy"), b"program");
-        assert_executable(&copy);
-        if !macos {
-            let png = data.join(format!("runvil-{package}.png"));
-            assert_eq!(std::fs::read(png).expect("package icon"), icon);
-        }
+    let data = packages.join("com.runvil.workshop").join("data");
+    let copy = data.join(item);
+    assert_eq!(std::fs::read(&copy).expect("data copy"), b"program");
+    assert_executable(&copy);
+    if !macos {
+        let png = data.join("runvil-workshop.png");
+        assert_eq!(std::fs::read(png).expect("package icon"), icon);
     }
 }
 
@@ -249,7 +201,7 @@ fn an_unknown_placeholder_fails_naming_the_file_and_the_placeholder() {
     let package = sources
         .definition
         .join("packages")
-        .join("com.runvil.gateway")
+        .join("com.runvil.workshop")
         .join("meta")
         .join("package.xml");
     write_file(&package, b"<Package><Name>{{NOT_A_VALUE}}</Name></Package>");
@@ -261,7 +213,6 @@ fn an_unknown_placeholder_fails_naming_the_file_and_the_placeholder() {
         &payload,
         platform,
         RELEASE_DATE,
-        GATEWAY_VERSION,
         &temp.join("ifw"),
     )
     .expect_err("unknown placeholder");
@@ -288,7 +239,6 @@ fn a_symlink_in_the_payload_is_refused_naming_its_path() {
         &payload,
         platform,
         RELEASE_DATE,
-        GATEWAY_VERSION,
         &temp.join("ifw"),
     )
     .expect_err("symlink");
@@ -364,15 +314,11 @@ fn the_definition_names_only_files_it_holds_with_exact_double_size_images() {
             .is_file()
     );
     let packages = sources.definition.join("packages");
-    let gateway = read(&packages.join("com.runvil.gateway/meta/installscript.qs"));
-    assert!(gateway.contains("{{GATEWAY_EXECUTABLE}}"), "{gateway}");
     let workshop = read(&packages.join("com.runvil.workshop/meta/installscript.qs"));
     assert!(workshop.contains("{{WORKSHOP_EXECUTABLE}}"), "{workshop}");
-    for package in ["workshop", "gateway"] {
-        let xml = read(&packages.join(format!("com.runvil.{package}/meta/package.xml")));
-        assert!(xml.contains("file=\"LICENSE.txt\""), "{xml}");
-        assert_eq!(element(&xml, "Script"), "installscript.qs");
-    }
+    let xml = read(&packages.join("com.runvil.workshop/meta/package.xml"));
+    assert!(xml.contains("file=\"LICENSE.txt\""), "{xml}");
+    assert_eq!(element(&xml, "Script"), "installscript.qs");
 }
 
 #[test]
@@ -400,16 +346,5 @@ fn the_release_date_is_the_utc_calendar_date() {
         (4_107_542_400, "2100-03-01"),
     ] {
         assert_eq!(ifw::utc_date(seconds), date, "{seconds}");
-    }
-}
-
-#[test]
-fn a_prerelease_or_build_suffix_is_left_off_the_ifw_version() {
-    for (version, expected) in [
-        ("0.3.0", "0.3.0"),
-        ("0.4.0-rc.1", "0.4.0"),
-        ("1.2.3+build.7", "1.2.3"),
-    ] {
-        assert_eq!(ifw::ifw_version(version), expected, "{version}");
     }
 }

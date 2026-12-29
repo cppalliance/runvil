@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ASSETS = Path(__file__).resolve().parent / "landing" / "assets"
-OUT = ASSETS / "suite-fan.png"
+OUT = ASSETS / "suite-hero-stack.jpg"
 
 # Media-kit palette
 VOID = (14, 15, 18)
@@ -151,11 +151,11 @@ def main():
     # Strictly orthogonal (0°), vertically staggered arch filling the hero rectangle edge to edge:
     # Draw back-to-front: 1st & 5th (lowest) -> 2nd & 4th (raised) -> 3rd TeachPad (center, highest front)
     specs = [
-        ("assistant", "Enriched", ASSETS / "runvil-assistant-hero.jpg", 620, 620, 0.0, 290, 650, False, "cover"),
-        ("agent", "Live capture", ASSETS / "agent-auth.png", 620, 620, 0.0, 2110, 650, False, "cover"),
-        ("workshop", "Enriched", ASSETS / "workshop-window-hero.jpg", 760, 620, 0.0, 645, 530, False, "cover"),
-        ("nexus", "Live capture", ASSETS / "nexus-window.png", 760, 620, 0.0, 1755, 530, False, "cover"),
-        ("teachpad", "Live capture", ASSETS / "teachpad-window.jpg", 1040, 690, 0.0, 1200, 415, True, "cover"),
+        ("assistant", "Enriched", ASSETS / "assistant-window-enriched.jpg", 620, 620, 0.0, 290, 650, False, "cover"),
+        ("agent", "Live capture", ASSETS / "agent-window-auth.jpg", 620, 620, 0.0, 2110, 650, False, "cover"),
+        ("workshop", "Enriched", ASSETS / "workshop-window-enriched.jpg", 760, 620, 0.0, 645, 530, False, "cover"),
+        ("nexus", "Live capture", ASSETS / "nexus-window-workspace.jpg", 760, 620, 0.0, 1755, 530, False, "cover"),
+        ("teachpad", "Live capture", ASSETS / "teachpad-window-winter.jpg", 1040, 690, 0.0, 1200, 415, True, "cover"),
     ]
 
     for slug, badge, img, cw, ch, angle, cx, cy, feat, fit in specs:

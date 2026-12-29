@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Package>
     <DisplayName>Runvil Workshop</DisplayName>
-    <Description>The desktop app for writing and running prompts. Without the Gateway component it uses the gateway its configuration names.</Description>
+    <Description>The desktop app for writing and running prompts.</Description>
     <Version>{{VERSION}}</Version>
     <ReleaseDate>{{RELEASE_DATE}}</ReleaseDate>
     <Default>true</Default>

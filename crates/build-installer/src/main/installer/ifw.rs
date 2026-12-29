@@ -13,8 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::collect::{
-    GATEWAY, GATEWAY_BUNDLE_NAME, WORKSHOP_APPIMAGE_NAME, WORKSHOP_BUNDLE_NAME, create_directory,
-    installer_name,
+    WORKSHOP_APPIMAGE_NAME, WORKSHOP_BUNDLE_NAME, create_directory, installer_name,
 };
 use super::{Platform, System, VERSION};
 use crate::{BuildEnvironment, CommandSpec, OutputMode, workshop};
@@ -23,7 +22,6 @@ use crate::{BuildEnvironment, CommandSpec, OutputMode, workshop};
 pub(crate) const IFW_VERSION: &str = "4.11.1";
 
 const WORKSHOP_PACKAGE: &str = "com.runvil.workshop";
-const GATEWAY_PACKAGE: &str = "com.runvil.gateway";
 const INSTALLER_APP: &str = "Runvil Installer.app";
 
 /// The two IFW programs the build runs: `binarycreator`, and
@@ -133,43 +131,21 @@ pub(crate) fn check_version(ifw: &Ifw, printed: &str) -> Result<(), String> {
 }
 
 /// What the definition's placeholders become for one platform.
-fn placeholders(
-    platform: Platform,
-    release_date: &str,
-    gateway_version: &str,
-) -> [(&'static str, String); 6] {
-    let (target_dir, gateway, workshop) = match platform.system {
+fn placeholders(platform: Platform, release_date: &str) -> [(&'static str, String); 4] {
+    let (target_dir, workshop) = match platform.system {
         System::MacOs => (
             "@ApplicationsDir@/Runvil",
-            format!("{GATEWAY_BUNDLE_NAME}/Contents/MacOS/{GATEWAY}"),
             // Fills the template only: the Workshop script reads it on Linux.
             format!("{WORKSHOP_BUNDLE_NAME}/Contents/MacOS/runvil-workshop"),
         ),
-        System::Linux | System::Windows => (
-            "@HomeDir@/Runvil",
-            GATEWAY.to_owned(),
-            WORKSHOP_APPIMAGE_NAME.to_owned(),
-        ),
+        System::Linux | System::Windows => ("@HomeDir@/Runvil", WORKSHOP_APPIMAGE_NAME.to_owned()),
     };
     [
         ("VERSION", VERSION.to_owned()),
-        // The Gateway is its own product with its own version, the pin's.
-        ("GATEWAY_VERSION", ifw_version(gateway_version).to_owned()),
         ("RELEASE_DATE", release_date.to_owned()),
         ("TARGET_DIR", target_dir.to_owned()),
-        ("GATEWAY_EXECUTABLE", gateway),
         ("WORKSHOP_EXECUTABLE", workshop),
     ]
-}
-
-/// The part of `version` an IFW `<Version>` accepts. IFW takes digits
-/// joined by `.` or `-` and refuses anything else, so a prerelease or build
-/// suffix such as `-rc.1` is left off: `0.4.0-rc.1` becomes `0.4.0`.
-pub(crate) fn ifw_version(version: &str) -> &str {
-    let core = version
-        .find(|character: char| !(character.is_ascii_digit() || character == '.'))
-        .map_or(version, |end| &version[..end]);
-    core.trim_end_matches('.')
 }
 
 /// The checked-in files the stage is built from: the definition and the
@@ -205,38 +181,34 @@ pub(crate) fn stage(
     payload: &Path,
     platform: Platform,
     release_date: &str,
-    gateway_version: &str,
     stage: &Path,
 ) -> Result<(), String> {
-    let values = placeholders(platform, release_date, gateway_version);
+    let values = placeholders(platform, release_date);
     copy_definition(&sources.definition, stage, &values)?;
     let config = stage.join("config");
     for icon in ["icon.icns", "icon.png"] {
         copy_file(&sources.icons.join(icon), &config.join(icon))?;
     }
     let packages = stage.join("packages");
-    for package in [WORKSHOP_PACKAGE, GATEWAY_PACKAGE] {
-        copy_file(
-            &sources.license,
-            &packages.join(package).join("meta").join("LICENSE.txt"),
-        )?;
-    }
-    let (workshop, gateway, icons) = match platform.system {
-        System::MacOs => (WORKSHOP_BUNDLE_NAME, GATEWAY_BUNDLE_NAME, false),
-        System::Linux | System::Windows => (WORKSHOP_APPIMAGE_NAME, GATEWAY, true),
+    copy_file(
+        &sources.license,
+        &packages
+            .join(WORKSHOP_PACKAGE)
+            .join("meta")
+            .join("LICENSE.txt"),
+    )?;
+    let (workshop, icons) = match platform.system {
+        System::MacOs => (WORKSHOP_BUNDLE_NAME, false),
+        System::Linux | System::Windows => (WORKSHOP_APPIMAGE_NAME, true),
     };
-    for (package, item, icon) in [
-        (WORKSHOP_PACKAGE, workshop, "runvil-workshop.png"),
-        (GATEWAY_PACKAGE, gateway, "runvil-gateway.png"),
-    ] {
-        let data = packages.join(package).join("data");
-        create_directory(&data)?;
-        copy_tree(&payload.join(item), &data.join(item))?;
-        // Each package carries its own copy for its desktop entry: a shared
-        // file would go with whichever component is uninstalled first.
-        if icons {
-            copy_file(&sources.icons.join("icon.png"), &data.join(icon))?;
-        }
+    let data = packages.join(WORKSHOP_PACKAGE).join("data");
+    create_directory(&data)?;
+    copy_tree(&payload.join(workshop), &data.join(workshop))?;
+    if icons {
+        copy_file(
+            &sources.icons.join("icon.png"),
+            &data.join("runvil-workshop.png"),
+        )?;
     }
     Ok(())
 }

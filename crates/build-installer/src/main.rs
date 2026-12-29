@@ -1,14 +1,11 @@
-//! Builds each platform's installer around Workshop's Tauri bundle and the
-//! pinned Gateway release. Workshop is its own product in
-//! `cppalliance/runvil-workshop`, so nothing here builds it: the bundle
-//! comes from `cargo workshop bundle`, run in the checkout
-//! `RUNVIL_WORKSHOP` names. For Windows targets that bundle is the
-//! installer, Tauri's NSIS setup with the Gateway inside. macOS and Linux
-//! payloads hold the Gateway beside Workshop, and Qt IFW packages them into
-//! one installer. The Gateway is its own product in
-//! `cppalliance/runvil-gateway`, so nothing here compiles it. The
-//! `manifest` mode verifies every platform's published files as one release
-//! and writes its `latest.json` and `SHA256SUMS`.
+//! Builds each platform's installer around Workshop's Tauri bundle. Workshop
+//! is its own product in `cppalliance/runvil-workshop`, so nothing here builds
+//! it: the bundle comes from `cargo workshop bundle`, run in the checkout
+//! `RUNVIL_WORKSHOP` names. For Windows targets that bundle is the installer,
+//! Tauri's NSIS setup. macOS and Linux payloads hold Workshop, and Qt IFW
+//! packages it into one installer. The `manifest` mode verifies every
+//! platform's published files as one release and writes its `latest.json` and
+//! `SHA256SUMS`.
 
 use std::ffi::OsString;
 use std::io;
@@ -20,8 +17,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 #[path = "main/args.rs"]
 mod args;
-#[path = "main/gateway.rs"]
-mod gateway;
 #[path = "main/installer.rs"]
 mod installer;
 #[path = "main/manifest.rs"]
@@ -85,12 +80,11 @@ struct CancelState {
 
 #[derive(Debug)]
 struct BuildEnvironment {
-    /// This repository, which holds the IFW definition, the Gateway bundle
-    /// template, and `LICENSE`.
+    /// This repository, which holds the IFW definition and `LICENSE`.
     workspace_root: PathBuf,
     /// The runvil-workshop checkout `RUNVIL_WORKSHOP` names. Its
     /// `cargo workshop bundle` builds Workshop's bundle, and it holds the
-    /// icons, the Gateway pin, and the staged Gateway.
+    /// icons.
     workshop_root: PathBuf,
     /// The installer output goes to `installer/<triple>/` in this
     /// directory.
@@ -100,8 +94,6 @@ struct BuildEnvironment {
     target_root_from_env: bool,
     cargo: PathBuf,
     signing_key: Option<OsString>,
-    /// The Gateway binary `RUNVIL_GATEWAY_SIDECAR` names, when set.
-    gateway_sidecar: Option<PathBuf>,
     /// `QTIFWDIR` and `PATH`, where the macOS and Linux installers find
     /// Qt IFW.
     qtifw_dir: Option<OsString>,
@@ -165,16 +157,6 @@ impl BuildEnvironment {
             })?;
         let signing_key =
             std::env::var_os("TAURI_SIGNING_PRIVATE_KEY").filter(|key| !key.is_empty());
-        let gateway_sidecar = match std::env::var_os(gateway::GATEWAY_SIDECAR_VARIABLE) {
-            Some(value) if value.is_empty() => {
-                return Err(anyhow::anyhow!(
-                    "{} must not be empty",
-                    gateway::GATEWAY_SIDECAR_VARIABLE
-                ));
-            }
-            Some(value) => Some(PathBuf::from(value)),
-            None => None,
-        };
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|error| anyhow::anyhow!("the system clock is before 1970: {error}"))?;
@@ -185,7 +167,6 @@ impl BuildEnvironment {
             target_root_from_env,
             cargo,
             signing_key,
-            gateway_sidecar,
             qtifw_dir: std::env::var_os("QTIFWDIR"),
             path: std::env::var_os("PATH"),
             release_date: installer::ifw::utc_date(now.as_secs()),

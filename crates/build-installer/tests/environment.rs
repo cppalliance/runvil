@@ -3,8 +3,8 @@
 
 use std::process::Command;
 
-// A Windows installer needs no Gateway and no Qt IFW, so nothing else in
-// the environment decides how far a run gets.
+// A Windows installer needs no Qt IFW, so nothing else in the environment
+// decides how far a run gets.
 const TARGET: &str = "x86_64-pc-windows-msvc";
 
 #[test]

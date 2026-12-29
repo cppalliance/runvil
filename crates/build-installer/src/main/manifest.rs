@@ -55,8 +55,7 @@ struct Updater {
 }
 
 /// The release's five signed updater files: Workshop's on each platform,
-/// under the Tauri updater's `{os}-{arch}` key. The Gateway is its own
-/// product with its own releases, so this release signs no Gateway file.
+/// under the Tauri updater's `{os}-{arch}` key.
 fn updaters() -> Vec<Updater> {
     RELEASE_PLATFORMS
         .into_iter()

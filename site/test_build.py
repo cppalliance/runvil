@@ -12,15 +12,28 @@ class SiteBuildTests(unittest.TestCase):
         (guide / "landing" / "style.css").write_text("body { margin: 0; }\n", encoding="utf-8")
         for name in ("favicon.ico", "apple-touch-icon.png", "site.webmanifest"):
             (guide / "landing" / name).touch()
-        for asset in ("hero-ribbon.jpg", "credentials.png", "docs-preview.png", "ribbon-forge.jpg", "suite-fan.png"):
+        for asset in (
+            "suite-download-button.jpg",
+            "suite-mobile-button.jpg",
+            "teachpad-hero-ipad.jpg",
+            "teachpad-ipad-tilted.jpg",
+            "teachpad-download-button.jpg",
+            "agent-window-tilted.jpg",
+            "agent-download-button.jpg",
+            "workshop-window-tilted.jpg",
+            "workshop-download-button.jpg",
+            "assistant-window-tilted.jpg",
+            "assistant-download-button.jpg",
+            "nexus-window-tilted.jpg",
+            "nexus-visit-button.jpg",
+        ):
             (guide / "landing" / "assets" / asset).write_bytes(b"img")
 
         docs = root / "runvil-docs"
         (docs / "src" / "workshop").mkdir(parents=True)
         (docs / "src" / "language").mkdir(parents=True)
-        (docs / "src" / "gateway").mkdir(parents=True)
         (docs / "src" / "introduction.md").write_text(
-            "# Introduction\n\nRead [Gateway](gateway/index.md) or [Language](language/index.md).\n",
+            "# Introduction\n\nRead [Language](language/index.md).\n",
             encoding="utf-8",
         )
         (docs / "src" / "workshop" / "01-start.md").write_text(
@@ -37,10 +50,6 @@ class SiteBuildTests(unittest.TestCase):
         )
         (docs / "src" / "language" / "02-fanout.md").write_text(
             "# Fanout\n\n## Fanout in one call\n\n| Key | Value |\n|---|---|\n| `name` | `demo` |\n",
-            encoding="utf-8",
-        )
-        (docs / "src" / "gateway" / "01-install.md").write_text(
-            "# Install Gateway\n\nRun `runvil-gateway`.\n",
             encoding="utf-8",
         )
 
@@ -137,14 +146,11 @@ class SiteBuildTests(unittest.TestCase):
                 "language/index.html",
                 "cli/index.html",
                 "reference/index.html",
-                "gateway/index.html",
-                "workshop/index.html",
             ):
                 self.assertIn(expected, landing_html)
 
             self.assertTrue((out / "cli" / "02-cli-reference.html").is_file())
             self.assertTrue((out / "cli" / "img" / "shot.png").is_file())
-            self.assertTrue((out / "gateway" / "01-install.html").is_file())
             self.assertTrue((out / "reference" / "engine-args.html").is_file())
             self.assertNotIn("inference.html", (out / "reference" / "index.html").read_text(encoding="utf-8"))
             self.assertTrue((out / "reference" / "img" / "arch.png").is_file())

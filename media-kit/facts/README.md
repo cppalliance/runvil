@@ -25,7 +25,7 @@ Each file separates **built today** from **design / target intent** so copywrite
 | Persistence | Optional SQLite journal (`--journal`) | `.rvwork` Turso workspace; chat history in memory | Per-chat `runvil-journal` + atomic local drafts | In-memory server sessions (3 max); local review Markdown | PostgreSQL 17 drafts, immutable editions, readers, threads, DMs |
 | Plugins / tools | `std`, `terminal`, `urls`, `web`, `lexical`, `rag`, `mcp` (`bashkit` commented out) | `bashkit`, `mcp`, `std`, `terminal`, `web` | `std`, `web`, `terminal` (no write grants), `mcp` | `read_page`, `grade` (tutor loop) | Method/prompt catalog is design doc |
 | Avatars rule | N/A | Rounded rectangles when shown | Rounded rectangles when shown | N/A | ALWAYS rounded rectangles (23% radius), never circles |
-| Notable scope exclusions | No audio capture; no mandatory Gateway proxy | No compiler integration; no LSP; no VS Code extension host/DAP/SSH | No Dots/Spaces/Pets/Micro/Skydive/Sites; no git/write-terminal yet | iPad is concept only; no code execution in `try_it`; tutor sees text only | Never hosts dev shells, checkouts, builds, or worker scheduling |
+| Notable scope exclusions | No audio capture; direct provider routing | No compiler integration; no LSP; no VS Code extension host/DAP/SSH | No Dots/Spaces/Pets/Micro/Skydive/Sites; no git/write-terminal yet | iPad is concept only; no code execution in `try_it`; tutor sees text only | Never hosts dev shells, checkouts, builds, or worker scheduling |
 
 ## Shared Runvil foundations
 

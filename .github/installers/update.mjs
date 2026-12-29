@@ -135,11 +135,9 @@ chmodSync(app, 0o755);
 if (sha256(app) === released) fail(`${given} is release ${version} already; give the AppImage of an earlier release`);
 console.log(`update: working in ${work}`);
 
-// The Gateway the earlier Workshop starts reads this config. It holds
-// CheapSeek as the one chat model and no speech model, so the Gateway
-// downloads nothing.
+// Writes a minimal server config with CheapSeek as the one chat model.
 writeFileSync(
-  join(home, ".runvil", "gateway.toml"),
+  join(home, ".runvil", "config.toml"),
   `config-version = 0
 
 [server]
@@ -249,10 +247,7 @@ console.log(`update: the update installed ${asset}, which prints "${printed}"`);
 // Only one Workshop runs at a time, so the check first stops the earlier
 // one and the one the update may have started in its place. The pattern
 // matches every stage of a starting AppImage (its runtime, its AppRun
-// script, AppRun.wrapped, and Workshop) and leaves the Gateway running.
-// The updated Workshop needs that Gateway when the AppImage it replaced
-// held the only one, as the 0.3.0 AppImage did:
-// https://github.com/cppalliance/runvil-workshop/issues/37
+// script, AppRun.wrapped, and Workshop).
 const workshop = ["-s", String(sessions[0]), "-f", "Runvil\\.AppImage|/AppRun|runvil-workshop"];
 const gone = await until(60, () => {
   spawnSync("pkill", ["-TERM", ...workshop]);

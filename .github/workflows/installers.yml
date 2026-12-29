@@ -2,17 +2,14 @@ name: Installers
 run-name: Runvil installers (${{ github.event_name == 'push' && github.ref_name || github.event_name == 'pull_request' && 'pull request' || 'dispatched' }})
 
 # Builds the five installers (Windows x64, macOS ARM and Intel, Linux x64
-# and ARM64), installs and runs component selections on a fresh machine of
-# each kind, and assembles and verifies latest.json and SHA256SUMS. A cell
-# that installs the Gateway sends it a chat request, and a cell that
-# installs Workshop too runs a prompt through both. A vX.Y.Z tag then
+# and ARM64), installs and runs Workshop on a fresh machine of each kind,
+# and assembles and verifies latest.json and SHA256SUMS. A vX.Y.Z tag then
 # publishes the release; any failed cell means no release.
 #
 # Workshop is its own product in cppalliance/runvil-workshop. Every job
 # that builds takes it at the commit the root Cargo.toml pins in
 # [workspace.metadata.workshop], and cargo installer builds its bundle
-# there with cargo workshop bundle. The Gateway is the release that
-# checkout pins.
+# there with cargo workshop bundle.
 #
 # Modes, which prepare reads from the event:
 # - release: a pushed vX.Y.Z tag naming the workspace version. Signs with
@@ -21,7 +18,7 @@ run-name: Runvil installers (${{ github.event_name == 'push' && github.ref_name 
 #   as workflow artifacts for 7 days and nothing is published. The
 #   workshop-ref input builds another Workshop commit than the pinned one.
 # - pull-request: a pull request touching the installer paths below, the
-#   Workshop pin among them. Two cells per platform.
+#   Workshop pin among them.
 # Every mode builds with --sign. Outside release the key is a run key that
 # prepare generates and nothing trusts, so the manifest job checks the same
 # signatures a release has.
@@ -61,7 +58,6 @@ jobs:
       mode: ${{ steps.identity.outputs.mode }}
       cells: ${{ steps.cells.outputs.cells }}
       workshop-sha: ${{ steps.workshop.outputs.sha }}
-      gateway-version: ${{ steps.gateway.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -125,19 +121,9 @@ jobs:
               ("linux", "ubuntu-22.04"),
               ("linux-arm", "ubuntu-24.04-arm"),
           ]
-          # Only the Windows setup offers Speech to Text: elsewhere the
-          # Gateway always configures speech at its first start.
-          def selections(platform):
-              if os.environ["MODE"] == "pull-request":
-                  return ["all", "workshop"]
-              if platform == "windows":
-                  return ["all", "workshop", "gateway", "gateway-stt"]
-              return ["all", "workshop", "gateway"]
-
           cells = [
-              {"platform": platform, "runner": runner, "selection": selection}
+              {"platform": platform, "runner": runner, "selection": "workshop"}
               for platform, runner in platforms
-              for selection in selections(platform)
           ]
           if os.environ["MODE"] != "pull-request":
               cells.append({"platform": "windows", "runner": "windows-latest", "selection": "rejections"})
@@ -155,26 +141,6 @@ jobs:
         uses: ./.github/actions/workshop-checkout
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.workshop-ref || '' }}
-
-      # The installers hold the Gateway release the Workshop checkout pins,
-      # and the install cells require that version of an installed Gateway.
-      - name: Read the Gateway version
-        id: gateway
-        shell: bash
-        env:
-          WORKSHOP_SHA: ${{ steps.workshop.outputs.sha }}
-        run: |
-          set -euo pipefail
-          pin=runvil-workshop/gateway-pin/pin.json
-          version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$pin") ||
-            { echo "cannot read the Gateway version from $pin"; exit 1; }
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] ||
-            { echo "$pin names the Gateway version '$version', which is not a version"; exit 1; }
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          {
-            echo "Workshop SHA: $WORKSHOP_SHA"
-            echo "Gateway version: $version"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/setup-node@v4
         if: steps.identity.outputs.mode != 'release'
@@ -233,8 +199,7 @@ jobs:
             triple: x86_64-apple-darwin
             ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612161302ifw-mac-universal.7z
             ifw-sha256: 620966823f0bc4bdb657b906b75d4c6e1991161d17ff57d3e95fe31d2bc18fe0
-          # ubuntu-22.04 keeps the AppImage and the Gateway at the glibc 2.35
-          # floor.
+          # ubuntu-22.04 keeps the AppImage at the glibc 2.35 floor.
           - platform: linux
             runner: ubuntu-22.04
             triple: x86_64-unknown-linux-gnu
@@ -292,17 +257,6 @@ jobs:
         shell: bash
         run: npm ci --prefix runvil-workshop/crates/workshop
 
-      # The Gateway is its own product: every installer holds the release
-      # the Workshop checkout's gateway-pin/pin.json names, which its fetch
-      # script verifies against the pin's sha256 and stages where cargo
-      # workshop bundle and cargo installer read it.
-      - name: Stage the pinned Gateway
-        shell: bash
-        working-directory: runvil-workshop
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/fetch-gateway-sidecar.mjs --target ${{ matrix.triple }}
-
       # A mirror that does not answer makes apt-get wait for a long time, so
       # the step fails after 20 minutes. It normally takes under one.
       - name: Install the Linux build packages
@@ -357,16 +311,6 @@ jobs:
           [ "$count" = 1 ] || { echo "the Qt IFW archive must hold exactly one bin/binarycreator, found $count: $found"; exit 1; }
           echo "QTIFWDIR=$(dirname "$(dirname "$found")")" >> "$GITHUB_ENV"
 
-      # The Gateway version checks inside cargo workshop bundle and cargo
-      # installer run the x86_64 Gateway.
-      - name: Install Rosetta
-        if: matrix.platform == 'macos-intel'
-        run: |
-          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
-            sudo softwareupdate --install-rosetta --agree-to-license
-          fi
-          arch -x86_64 /usr/bin/true || { echo "Rosetta is required to run the x86_64 Gateway, and it does not run"; exit 1; }
-
       - name: Download the run key
         if: needs.prepare.outputs.mode != 'release'
         uses: actions/download-artifact@v4
@@ -388,17 +332,6 @@ jobs:
             export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
           fi
           cargo installer --target ${{ matrix.triple }} --sign
-
-      # The Gateway reaches the setup only through Workshop's
-      # tauri.windows.conf.json, as an externalBin; 7-Zip lists an NSIS
-      # setup's files.
-      - name: The setup carries the Gateway
-        if: matrix.platform == 'windows'
-        shell: bash
-        run: |
-          setup=$(ls target/installer/x86_64-pc-windows-msvc/publish/Runvil_*_x64-setup.exe)
-          listing=$(7z l "$setup")
-          grep -F runvil-gateway.exe <<< "$listing" || { echo "$listing"; echo "runvil-gateway.exe is not in $setup"; exit 1; }
 
       # Neither build may write into its checkout. This repository ignores
       # the Workshop checkout, so each tree is asked for itself.
@@ -430,12 +363,7 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.cells) }}
     name: test (${{ matrix.platform }}, ${{ matrix.selection }})
     runs-on: ${{ matrix.runner }}
-    # The Speech to Text cells download about 600 MB.
     timeout-minutes: 45
-    env:
-      # true for the selections that install the Gateway. Their cells send
-      # the Gateway a chat request, which CheapSeek answers.
-      CHAT: ${{ matrix.selection == 'all' || startsWith(matrix.selection, 'gateway') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -456,10 +384,10 @@ jobs:
           path: dist
 
       # FUSE 2 lets the AppImage mount and set $APPIMAGE as on a user's
-      # machine, which the installed-peer lookup reads; the .run embeds
-      # IFW's installerbase, which loads the xcb libraries. The AppImage
-      # leaves EGL, HarfBuzz, FriBidi, and the Wayland client library to
-      # the system, as the AppImage excludelist says
+      # machine; the .run embeds IFW's installerbase, which loads the xcb
+      # libraries. The AppImage leaves EGL, HarfBuzz, FriBidi, and the
+      # Wayland client library to the system, as the AppImage excludelist
+      # says
       # (https://github.com/AppImageCommunity/pkg2appimage/blob/master/excludelist),
       # and Workshop opens GLES at run time; every GTK desktop has all five.
       # The runner images lack EGL, and a bare Ubuntu image the others.
@@ -479,48 +407,6 @@ jobs:
             libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 \
             libxcb-xkb1 libxcb-util1 libfontconfig1 libfreetype6 libdbus-1-3
 
-      # Step 7 of a cell runs chat.mjs and run-prompt.mjs.
-      - uses: actions/setup-node@v4
-        if: env.CHAT == 'true'
-        with:
-          node-version: 22
-
-      # CheapSeek is a test server that speaks the OpenAI chat API and
-      # computes each reply from fixed rules. The checkout is the commit of
-      # its release v1.1.0, and holds its action and its sources.
-      - name: Check out CheapSeek
-        if: env.CHAT == 'true'
-        uses: actions/checkout@v4
-        with:
-          repository: cppalliance/cheapseek
-          ref: 54d18ebefc024fb2bfe86a3556792303829bcd56
-          path: cheapseek
-
-      # A CheapSeek release holds executables for Linux x64, macOS ARM, and
-      # Windows x64. The cells of the other two platforms build it, on the
-      # toolchain its rust-toolchain.toml pins. The build of its release
-      # took 3 to 4 minutes on each runner. Cargo takes a package under this
-      # repository's checkout for a member of its workspace, so the build
-      # runs on a copy outside the checkout.
-      - name: Build CheapSeek
-        id: cheapseek-build
-        if: env.CHAT == 'true' && (matrix.platform == 'macos-intel' || matrix.platform == 'linux-arm')
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp -R cheapseek "$RUNNER_TEMP/cheapseek"
-          cd "$RUNNER_TEMP/cheapseek"
-          cargo build --release --locked
-          echo "executable=$PWD/target/release/cheapseek" >> "$GITHUB_OUTPUT"
-
-      # The action sets CHEAPSEEK_BASE_URL for the steps after it. With no
-      # executable given it downloads the one of its release.
-      - name: Start CheapSeek
-        if: env.CHAT == 'true'
-        uses: ./cheapseek
-        with:
-          executable: ${{ steps.cheapseek-build.outputs.executable }}
-
       - name: Install and check (macOS and Linux)
         if: runner.os != 'Windows'
         shell: bash
@@ -531,7 +417,7 @@ jobs:
           shopt -s nullglob
           installers=(dist/*-setup.dmg dist/*-setup.run)
           [ "${#installers[@]}" -eq 1 ] || { echo "the artifact must hold one installer, found ${#installers[@]}"; ls dist; exit 1; }
-          bash .github/installers/cell.sh "${installers[0]}" "${{ matrix.selection }}" "${{ needs.prepare.outputs.version }}" "${{ needs.prepare.outputs.gateway-version }}"
+          bash .github/installers/cell.sh "${installers[0]}" "${{ matrix.selection }}" "${{ needs.prepare.outputs.version }}"
 
       - name: Install and check (Windows)
         if: runner.os == 'Windows'
@@ -541,7 +427,7 @@ jobs:
         run: |
           $setups = @(Get-ChildItem dist | Where-Object { $_.Name -like '*-setup.exe' })
           if ($setups.Count -ne 1) { throw "the artifact must hold one setup, found $($setups.Count)" }
-          & .github/installers/cell.ps1 $setups[0].FullName '${{ matrix.selection }}' '${{ needs.prepare.outputs.version }}' '${{ needs.prepare.outputs.gateway-version }}'
+          & .github/installers/cell.ps1 $setups[0].FullName '${{ matrix.selection }}' '${{ needs.prepare.outputs.version }}'
 
       # cancelled() covers the job timeout, so a hung cell keeps its logs.
       - name: Upload the cell's logs
@@ -631,14 +517,12 @@ jobs:
       - name: Render the release notes
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
-          GATEWAY_VERSION: ${{ needs.prepare.outputs.gateway-version }}
         run: |
           python3 - "$RUNNER_TEMP/release" "$RUNNER_TEMP/release-notes.md" <<'PY'
           import os, pathlib, re, sys
           assets, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
           text = pathlib.Path(".github/installers/release-notes.md").read_text()
           text = text.replace("{version}", os.environ["VERSION"])
-          text = text.replace("{gateway_version}", os.environ["GATEWAY_VERSION"])
           left = re.findall(r"\{[^}]*\}", text)
           if left:
               sys.exit(f"release-notes.md keeps placeholders this step does not fill: {left}")

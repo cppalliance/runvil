@@ -1,7 +1,7 @@
 //! Unit tests for locating Qt IFW, its version check, and the installer
 //! commands, with the helpers the installer sequences share.
 
-use super::installer_tests::{bundle, bundled, output, request, version_printed};
+use super::installer_tests::{bundle, bundled, output, request};
 use super::*;
 use crate::installer::Platform;
 use crate::installer::ifw::{self, IFW_VERSION, Ifw};
@@ -245,7 +245,6 @@ fn a_failed_or_unstartable_installerbase_fails_naming_it_before_any_build() {
         FakeResponse::SpawnFailed(io::ErrorKind::PermissionDenied, "permission denied"),
     ] {
         let test_environment = environment();
-        test_environment.stage_gateway("aarch64-apple-darwin");
         let environment = &test_environment.environment;
         let mut runner = FakeRunner::with_responses(vec![response]);
 
@@ -269,13 +268,6 @@ fn a_failed_or_unstartable_installerbase_fails_naming_it_before_any_build() {
 fn a_missing_ifw_runs_no_build_on_macos_or_linux() {
     let mut test_environment = environment();
     test_environment.environment.qtifw_dir = None;
-    for target in [
-        "x86_64-apple-darwin",
-        "aarch64-unknown-linux-gnu",
-        "aarch64-apple-darwin",
-    ] {
-        test_environment.stage_gateway(target);
-    }
     let environment = &test_environment.environment;
     for target in ["x86_64-apple-darwin", "aarch64-unknown-linux-gnu"] {
         let mut runner = FakeRunner::default();
@@ -291,7 +283,6 @@ fn a_missing_ifw_runs_no_build_on_macos_or_linux() {
         &InstallerRequest {
             target: None,
             sign: false,
-            gateway_binary: None,
         },
         environment,
         &mut runner,
@@ -311,7 +302,6 @@ fn a_missing_ifw_runs_no_build_on_macos_or_linux() {
 /// The responses up to the IFW stage of an unsigned macOS or Linux build.
 fn bundled_responses(test_environment: &TestEnvironment, target: &str) -> Vec<FakeResponse> {
     let environment = &test_environment.environment;
-    test_environment.stage_gateway(target);
     let file = if is_macos(target) {
         bundle(environment, target, "macos")
             .join("Runvil.app")
@@ -321,11 +311,7 @@ fn bundled_responses(test_environment: &TestEnvironment, target: &str) -> Vec<Fa
     } else {
         bundle(environment, target, "appimage").join(format!("Runvil_{VERSION}_amd64.AppImage"))
     };
-    vec![
-        ifw_found(),
-        bundled(vec![file], success("")),
-        version_printed(),
-    ]
+    vec![ifw_found(), bundled(vec![file], success(""))]
 }
 
 #[test]

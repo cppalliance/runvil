@@ -78,24 +78,17 @@ fn toml_string(path: &Path, key: &str) -> Result<String, String> {
 }
 
 /// `cargo workshop bundle` for `target`, run in the checkout, where Cargo
-/// finds the `workshop` alias. `gateway` is the Gateway a flag or the
-/// variable named, as an absolute path: the child's working directory is
-/// not this process's, so a relative name would point elsewhere.
+/// finds the `workshop` alias.
 pub(super) fn bundle_command(
     environment: &BuildEnvironment,
     target: &str,
     sign: bool,
-    gateway: Option<&Path>,
 ) -> CommandSpec {
     let mut args = ["workshop", "bundle", "--target", target]
         .map(OsString::from)
         .to_vec();
     if sign {
         args.push(OsString::from("--sign"));
-    }
-    if let Some(gateway) = gateway {
-        args.push(OsString::from("--gateway-binary"));
-        args.push(gateway.as_os_str().to_owned());
     }
     CommandSpec {
         program: environment.cargo.clone(),
@@ -106,8 +99,8 @@ pub(super) fn bundle_command(
     }
 }
 
-/// Workshop's desktop crate in the checkout, which holds the icons,
-/// `tauri.conf.json`, and the staged Gateway.
+/// Workshop's desktop crate in the checkout, which holds the icons and
+/// `tauri.conf.json`.
 pub(super) fn desktop(workshop_root: &Path) -> PathBuf {
     workshop_root
         .join("crates")

@@ -2,17 +2,13 @@
 //! `cargo workshop bundle`, run in the Workshop checkout, and collects each
 //! platform's installer payload and, under `--sign`, Workshop's updater
 //! files into `target/installer/<triple>/`. Windows ends with Tauri's NSIS
-//! setup, which holds the Gateway. macOS and Linux end with a Qt IFW
-//! installer built from the payload, whose Gateway is the release the
-//! checkout's `gateway-pin/pin.json` names, staged there by
-//! `tools/fetch-gateway-sidecar.mjs` or named by `--gateway-binary`.
+//! setup. macOS and Linux end with a Qt IFW installer built from the payload.
 
-use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use super::args::InstallerRequest;
 use super::pipeline::{resolve_target, run_checked};
-use super::{BuildEnvironment, CommandRunner, CommandSpec, OutputMode, gateway, workshop};
+use super::{BuildEnvironment, CommandRunner, workshop};
 
 // This file is loaded through a path attribute, so its children need one
 // too to resolve under `installer/`.
@@ -26,15 +22,6 @@ pub(super) mod ifw;
 pub(super) const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The bundle step's name in diagnostics.
 const BUNDLE_STEP: &str = "Workshop bundle";
-
-/// The Gateway release a macOS or Linux installer installs: its
-/// executable and the version the Workshop checkout's
-/// `gateway-pin/pin.json` names.
-#[derive(Debug, Eq, PartialEq)]
-pub(super) struct Gateway {
-    pub(super) binary: PathBuf,
-    pub(super) version: String,
-}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum System {
@@ -98,48 +85,20 @@ pub(super) fn build_installer(
     workshop::check(environment)?;
     let target = resolve_target(request.target.as_deref(), environment, runner)?;
     let platform = Platform::from_triple(&target)?;
-    let named_gateway = gateway::named(
-        request
-            .gateway_binary
-            .as_deref()
-            .or(environment.gateway_sidecar.as_deref()),
-    )?;
-    // The Windows setup already holds the Gateway. A macOS or Linux
-    // installer installs it beside Workshop, packaged by Qt IFW.
-    let packaging = match platform.system {
+    // macOS and Linux package Workshop with Qt IFW.
+    let ifw = match platform.system {
         System::Windows => None,
-        System::MacOs | System::Linux => {
-            let gateway = Gateway {
-                binary: gateway::payload_binary(
-                    named_gateway.as_deref(),
-                    &environment.workshop_root,
-                    &target,
-                )?,
-                version: gateway::pinned_version(&environment.workshop_root)?,
-            };
-            Some((gateway, check_ifw(environment, runner)?))
-        }
+        System::MacOs | System::Linux => Some(check_ifw(environment, runner)?),
     };
-    bundle_workshop(
-        runner,
-        environment,
-        &target,
-        request.sign,
-        named_gateway.as_deref(),
-    )?;
-    if let Some((gateway, _)) = &packaging {
-        check_gateway_version(runner, environment, gateway)?;
-    }
+    bundle_workshop(runner, environment, &target, request.sign)?;
     let release = environment
         .workshop_target_root()
         .join(&target)
         .join("release");
     let output = environment.target_root.join("installer").join(&target);
     collect::collect(&release, platform, request.sign, &output)?;
-    let installer = match &packaging {
-        Some((gateway, ifw)) => {
-            build_ifw_installer(ifw, environment, platform, gateway, &output, runner)?
-        }
+    let installer = match &ifw {
+        Some(ifw) => build_ifw_installer(ifw, environment, platform, &output, runner)?,
         None => output
             .join("publish")
             .join(collect::installer_name(platform)),
@@ -192,11 +151,10 @@ fn bundle_workshop(
     environment: &BuildEnvironment,
     target: &str,
     sign: bool,
-    named_gateway: Option<&Path>,
 ) -> Result<(), String> {
     run_checked(
         runner,
-        &workshop::bundle_command(environment, target, sign, named_gateway),
+        &workshop::bundle_command(environment, target, sign),
         BUNDLE_STEP,
     )?;
     // The bundle is the last command of a Windows build, so no later
@@ -208,63 +166,23 @@ fn bundle_workshop(
     Ok(())
 }
 
-/// Runs the Gateway's `--version` and requires the version the pin names,
-/// so an installer never ships a Gateway other than the pinned release.
-fn check_gateway_version(
-    runner: &mut impl CommandRunner,
-    environment: &BuildEnvironment,
-    gateway: &Gateway,
-) -> Result<(), String> {
-    let printed = run_checked(
-        runner,
-        &CommandSpec {
-            program: gateway.binary.clone(),
-            args: vec![OsString::from("--version")],
-            current_dir: environment.workspace_root.clone(),
-            envs: Vec::new(),
-            output_mode: OutputMode::Capture,
-        },
-        "Gateway version check",
-    )?;
-    let expected = format!("runvil-gateway {}", gateway.version);
-    if printed.trim() == expected {
-        Ok(())
-    } else {
-        Err(format!(
-            "Gateway version check failed: {} printed `{}`, expected `{expected}`, the \
-             version the Workshop checkout's gateway-pin/pin.json names",
-            gateway.binary.display(),
-            printed.trim()
-        ))
-    }
-}
-
-/// Places `gateway` in `output`'s payload, stages the IFW definition
-/// around the payload, and builds the installer into `output/publish/`,
-/// returning its path.
+/// Stages the IFW definition around the payload in `output` and builds
+/// the installer into `output/publish/`, returning its path.
 fn build_ifw_installer(
     ifw: &ifw::Ifw,
     environment: &BuildEnvironment,
     platform: Platform,
-    gateway: &Gateway,
     output: &Path,
     runner: &mut impl CommandRunner,
 ) -> Result<PathBuf, String> {
     let payload = output.join("payload");
     let stage = output.join("ifw");
     let publish = output.join("publish");
-    collect::place_gateway(
-        &bundle::BundleSources::from_environment(environment),
-        gateway,
-        platform,
-        &payload,
-    )?;
     ifw::stage(
         &ifw::Sources::from_environment(environment),
         &payload,
         platform,
         &environment.release_date,
-        &gateway.version,
         &stage,
     )?;
     let built = ifw::binarycreator_output(platform, &stage, &publish);

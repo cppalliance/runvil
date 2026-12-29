@@ -19,7 +19,6 @@ fn refusal(environment: &BuildEnvironment) -> String {
         &InstallerRequest {
             target: None,
             sign: false,
-            gateway_binary: None,
         },
         environment,
         &mut runner,

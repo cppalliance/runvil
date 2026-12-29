@@ -7,28 +7,19 @@ Build one platform's Runvil installer, or write a release's latest.json and
 SHA256SUMS. The installer is built from the runvil-workshop checkout the
 RUNVIL_WORKSHOP environment variable names: `cargo workshop bundle` runs
 there and builds Workshop's Tauri bundle in release. For Windows targets
-that bundle is the installer, the NSIS setup with the Gateway inside. macOS
-and Linux installers install the Gateway beside Workshop and need Qt IFW
-4.11.1, found through QTIFWDIR (the directory holding bin/) or else
-binarycreator on PATH.
+that bundle is the installer, the NSIS setup. macOS and Linux installers
+install Workshop and need Qt IFW 4.11.1, found through QTIFWDIR (the
+directory holding bin/) or else binarycreator on PATH.
 
 The checkout's workspace version and toolchain channel must equal this
 workspace's.
 
-The Gateway is a separate product, so this never builds it. It comes from
---gateway-binary, then the RUNVIL_GATEWAY_SIDECAR environment variable, then
-the file `node tools/fetch-gateway-sidecar.mjs --target <triple>` stages in
-the Workshop checkout under crates/workshop/desktop/binaries/: the release
-that checkout's gateway-pin/pin.json names.
-
 USAGE:
-    cargo installer [--target <triple>] [--sign] [--gateway-binary <path>]
+    cargo installer [--target <triple>] [--sign]
     cargo installer manifest --assets <dir> --base-url <url> [--public-key <file>]
 
 OPTIONS:
     --target <triple>   Build for this target triple instead of the host
-    --gateway-binary <path>
-                        The Gateway executable to ship instead of the staged one
     --sign              Sign the updater files with TAURI_SIGNING_PRIVATE_KEY
                         and TAURI_SIGNING_PRIVATE_KEY_PASSWORD (unset is empty)
     --assets <dir>      The directory holding every platform's published
@@ -51,7 +42,6 @@ pub(super) enum Request {
 pub(super) struct InstallerRequest {
     pub(super) target: Option<String>,
     pub(super) sign: bool,
-    pub(super) gateway_binary: Option<PathBuf>,
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -65,17 +55,15 @@ pub(super) struct ManifestRequest {
 enum Flag {
     Target,
     Sign,
-    GatewayBinary,
     Assets,
     BaseUrl,
     PublicKey,
 }
 
 impl Flag {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 5] = [
         Self::Target,
         Self::Sign,
-        Self::GatewayBinary,
         Self::Assets,
         Self::BaseUrl,
         Self::PublicKey,
@@ -85,7 +73,6 @@ impl Flag {
         match self {
             Self::Target => "--target",
             Self::Sign => "--sign",
-            Self::GatewayBinary => "--gateway-binary",
             Self::Assets => "--assets",
             Self::BaseUrl => "--base-url",
             Self::PublicKey => "--public-key",
@@ -97,7 +84,6 @@ impl Flag {
 struct Options {
     target: Option<String>,
     sign: bool,
-    gateway_binary: Option<String>,
     assets: Option<String>,
     base_url: Option<String>,
     public_key: Option<String>,
@@ -128,10 +114,6 @@ impl Options {
                     options.target = Some(value.to_owned());
                     index += 1;
                 }
-                Flag::GatewayBinary => {
-                    options.gateway_binary = Some(value_after(args, index, "a path")?.to_owned());
-                    index += 1;
-                }
                 Flag::Assets => {
                     options.assets = Some(value_after(args, index, "a directory")?.to_owned());
                     index += 1;
@@ -154,7 +136,6 @@ impl Options {
         match flag {
             Flag::Target => self.target.is_some(),
             Flag::Sign => self.sign,
-            Flag::GatewayBinary => self.gateway_binary.is_some(),
             Flag::Assets => self.assets.is_some(),
             Flag::BaseUrl => self.base_url.is_some(),
             Flag::PublicKey => self.public_key.is_some(),
@@ -173,11 +154,10 @@ pub(super) fn parse_arguments(args: &[String]) -> Result<Request, anyhow::Error>
             "`cargo installer` always builds the release profile; drop `--release`",
         ));
     }
-    let options = Options::parse(args, &[Flag::Target, Flag::Sign, Flag::GatewayBinary])?;
+    let options = Options::parse(args, &[Flag::Target, Flag::Sign])?;
     Ok(Request::Installer(InstallerRequest {
         target: options.target,
         sign: options.sign,
-        gateway_binary: options.gateway_binary.map(PathBuf::from),
     }))
 }
 

@@ -16,8 +16,8 @@ const NEXTEST_PASS = log(
 );
 
 const FAILED_TESTS = [
-  "workshop::bin/runvil-workshop gateway::tests::boot::matching_boot_publication_survives_closure_and_server_teardown",
-  "workshop::bin/runvil-workshop gateway::tests::boot::closed_boot_publication_cleans_unpublished_owner_then_continues_teardown",
+  "workshop::bin/runvil-workshop session::tests::boot::matching_boot_publication_survives_closure_and_server_teardown",
+  "workshop::bin/runvil-workshop session::tests::boot::closed_boot_publication_cleans_unpublished_owner_then_continues_teardown",
   "workshop-server::it chat_gate::files::gate_the_models_shell_call_makes_a_file_the_file_tools_read",
   "workshop-server::it chat_gate::files::gate_the_models_file_tool_calls_change_a_file_of_the_run",
 ];
@@ -155,13 +155,13 @@ test("a cancelled CI run still lists the jobs that failed and their failed tests
       workflow: CI_WORKFLOWS[2],
       runId: 12,
       run: completedRun(12, "cancelled"),
-      jobs: [job("check-workshop", "failure", ["t0"]), job("check-gateway", "cancelled"), job("fmt", "success")],
+      jobs: [job("check-workshop", "failure", ["t0"]), job("check-core", "cancelled"), job("fmt", "success")],
     },
   ];
   const markdown = renderSummary(results);
   assert.ok(markdown.includes("was cancelled. A push to master cancels a CI run on master that is still going"));
   assert.ok(markdown.includes("  - Job [check-workshop](https://example.test/check-workshop) ended in failure, with 1 failed test:\n    - `t0`"));
-  assert.ok(markdown.includes("  - Job [check-gateway](https://example.test/check-gateway) ended in cancelled."));
+  assert.ok(markdown.includes("  - Job [check-core](https://example.test/check-core) ended in cancelled."));
   assert.ok(!markdown.includes("Job [fmt]"));
 });
 

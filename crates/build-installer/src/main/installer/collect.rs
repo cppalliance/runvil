@@ -1,6 +1,5 @@
-//! Moves Tauri's bundle output out of Workshop's target directory and
-//! places the Gateway (on macOS as its own bundle) into the installer
-//! output directory under stable names.
+//! Moves Tauri's bundle output out of Workshop's target directory into the
+//! installer output directory under stable names.
 //!
 //! `publish/` holds what a release uploads; `payload/` (macOS and Linux)
 //! holds what the installer packages install, under their installed names.
@@ -10,19 +9,12 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::bundle::{self, BundleSources};
-use super::{Arch, Gateway, Platform, System, VERSION};
+use super::{Arch, Platform, System, VERSION};
 
 const PRODUCT: &str = "Runvil";
-pub(crate) const GATEWAY: &str = "runvil-gateway";
 
-// The installed names Workshop's Gateway lookup searches, in the Workshop
-// checkout's `crates/workshop/gateway-discovery/src/peer.rs`; a test reads
-// that file and requires the same three.
 /// The macOS Workshop bundle's directory name.
 pub(crate) const WORKSHOP_BUNDLE_NAME: &str = "Runvil.app";
-/// The macOS Gateway bundle's directory name.
-pub(crate) const GATEWAY_BUNDLE_NAME: &str = "Runvil Gateway.app";
 /// The Linux Workshop AppImage's file name.
 pub(crate) const WORKSHOP_APPIMAGE_NAME: &str = "Runvil.AppImage";
 
@@ -78,26 +70,6 @@ pub(crate) fn collect(
             }
             move_path(&appimage, &payload.join(WORKSHOP_APPIMAGE_NAME))
         }
-    }
-}
-
-/// Places `gateway`, the Gateway release a macOS or Linux installer
-/// installs, in `payload` beside Workshop: on macOS as its own bundle,
-/// assembled from `sources`, and on Linux as the bare executable.
-pub(crate) fn place_gateway(
-    sources: &BundleSources,
-    gateway: &Gateway,
-    platform: Platform,
-    payload: &Path,
-) -> Result<(), String> {
-    match platform.system {
-        System::MacOs => bundle::assemble(
-            sources,
-            &gateway.binary,
-            &gateway.version,
-            &payload.join(GATEWAY_BUNDLE_NAME),
-        ),
-        System::Linux | System::Windows => copy_executable(&gateway.binary, &payload.join(GATEWAY)),
     }
 }
 
@@ -175,21 +147,6 @@ fn move_path(source: &Path, destination: &Path) -> Result<(), String> {
             destination.display()
         )
     })
-}
-
-/// Copies a binary the installer packages install as a program. On Unix
-/// the copy gets mode `0755` whatever the source's mode; Windows has no
-/// mode to set.
-pub(crate) fn copy_executable(source: &Path, destination: &Path) -> Result<(), String> {
-    copy_file(source, destination)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        fs::set_permissions(destination, fs::Permissions::from_mode(0o755)).map_err(|error| {
-            format!("cannot make {} executable: {error}", destination.display())
-        })?;
-    }
-    Ok(())
 }
 
 fn copy_file(source: &Path, destination: &Path) -> Result<(), String> {

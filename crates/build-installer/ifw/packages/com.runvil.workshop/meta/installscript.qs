@@ -4,9 +4,8 @@
 
 function Component() {}
 
-// A quoted desktop-entry Exec argument, escaped as the Gateway script's
-// `desktopExec` explains: Exec quoting, then the string escape, and `%`
-// doubled.
+// A quoted desktop-entry Exec argument: Exec quoting, then the string
+// escape, and `%` doubled.
 function desktopExec(path) {
     var quoted = "\"" + path.replace(/["`$\\]/g, "\\$&") + "\"";
     return quoted.replace(/\\/g, "\\\\").replace(/%/g, "%%");
