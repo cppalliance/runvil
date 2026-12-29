@@ -178,6 +178,7 @@ jobs:
             actual="$(shasum -a 256 "$archive" | cut -d ' ' -f 1)"
           else
             actual="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+            actual="${actual#\\}"
           fi
           [ "$actual" = "$REQUIRED" ] || { echo "Qt IFW SHA-256 mismatch: got $actual, expected $REQUIRED"; exit 1; }
           dir="$RUNNER_TEMP/qtifw"
