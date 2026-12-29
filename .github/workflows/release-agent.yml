@@ -107,12 +107,13 @@ jobs:
           persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@stable
+        if: runner.environment == 'github-hosted'
         with:
           targets: ${{ matrix.target }}
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
-          workspaces: crates-apps/agent
+          workspaces: crates-apps/agent -> ../../target
           key: release-agent-${{ matrix.target }}
           save-if: ${{ runner.environment == 'github-hosted' }}
 
@@ -129,7 +130,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp "crates-apps/agent/target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.bin }}"
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.bin }}"
           chmod +x "dist/${{ matrix.bin }}"
           (cd dist && tar -czf "../runvil-${{ matrix.target }}.tar.gz" *)
 
@@ -139,7 +140,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "crates-apps/agent/target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.bin }}"
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.bin }}"
           Compress-Archive -Path "dist/*" -DestinationPath "runvil-${{ matrix.target }}.zip" -Force
 
       - uses: actions/upload-artifact@v4
