@@ -996,7 +996,7 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         </p>
       </div>
       <div class="rv-hero-dl">
-        <a class="rv-dl-btn rv-dl-suite" href="https://github.com/cppalliance/runvil/releases/latest">
+        <a class="rv-dl-btn rv-dl-suite" href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">
           <img class="rv-img-desktop" src="assets/suite-download-button.jpg" alt="Download Runvil Suite installer">
           <img class="rv-img-mobile" src="assets/suite-mobile-button.jpg" alt="Download Runvil Suite installer">
         </a>
@@ -1043,7 +1043,7 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
           <span class="rv-tag rv-tag-amb">Lesson packs</span>
           <span class="rv-tag">Desktop &middot; iPad concept</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/teachpad/releases/tag/nightly">
+        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/teachpad-nightly">
           <img src="assets/teachpad-download-button.jpg" alt="Download TeachPad nightly">
         </a>
       </div>
@@ -1069,7 +1069,7 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
           <span class="rv-tag rv-tag-amb">CLI &middot; MCP :8190</span>
           <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil-core/releases/tag/nightly">
+        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/agent-nightly">
           <img src="assets/agent-download-button.jpg" alt="Download Runvil Agent nightly">
         </a>
       </div>
@@ -1095,7 +1095,7 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
           <span class="rv-tag rv-tag-amb">Desktop IDE</span>
           <span class="rv-tag">Signed auto-updates</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil-workshop/releases/tag/nightly">
+        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/workshop-nightly">
           <img src="assets/workshop-download-button.jpg" alt="Download Runvil Workshop nightly">
         </a>
       </div>
@@ -1121,7 +1121,7 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
           <span class="rv-tag rv-tag-amb">Thread-first</span>
           <span class="rv-tag">Windows portable</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil-assistant/releases/tag/nightly">
+        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/assistant-nightly">
           <img src="assets/assistant-download-button.jpg" alt="Download Runvil Assistant nightly">
         </a>
       </div>
