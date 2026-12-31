@@ -422,7 +422,13 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             while i < n and re.match(r"^\s*[-*]\s+", lines[i]):
                 item_lines = [re.sub(r"^\s*[-*]\s+", "", lines[i])]
                 i += 1
-                while i < n and lines[i].strip() and not re.match(r"^\s*([-*]|\d+\.)\s+", lines[i]) and not re.match(r"^(#{1,6}\s|`{3,}|~{3,}|>)", lines[i]):
+                while (
+                    i < n
+                    and lines[i].strip()
+                    and not re.match(r"^\s*([-*]|\d+\.)\s+", lines[i])
+                    and not re.match(r"^(#{1,6}\s|>)", lines[i])
+                    and _open_fence(lines[i]) is None
+                ):
                     item_lines.append(lines[i].strip())
                     i += 1
                 items.append(f'<li>{render_inline(" ".join(item_lines))}</li>')
@@ -434,7 +440,13 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             while i < n and re.match(r"^\s*\d+\.\s+", lines[i]):
                 item_lines = [re.sub(r"^\s*\d+\.\s+", "", lines[i])]
                 i += 1
-                while i < n and lines[i].strip() and not re.match(r"^\s*([-*]|\d+\.)\s+", lines[i]) and not re.match(r"^(#{1,6}\s|`{3,}|~{3,}|>)", lines[i]):
+                while (
+                    i < n
+                    and lines[i].strip()
+                    and not re.match(r"^\s*([-*]|\d+\.)\s+", lines[i])
+                    and not re.match(r"^(#{1,6}\s|>)", lines[i])
+                    and _open_fence(lines[i]) is None
+                ):
                     item_lines.append(lines[i].strip())
                     i += 1
                 items.append(f'<li>{render_inline(" ".join(item_lines))}</li>')
@@ -448,7 +460,8 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             nxt_s = nxt.strip()
             if (
                 not nxt_s
-                or re.match(r"^(#{1,6}\s|`{3,}|~{3,}|>|\s*[-*]\s+|\s*\d+\.\s+)", nxt)
+                or _open_fence(nxt) is not None
+                or re.match(r"^(#{1,6}\s|>|\s*[-*]\s+|\s*\d+\.\s+)", nxt)
                 or re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", nxt_s)
                 or ("|" in nxt and i + 1 < n and is_table_sep(lines[i + 1]))
             ):
@@ -573,37 +586,24 @@ def _rewrite_unfenced_blocks(raw: str, rewrite: Callable[[str], str]) -> str:
     n = len(lines)
     unfenced = {i for i, _ in unfenced_lines(lines)}
     out: list[str] = []
-    block: list[str] = []
-    in_blockquote = False
-
-    def flush() -> None:
-        nonlocal in_blockquote
-        if block:
-            out.append(rewrite("".join(block)))
-            block.clear()
-        in_blockquote = False
-
     i = 0
+
     while i < n:
         line = lines[i]
         if i not in unfenced:
-            flush()
             out.append(line)
             i += 1
             continue
         stripped = line.strip()
         if not stripped:
-            flush()
             out.append(line)
             i += 1
             continue
-        if re.match(r"^#{1,6}\s+", line) or re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", stripped):
-            flush()
+        if re.match(r"^(#{1,6})\s+(.+?)\s*$", line) or re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", stripped):
             out.append(rewrite(line))
             i += 1
             continue
         if "|" in line and i + 1 < n and (i + 1) in unfenced and is_table_sep(lines[i + 1]):
-            flush()
             out.append(rewrite(line))
             out.append(lines[i + 1])
             i += 2
@@ -611,16 +611,44 @@ def _rewrite_unfenced_blocks(raw: str, rewrite: Callable[[str], str]) -> str:
                 out.append(rewrite(lines[i]))
                 i += 1
             continue
-        is_bq = line.lstrip().startswith(">")
-        if is_bq != in_blockquote:
-            flush()
-            in_blockquote = is_bq
-        elif not is_bq and re.match(r"^\s*([-*]|\d+\.)\s+", line):
-            flush()
-        block.append(line)
+        if line.lstrip().startswith(">"):
+            bq_lines = [line]
+            i += 1
+            while i < n and i in unfenced and lines[i].lstrip().startswith(">"):
+                bq_lines.append(lines[i])
+                i += 1
+            out.append(rewrite("".join(bq_lines)))
+            continue
+        if re.match(r"^\s*([-*]|\d+\.)\s+", line):
+            item_lines = [line]
+            i += 1
+            while (
+                i < n
+                and i in unfenced
+                and lines[i].strip()
+                and not re.match(r"^\s*([-*]|\d+\.)\s+", lines[i])
+                and not re.match(r"^(#{1,6}\s|>)", lines[i])
+            ):
+                item_lines.append(lines[i])
+                i += 1
+            out.append(rewrite("".join(item_lines)))
+            continue
+        para_lines = [line]
         i += 1
+        while i < n and i in unfenced:
+            nxt = lines[i]
+            nxt_s = nxt.strip()
+            if (
+                not nxt_s
+                or re.match(r"^(#{1,6}\s|>|\s*[-*]\s+|\s*\d+\.\s+)", nxt)
+                or re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", nxt_s)
+                or ("|" in nxt and i + 1 < n and (i + 1) in unfenced and is_table_sep(lines[i + 1]))
+            ):
+                break
+            para_lines.append(nxt)
+            i += 1
+        out.append(rewrite("".join(para_lines)))
 
-    flush()
     return "".join(out)
 
 

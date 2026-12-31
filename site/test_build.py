@@ -268,16 +268,35 @@ class SiteBuildTests(unittest.TestCase):
                 "// [still-inside](../still.md)\n"
                 "   `````  \n\n"
                 "After indented close: [setup](../decisions/setup.md).\n\n"
-                "```inline``` and [after-inline](../decisions/inline.md).\n",
+                "```inline``` and [after-inline](../decisions/inline.md).\n\n"
+                "Paragraph with `wrapped\n"
+                "```inline``` [inside-para](../para.md)` and [after-para](../decisions/para.md).\n\n"
+                "- Item with `wrapped\n"
+                "  ---\n"
+                "  > [inside-list](../list-bq.md)` and [after-list](../decisions/list.md).\n\n"
+                "Paragraph with `wrapped\n"
+                "  > [inside-para-bq](../para-bq.md)` and [after-para-bq](../decisions/para-bq.md).\n",
                 encoding="utf-8",
             )
             out = build.build_site(root, docs, core, root / "out")
             page = (out / "reference" / "inference.html").read_text(encoding="utf-8")
             export = (out / "runvil-reference-guide.md").read_text(encoding="utf-8")
-            for literal in ("[inside-short](../short.md)", "[still-inside](../still.md)"):
+            for literal in (
+                "[inside-short](../short.md)",
+                "[still-inside](../still.md)",
+                "[inside-para](../para.md)",
+                "[inside-list](../list-bq.md)",
+                "[inside-para-bq](../para-bq.md)",
+            ):
                 self.assertIn(literal, page)
                 self.assertIn(literal, export)
-            for target in ("decisions/setup.md", "decisions/inline.md"):
+            for target in (
+                "decisions/setup.md",
+                "decisions/inline.md",
+                "decisions/para.md",
+                "decisions/list.md",
+                "decisions/para-bq.md",
+            ):
                 url = f"https://github.com/cppalliance/runvil-core/blob/master/{target}"
                 self.assertIn(f'href="{url}"', page)
                 self.assertIn(f"]({url})", export)
