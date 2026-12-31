@@ -255,6 +255,33 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn(f'src="{wrap_url}"', page)
             self.assertIn(f"]({wrap_url})", export)
 
+    def test_unfenced_lines_matches_render_markdown_closing_fences(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, docs, core, *_ = self._make_fake_tree(Path(tmp))
+            (core / "docs" / "inference.md").write_text(
+                "# Fences\n\n"
+                "````rust\n"
+                "// [inside-short](../short.md)\n"
+                "```\n"
+                "````rust\n"
+                "~~~~\n"
+                "// [still-inside](../still.md)\n"
+                "   `````  \n\n"
+                "After indented close: [setup](../decisions/setup.md).\n\n"
+                "```inline``` and [after-inline](../decisions/inline.md).\n",
+                encoding="utf-8",
+            )
+            out = build.build_site(root, docs, core, root / "out")
+            page = (out / "reference" / "inference.html").read_text(encoding="utf-8")
+            export = (out / "runvil-reference-guide.md").read_text(encoding="utf-8")
+            for literal in ("[inside-short](../short.md)", "[still-inside](../still.md)"):
+                self.assertIn(literal, page)
+                self.assertIn(literal, export)
+            for target in ("decisions/setup.md", "decisions/inline.md"):
+                url = f"https://github.com/cppalliance/runvil-core/blob/master/{target}"
+                self.assertIn(f'href="{url}"', page)
+                self.assertIn(f"]({url})", export)
+
     def test_broken_anchor_fails_link_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root, docs, *_ = self._make_fake_tree(Path(tmp))

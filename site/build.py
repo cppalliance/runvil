@@ -309,6 +309,23 @@ def is_table_sep(line: str) -> bool:
     return bool(cells) and all(re.fullmatch(r":?-{3,}:?", c.strip()) for c in cells if c.strip() != "")
 
 
+def _open_fence(line: str) -> tuple[str, int, str] | None:
+    m_fence = re.match(r"^(`{3,}|~{3,})(.*)$", line.rstrip("\r\n"))
+    if not m_fence:
+        return None
+    fence_str = m_fence.group(1)
+    fchar = fence_str[0]
+    info = m_fence.group(2).strip()
+    if fchar == "`" and "`" in info:
+        return None
+    return fchar, len(fence_str), info
+
+
+def _is_closing_fence(line: str, fchar: str, flen: int) -> bool:
+    cand_s = line.strip()
+    return len(cand_s) >= flen and all(c == fchar for c in cand_s)
+
+
 def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
     """Render Markdown to HTML and return `(html_body, headings)`."""
     lines = md.lstrip("\ufeff").splitlines()
@@ -332,17 +349,14 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
             i += 1
             continue
 
-        m_fence = re.match(r"^(`{3,}|~{3,})(.*)$", line)
-        if m_fence:
-            fence_str = m_fence.group(1)
-            fchar, flen = fence_str[0], len(fence_str)
-            lang = m_fence.group(2).strip()
+        opened = _open_fence(line)
+        if opened is not None:
+            fchar, flen, lang = opened
             code_lines: list[str] = []
             i += 1
             while i < n:
                 cand = lines[i]
-                cand_s = cand.strip()
-                if len(cand_s) >= flen and all(c == fchar for c in cand_s):
+                if _is_closing_fence(cand, fchar, flen):
                     i += 1
                     break
                 code_lines.append(cand)
@@ -449,16 +463,15 @@ def render_markdown(md: str) -> tuple[str, list[tuple[int, str, str]]]:
 def unfenced_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
     in_fence: tuple[str, int] | None = None
     for i, line in enumerate(lines):
-        m_fence = re.match(r"^(`{3,}|~{3,})", line)
-        if m_fence:
-            marker = m_fence.group(1)
-            if in_fence is None:
-                in_fence = (marker[0], len(marker))
-            elif marker[0] == in_fence[0] and len(marker) >= in_fence[1] and line.strip() == marker:
+        if in_fence is not None:
+            if _is_closing_fence(line, in_fence[0], in_fence[1]):
                 in_fence = None
             continue
-        if in_fence is None:
-            yield i, line
+        opened = _open_fence(line)
+        if opened is not None:
+            in_fence = (opened[0], opened[1])
+            continue
+        yield i, line
 
 
 def first_h1(raw: str) -> str | None:
