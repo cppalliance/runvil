@@ -218,6 +218,43 @@ class SiteBuildTests(unittest.TestCase):
                 "![up](../../outside.png) [up](../../outside.md)\n",
             )
 
+    def test_core_chapter_preserves_multiline_inline_code_spans(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, docs, core, *_ = self._make_fake_tree(Path(tmp))
+            (core / "docs" / "inference.md").write_text(
+                "# Spans\n\n"
+                "Keep `multiline\n[literal](../inline.md) and ![img](../pic.png)` intact.\n\n"
+                "- Item with `wrapped\n  [list-literal](../list.md)` code.\n"
+                "- Stray ` backtick in one item\n"
+                "- Next item links [setup](../decisions/setup.md) and `code`.\n\n"
+                "> Quote with `wrapped\n"
+                "> [quote-literal](../quote.md)` code.\n\n"
+                "| Note | Link |\n"
+                "|---|---|\n"
+                "| stray ` tick | x |\n"
+                "| [table-link](../decisions/table.md) | `ok` |\n\n"
+                "![Wrapped\nalt](../assets/wrap.png)\n",
+                encoding="utf-8",
+            )
+            out = build.build_site(root, docs, core, root / "out")
+            page = (out / "reference" / "inference.html").read_text(encoding="utf-8")
+            export = (out / "runvil-reference-guide.md").read_text(encoding="utf-8")
+            for literal in (
+                "[literal](../inline.md)",
+                "![img](../pic.png)",
+                "[list-literal](../list.md)",
+                "[quote-literal](../quote.md)",
+            ):
+                self.assertIn(literal, page)
+                self.assertIn(literal, export)
+            for target in ("decisions/setup.md", "decisions/table.md"):
+                url = f"https://github.com/cppalliance/runvil-core/blob/master/{target}"
+                self.assertIn(f'href="{url}"', page)
+                self.assertIn(f"]({url})", export)
+            wrap_url = "https://raw.githubusercontent.com/cppalliance/runvil-core/master/assets/wrap.png"
+            self.assertIn(f'src="{wrap_url}"', page)
+            self.assertIn(f"]({wrap_url})", export)
+
     def test_broken_anchor_fails_link_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root, docs, *_ = self._make_fake_tree(Path(tmp))

@@ -20,7 +20,7 @@ import os
 import re
 import shutil
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -555,6 +555,62 @@ CORE_BLOB_BASE = "https://github.com/cppalliance/runvil-core/blob/master/"
 CORE_RAW_BASE = "https://raw.githubusercontent.com/cppalliance/runvil-core/master/"
 
 
+def _rewrite_unfenced_blocks(raw: str, rewrite: Callable[[str], str]) -> str:
+    lines = raw.splitlines(keepends=True)
+    n = len(lines)
+    unfenced = {i for i, _ in unfenced_lines(lines)}
+    out: list[str] = []
+    block: list[str] = []
+    in_blockquote = False
+
+    def flush() -> None:
+        nonlocal in_blockquote
+        if block:
+            out.append(rewrite("".join(block)))
+            block.clear()
+        in_blockquote = False
+
+    i = 0
+    while i < n:
+        line = lines[i]
+        if i not in unfenced:
+            flush()
+            out.append(line)
+            i += 1
+            continue
+        stripped = line.strip()
+        if not stripped:
+            flush()
+            out.append(line)
+            i += 1
+            continue
+        if re.match(r"^#{1,6}\s+", line) or re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", stripped):
+            flush()
+            out.append(rewrite(line))
+            i += 1
+            continue
+        if "|" in line and i + 1 < n and (i + 1) in unfenced and is_table_sep(lines[i + 1]):
+            flush()
+            out.append(rewrite(line))
+            out.append(lines[i + 1])
+            i += 2
+            while i < n and i in unfenced and lines[i].strip() and "|" in lines[i]:
+                out.append(rewrite(lines[i]))
+                i += 1
+            continue
+        is_bq = line.lstrip().startswith(">")
+        if is_bq != in_blockquote:
+            flush()
+            in_blockquote = is_bq
+        elif not is_bq and re.match(r"^\s*([-*]|\d+\.)\s+", line):
+            flush()
+        block.append(line)
+        i += 1
+
+    flush()
+    return "".join(out)
+
+
 def _rewrite_core_links(text: str) -> str:
     code_slots: list[str] = []
 
@@ -563,7 +619,7 @@ def _rewrite_core_links(text: str) -> str:
         code_slots.append(m.group(0))
         return f"\x00CODE{idx}\x00"
 
-    masked = re.sub(r"(`+).+?\1", stash_code, text)
+    masked = re.sub(r"(`+).+?\1", stash_code, text, flags=re.DOTALL)
     masked = re.sub(
         r"!\[([^\[\]]*)\]\(\.\./(?!\.\./)",
         lambda m: f"![{m.group(1)}]({CORE_RAW_BASE}",
@@ -581,10 +637,7 @@ def _rewrite_core_links(text: str) -> str:
 
 def read_core_chapter(path: Path) -> str:
     """Resolve links out of Core's docs directory before either export."""
-    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-    for i, line in unfenced_lines(lines):
-        lines[i] = _rewrite_core_links(line)
-    return "".join(lines)
+    return _rewrite_unfenced_blocks(path.read_text(encoding="utf-8"), _rewrite_core_links)
 
 
 def read_rag_chapter(path: Path, names: dict[str, str]) -> str:
