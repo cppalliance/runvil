@@ -551,15 +551,39 @@ def read_cli_book(agent_root: Path | None) -> BookMeta | None:
     )
 
 
+CORE_BLOB_BASE = "https://github.com/cppalliance/runvil-core/blob/master/"
+CORE_RAW_BASE = "https://raw.githubusercontent.com/cppalliance/runvil-core/master/"
+
+
+def _rewrite_core_links(text: str) -> str:
+    code_slots: list[str] = []
+
+    def stash_code(m: re.Match[str]) -> str:
+        idx = len(code_slots)
+        code_slots.append(m.group(0))
+        return f"\x00CODE{idx}\x00"
+
+    masked = re.sub(r"(`+).+?\1", stash_code, text)
+    masked = re.sub(
+        r"!\[([^\[\]]*)\]\(\.\./(?!\.\./)",
+        lambda m: f"![{m.group(1)}]({CORE_RAW_BASE}",
+        masked,
+    )
+    masked = re.sub(
+        r"\]\(\.\./(?!\.\./)",
+        f"]({CORE_BLOB_BASE}",
+        masked,
+    )
+    for i, slot in enumerate(code_slots):
+        masked = masked.replace(f"\x00CODE{i}\x00", slot)
+    return masked
+
+
 def read_core_chapter(path: Path) -> str:
     """Resolve links out of Core's docs directory before either export."""
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
     for i, line in unfenced_lines(lines):
-        lines[i] = re.sub(
-            r"(`+).+?\1|\]\(\.\./(?!\.\./)",
-            lambda m: m[0] if m[1] else "](https://github.com/cppalliance/runvil-core/blob/master/",
-            line,
-        )
+        lines[i] = _rewrite_core_links(line)
     return "".join(lines)
 
 

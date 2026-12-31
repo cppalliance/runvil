@@ -186,6 +186,38 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertIn("[literal](../inline.md)", text)
                 self.assertIn("[literal](../example.md)", text)
 
+    def test_core_chapter_rewrites_images_to_raw_urls(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, docs, core, *_ = self._make_fake_tree(Path(tmp))
+            (core / "docs" / "inference.md").write_text(
+                "# Images\n\n"
+                "![Diagram](../assets/diagram.png)\n\n"
+                "![`runvil` flow](../assets/flow.png)\n\n"
+                "[![Badge](../assets/badge.png)](../README.md)\n\n"
+                "Keep `![literal](../pic.png)`.\n",
+                encoding="utf-8",
+            )
+            out = build.build_site(root, docs, core, root / "out")
+            page = (out / "reference" / "inference.html").read_text(encoding="utf-8")
+            export = (out / "runvil-reference-guide.md").read_text(encoding="utf-8")
+            for asset in ("assets/diagram.png", "assets/flow.png", "assets/badge.png"):
+                raw_url = f"https://raw.githubusercontent.com/cppalliance/runvil-core/master/{asset}"
+                self.assertIn(f'src="{raw_url}"', page)
+                self.assertIn(f"]({raw_url})", export)
+                self.assertNotIn(f"/blob/master/{asset}", page)
+            readme_url = "https://github.com/cppalliance/runvil-core/blob/master/README.md"
+            self.assertIn(f'href="{readme_url}"', page)
+            self.assertIn(f"]({readme_url})", export)
+            for text in (page, export):
+                self.assertIn("![literal](../pic.png)", text)
+
+            nested = Path(tmp) / "nested.md"
+            nested.write_text("![up](../../outside.png) [up](../../outside.md)\n", encoding="utf-8")
+            self.assertEqual(
+                build.read_core_chapter(nested),
+                "![up](../../outside.png) [up](../../outside.md)\n",
+            )
+
     def test_broken_anchor_fails_link_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root, docs, *_ = self._make_fake_tree(Path(tmp))
