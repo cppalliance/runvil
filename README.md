@@ -187,8 +187,4 @@ Add `--journal runs.db` to record. With the returned ID, `runvil inspect 1 --jou
 
 </details>
 
-<div align="center">
-<img src="site/landing/assets/suite-banner-forge.jpg" alt="Runvil Robotic Blacksmith Forge" width="100%">
-</div>
-
 Full documentation, guides, and the Runvil ecosystem live at **[runvil.org](https://runvil.org)**.
