@@ -513,12 +513,21 @@ jobs:
       - name: Install Linux build packages
         if: startsWith(matrix.platform, 'linux')
         timeout-minutes: 20
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pulseaudio \
-            gstreamer1.0-alsa patchelf \
+          set -euo pipefail
+          pkgs=(
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pulseaudio
+            gstreamer1.0-alsa patchelf
             libwebkit2gtk-4.1-dev libssl-dev librsvg2-dev xdg-utils
+          )
+          if [ "$(dpkg-query -W -f='${Status}\n' "${pkgs[@]}" 2>/dev/null | grep -cx 'install ok installed' || true)" -ne "${#pkgs[@]}" ]; then
+            flock -w 300 /tmp/runvil-apt.lock bash -c '
+              set -euo pipefail
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends "$@"
+            ' _ "${pkgs[@]}"
+          fi
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
 
       - name: Build Workshop bundle
@@ -667,11 +676,20 @@ jobs:
       - name: Install Linux build packages
         if: startsWith(matrix.platform, 'linux')
         timeout-minutes: 20
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev \
+          set -euo pipefail
+          pkgs=(
+            libwebkit2gtk-4.1-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev
             patchelf xdg-utils
+          )
+          if [ "$(dpkg-query -W -f='${Status}\n' "${pkgs[@]}" 2>/dev/null | grep -cx 'install ok installed' || true)" -ne "${#pkgs[@]}" ]; then
+            flock -w 300 /tmp/runvil-apt.lock bash -c '
+              set -euo pipefail
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends "$@"
+            ' _ "${pkgs[@]}"
+          fi
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
 
       - name: Build Assistant (Windows)
@@ -829,10 +847,19 @@ jobs:
       - name: Install Linux build packages
         if: matrix.platform == 'linux'
         timeout-minutes: 20
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          set -euo pipefail
+          pkgs=(
             libwebkit2gtk-4.1-dev libssl-dev librsvg2-dev patchelf xdg-utils
+          )
+          if [ "$(dpkg-query -W -f='${Status}\n' "${pkgs[@]}" 2>/dev/null | grep -cx 'install ok installed' || true)" -ne "${#pkgs[@]}" ]; then
+            flock -w 300 /tmp/runvil-apt.lock bash -c '
+              set -euo pipefail
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends "$@"
+            ' _ "${pkgs[@]}"
+          fi
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
 
       - name: Build TeachPad (Windows)
@@ -992,12 +1019,21 @@ jobs:
       - name: Install Linux dependencies
         if: startsWith(matrix.platform, 'linux')
         timeout-minutes: 15
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            p7zip-full libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
-            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 \
+          set -euo pipefail
+          pkgs=(
+            p7zip-full libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1
             libxcb-xfixes0 libxcb-xkb1 libxcb-util1 libfontconfig1 libfreetype6 libdbus-1-3
+          )
+          if [ "$(dpkg-query -W -f='${Status}\n' "${pkgs[@]}" 2>/dev/null | grep -cx 'install ok installed' || true)" -ne "${#pkgs[@]}" ]; then
+            flock -w 300 /tmp/runvil-apt.lock bash -c '
+              set -euo pipefail
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends "$@"
+            ' _ "${pkgs[@]}"
+          fi
 
       - name: Install Qt IFW 4.11.1
         shell: bash
@@ -1162,17 +1198,25 @@ jobs:
       - name: Install Linux verification packages
         if: startsWith(matrix.platform, 'linux')
         timeout-minutes: 15
+        shell: bash
         run: |
           set -euo pipefail
           . /etc/os-release
           if [ "$VERSION_ID" = "22.04" ]; then fuse=libfuse2; else fuse=libfuse2t64; fi
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            desktop-file-utils "$fuse" \
-            libegl1 libegl-mesa0 libgles2 libharfbuzz0b libfribidi0 libwayland-client0 \
-            libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
-            libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 \
+          pkgs=(
+            desktop-file-utils "$fuse"
+            libegl1 libegl-mesa0 libgles2 libharfbuzz0b libfribidi0 libwayland-client0
+            libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0
+            libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0
             libxcb-xkb1 libxcb-util1 libfontconfig1 libfreetype6 libdbus-1-3
+          )
+          if [ "$(dpkg-query -W -f='${Status}\n' "${pkgs[@]}" 2>/dev/null | grep -cx 'install ok installed' || true)" -ne "${#pkgs[@]}" ]; then
+            flock -w 300 /tmp/runvil-apt.lock bash -c '
+              set -euo pipefail
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends "$@"
+            ' _ "${pkgs[@]}"
+          fi
 
       - name: Verify Runvil Suite installer (Windows)
         if: matrix.platform == 'windows'
