@@ -25,7 +25,7 @@ Current verified organization-level Actions settings:
 - `Default` (id `1`): `visibility: all`, `allows_public_repositories: true` (no runners attached).
 - `runvil` (id `3`): `visibility: selected`, `allows_public_repositories: true`, `restricted_to_workflows: false`.
   - Kept unrestricted (Option A) because `selected_workflows` requires an exact ref (like `@refs/heads/master`) and would block pull request CI across the Runvil repositories; fork PR safety relies on `approval_policy: all_external_contributors`.
-  - Online runners (12): `org-win-1`..`org-win-4` (labels: `self-hosted`, `Windows`, `X64`, `runvil`) and `runvil-linux-1`..`runvil-linux-8` (labels: `self-hosted`, `Linux`, `X64`, `runvil`).
+  - Online runners (16): `org-win-1`..`org-win-4` (labels: `self-hosted`, `Windows`, `X64`, `runvil`), `runvil-linux-1`..`runvil-linux-8` (labels: `self-hosted`, `Linux`, `X64`, `runvil`), and `runvil-macos-1`..`runvil-macos-4` (labels: `self-hosted`, `macOS`, `ARM64`, `runvil`).
 - `runvil-assistant-ui` (id `4`): `visibility: selected`, `allows_public_repositories: true`, `restricted_to_workflows: true`.
   - Intentionally kept separate so interactive desktop sessions on `BIZON-GHA-UI` cannot be targeted by arbitrary workflows or other repositories in group `3`.
   - Allowed workflow: `cppalliance/runvil-assistant/.github/workflows/ui-smoke.yml@refs/heads/master`.
@@ -41,7 +41,7 @@ $id = gh api "repos/cppalliance/$repo" --jq '.id'
 gh api --method PUT "orgs/cppalliance/actions/runner-groups/3/repositories/$id"
 ```
 
-### Standard Linux or Windows job
+### Standard Linux, Windows, or macOS job
 
 ```yaml
 jobs:
@@ -50,11 +50,12 @@ jobs:
 
   windows-check:
     runs-on: [self-hosted, Windows, X64, runvil]
+
+  macos-check:
+    runs-on: [self-hosted, macOS, ARM64, runvil]
 ```
 
 ### Cross-platform matrix job
-
-Use GitHub-hosted runners for macOS and ARM (there are no self-hosted macOS or ARM runners in group `3`):
 
 ```yaml
 jobs:
@@ -68,7 +69,7 @@ jobs:
           - os: windows
             runner: [self-hosted, Windows, X64, runvil]
           - os: macos
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
     runs-on: ${{ matrix.runner }}
 ```
 
