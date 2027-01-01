@@ -14,7 +14,7 @@ import struct
 from pathlib import Path
 
 import pymupdf
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 MAC_DIR = HERE / "macos"
@@ -22,6 +22,7 @@ INSTALLER_DIR = HERE / "installer"
 DESERT_BG = HERE / "desert-city.jpg"
 
 ICO_SIZES = [256, 128, 64, 48, 32, 24, 16]
+FAVICON_SIZES = [48, 32, 16]
 ICNS_ENTRIES = [
     (b"icp4", 16),
     (b"icp5", 32),
@@ -222,6 +223,32 @@ def make_macos_squircle(tile_1024: Image.Image, size: int = 1024) -> Image.Image
     return canvas
 
 
+def make_favicon_frame(size: int, small_im: Image.Image) -> Image.Image:
+    """Fine-tuned browser favicon frame: legless mascot, boosted contrast, radius-3@16px rounded mask."""
+    bg = make_desert_tile(size, rounded=False)
+    bg = ImageEnhance.Brightness(bg).enhance(0.88 if size <= 16 else 0.94)
+    bg = ImageEnhance.Contrast(bg).enhance(1.12)
+
+    scale_ratio = 0.96 if size <= 16 else 0.92
+    ms = max(1, int(round(size * scale_ratio)))
+    mascot = small_im.resize((ms, ms), Image.Resampling.LANCZOS)
+    mascot = ImageEnhance.Contrast(mascot).enhance(1.18 if size <= 16 else 1.10)
+    if size <= 32:
+        mascot = mascot.filter(ImageFilter.UnsharpMask(radius=0.8, percent=135 if size <= 16 else 100, threshold=2))
+
+    ox = (size - ms) // 2
+    oy = (size - ms) // 2
+    frame = bg.copy()
+    frame.alpha_composite(mascot, (ox, oy))
+
+    # Proportional radius-3 rounded rect mask at 16px (3px@16, 6px@32, 9px@48)
+    radius = size * (3.0 / 16.0)
+    mask = make_rounded_mask(size, radius)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.paste(frame, (0, 0), mask)
+    return out
+
+
 def save_multi_ico(frames_by_size: dict[int, Image.Image], out_path: Path) -> None:
     ordered = [frames_by_size[sz] for sz in ICO_SIZES]
     ordered[0].save(str(out_path), format="ICO", append_images=ordered[1:])
@@ -251,6 +278,9 @@ def main() -> None:
     small_im = Image.open(HERE / "runvil-small.png").convert("RGBA")
     runvil_frames = {sz: make_runvil_frame(sz, runner_im, small_im) for sz in ICO_SIZES}
     save_multi_ico(runvil_frames, HERE / "runvil.ico")
+
+    favicon_frames = [make_favicon_frame(sz, small_im) for sz in FAVICON_SIZES]
+    favicon_frames[0].save(str(HERE / "favicon.ico"), format="ICO", append_images=favicon_frames[1:])
 
     desert_full = make_desert_tile(1024, rounded=False)
     ms = int(round(1024 * 0.86))
