@@ -1,0 +1,20 @@
+[package]
+name = "suite-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+fs4.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+suite-payload.workspace = true
+tempfile.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+winreg.workspace = true
+
+[lints]
+workspace = true

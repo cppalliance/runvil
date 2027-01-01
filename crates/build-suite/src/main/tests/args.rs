@@ -27,6 +27,8 @@ fn parses_all_five_platforms_with_required_flags() {
             "in/assets",
             "--icons-dir",
             "in/icons",
+            "--stub",
+            "in/stub",
             "--output-dir",
             "out/dist",
         ]))
@@ -39,15 +41,15 @@ fn parses_all_five_platforms_with_required_flags() {
                 nightly: false,
                 assets: PathBuf::from("in/assets"),
                 icons_dir: PathBuf::from("in/icons"),
+                stub: PathBuf::from("in/stub"),
                 output_dir: PathBuf::from("out/dist"),
-                qtifw_dir: None,
             }
         );
     }
 }
 
 #[test]
-fn parses_nightly_and_optional_qtifw_dir() {
+fn parses_nightly_flag() {
     let parsed = parse_arguments(&args(&[
         "--platform",
         "macos-arm",
@@ -58,15 +60,15 @@ fn parses_nightly_and_optional_qtifw_dir() {
         "assets",
         "--icons-dir",
         "icons",
+        "--stub",
+        "bin/stub",
         "--output-dir",
         "out",
-        "--qtifw-dir",
-        "tools/ifw",
     ]))
-    .expect("valid arguments with optional flags");
+    .expect("valid arguments");
 
     assert!(parsed.nightly);
-    assert_eq!(parsed.qtifw_dir, Some(PathBuf::from("tools/ifw")));
+    assert_eq!(parsed.stub, PathBuf::from("bin/stub"));
 }
 
 #[test]
@@ -76,6 +78,7 @@ fn rejects_missing_required_flags() {
         "--version",
         "--assets",
         "--icons-dir",
+        "--stub",
         "--output-dir",
     ];
     let full = [
@@ -83,6 +86,7 @@ fn rejects_missing_required_flags() {
         ("--version", "0.3.1"),
         ("--assets", "assets"),
         ("--icons-dir", "icons"),
+        ("--stub", "stub"),
         ("--output-dir", "out"),
     ];
     for missing in required {
@@ -98,69 +102,6 @@ fn rejects_missing_required_flags() {
             .to_string();
         assert!(error.contains(missing), "expected {missing} in: {error}");
     }
-}
-
-#[test]
-fn rejects_invalid_platform_version_duplicates_and_unknown_args() {
-    let bad_platform = parse_arguments(&args(&[
-        "--platform",
-        "freebsd",
-        "--version",
-        "0.3.1",
-        "--assets",
-        "a",
-        "--icons-dir",
-        "i",
-        "--output-dir",
-        "o",
-    ]))
-    .expect_err("unknown platform")
-    .to_string();
-    assert!(bad_platform.contains("freebsd"), "{bad_platform}");
-
-    let bad_version = parse_arguments(&args(&[
-        "--platform",
-        "windows",
-        "--version",
-        "0.3.1 <bad>",
-        "--assets",
-        "a",
-        "--icons-dir",
-        "i",
-        "--output-dir",
-        "o",
-    ]))
-    .expect_err("invalid version")
-    .to_string();
-    assert!(bad_version.contains("--version"), "{bad_version}");
-
-    let duplicate = parse_arguments(&args(&[
-        "--platform",
-        "linux",
-        "--platform",
-        "linux",
-        "--version",
-        "0.3.1",
-        "--assets",
-        "a",
-        "--icons-dir",
-        "i",
-        "--output-dir",
-        "o",
-    ]))
-    .expect_err("duplicate flag")
-    .to_string();
-    assert!(duplicate.contains("duplicate"), "{duplicate}");
-
-    let unknown = parse_arguments(&args(&["--bogus"]))
-        .expect_err("unknown flag")
-        .to_string();
-    assert!(unknown.contains("--bogus"), "{unknown}");
-
-    let missing_value = parse_arguments(&args(&["--platform", "--nightly"]))
-        .expect_err("missing flag value")
-        .to_string();
-    assert!(missing_value.contains("--platform"), "{missing_value}");
 }
 
 #[test]

@@ -1,49 +1,89 @@
-//! Staging of Qt IFW config, component packages, assets, and installer builds.
+//! Staging of Runvil Suite components into `RVSUITE1` offline installers.
 
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::args::{Platform, SuiteRequest};
-use super::ifw::{self, Ifw};
-use super::runner::run_checked;
-use super::scripts::{
-    DesktopApp, PackageMeta, agent_installscript_qs, agent_service_installscript_qs, config_xml,
-    controller_qs, desktop_app_installscript_qs, installer_title, package_xml,
+use suite_payload::{
+    ComponentId, ComponentInput, PayloadMetadata, append_payload_to_stub, write_payload_file,
 };
+
+use super::args::{Platform, SuiteRequest};
+use super::runner::run_checked;
 use super::{CommandRunner, CommandSpec, OutputMode, SuiteEnvironment};
 
-const BRANDING_FILES: [&str; 4] = [
-    "installer-logo.png",
-    "installer-logo@2x.png",
-    "installer-watermark.png",
-    "installer-watermark@2x.png",
-];
-
 const MACOS_INSTALLER_APP: &str = "Runvil Suite Installer.app";
+const MACOS_INSTALLER_BIN: &str = "Runvil Suite Installer";
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum DesktopApp {
+    Assistant,
+    Workshop,
+    TeachPad,
+}
+
+impl DesktopApp {
+    const fn component_id(self) -> ComponentId {
+        match self {
+            Self::Assistant => ComponentId::Assistant,
+            Self::Workshop => ComponentId::Workshop,
+            Self::TeachPad => ComponentId::TeachPad,
+        }
+    }
+
+    const fn display_name(self) -> &'static str {
+        match self {
+            Self::Assistant => "Runvil Assistant",
+            Self::Workshop => "Runvil Workshop",
+            Self::TeachPad => "TeachPad",
+        }
+    }
+
+    const fn windows_binary_name(self) -> &'static str {
+        match self {
+            Self::Assistant => "rv-assistant.exe",
+            Self::Workshop => "rv-workshop.exe",
+            Self::TeachPad => "teachpad.exe",
+        }
+    }
+
+    const fn macos_app_name(self) -> &'static str {
+        match self {
+            Self::Assistant => "Runvil Assistant.app",
+            Self::Workshop => "Runvil Workshop.app",
+            Self::TeachPad => "TeachPad.app",
+        }
+    }
+
+    const fn linux_appimage_name(self) -> &'static str {
+        match self {
+            Self::Assistant => "Runvil-Assistant.AppImage",
+            Self::Workshop => "Runvil-Workshop.AppImage",
+            Self::TeachPad => "TeachPad.AppImage",
+        }
+    }
+
+    const fn linux_icon_name(self) -> &'static str {
+        match self {
+            Self::Assistant => "runvil-assistant.png",
+            Self::Workshop => "runvil-workshop.png",
+            Self::TeachPad => "teachpad.png",
+        }
+    }
+}
 
 pub(crate) fn build_suite(
     request: &SuiteRequest,
     environment: &SuiteEnvironment,
     runner: &mut impl CommandRunner,
 ) -> Result<PathBuf, String> {
-    let ifw = ifw::locate(
-        request.qtifw_dir.as_deref(),
-        environment.qtifw_dir.as_deref(),
-        environment.path.as_deref(),
-        &environment.cwd,
-    )?;
-    let version_cmd = ifw::version_command(&ifw, &environment.workspace_root);
-    let version_output = run_checked(
-        runner,
-        &version_cmd,
-        &format!("`{} --version`", ifw.installerbase.display()),
-    )?;
-    ifw::check_version(&ifw, &version_output)?;
-
     let assets = resolve_path(&environment.cwd, &request.assets);
     let icons_dir = resolve_path(&environment.cwd, &request.icons_dir);
+    let stub = resolve_path(&environment.cwd, &request.stub);
     let output_dir = resolve_path(&environment.cwd, &request.output_dir);
+    if !stub.is_file() {
+        return Err(format!("missing installer stub binary {}", stub.display()));
+    }
     create_dir(&output_dir)?;
 
     let temp = tempfile::Builder::new()
@@ -52,26 +92,52 @@ pub(crate) fn build_suite(
         .map_err(|error| format!("cannot create staging directory: {error}"))?;
     let stage = temp.path();
 
-    stage_config(request, environment, &icons_dir, stage)?;
-    stage_agent(request, environment, &assets, stage, runner)?;
-    stage_agent_service(request, environment, stage)?;
+    let mut inputs = Vec::new();
+    let agent_dir = stage_agent(request, &assets, stage, runner)?;
+    inputs.push(ComponentInput {
+        id: ComponentId::Agent,
+        source_dir: Some(agent_dir),
+    });
+    inputs.push(ComponentInput {
+        id: ComponentId::AgentService,
+        source_dir: None,
+    });
     for app in [
-        DesktopApp::Workshop,
         DesktopApp::Assistant,
+        DesktopApp::Workshop,
         DesktopApp::TeachPad,
     ] {
-        stage_desktop_app(
-            request,
-            environment,
-            &assets,
-            &icons_dir,
-            stage,
-            app,
-            runner,
-        )?;
+        if let Some(app_dir) = stage_desktop_app(request, &assets, &icons_dir, stage, app, runner)?
+        {
+            inputs.push(ComponentInput {
+                id: app.component_id(),
+                source_dir: Some(app_dir),
+            });
+        }
     }
 
-    run_ifw_build(request, &ifw, stage, &output_dir, runner)
+    let metadata = PayloadMetadata {
+        version: request.version.clone(),
+        nightly: request.nightly,
+        platform: request.platform.payload_platform(),
+    };
+    let final_output = output_dir.join(request.platform.installer_filename(request.nightly));
+    if request.platform.is_macos() {
+        assemble_macos_dmg(
+            request,
+            &stub,
+            &icons_dir,
+            &metadata,
+            &inputs,
+            stage,
+            &final_output,
+            runner,
+        )?;
+    } else {
+        append_payload_to_stub(&stub, &metadata, &inputs, &final_output)
+            .map_err(|error| format!("cannot assemble offline installer: {error}"))?;
+    }
+    Ok(final_output)
 }
 
 fn resolve_path(cwd: &Path, path: &Path) -> PathBuf {
@@ -82,84 +148,18 @@ fn resolve_path(cwd: &Path, path: &Path) -> PathBuf {
     }
 }
 
-fn stage_config(
-    request: &SuiteRequest,
-    environment: &SuiteEnvironment,
-    icons_dir: &Path,
-    stage: &Path,
-) -> Result<(), String> {
-    let config_dir = stage.join("config");
-    create_dir(&config_dir)?;
-    let branding_dir = environment
-        .workspace_root
-        .join("crates")
-        .join("build-suite")
-        .join("ifw")
-        .join("config");
-    for file in BRANDING_FILES {
-        copy_file(&branding_dir.join(file), &config_dir.join(file))?;
-    }
-    copy_file(&icons_dir.join("icon.png"), &config_dir.join("icon.png"))?;
-    if request.platform.is_windows() {
-        copy_file(&icons_dir.join("icon.ico"), &config_dir.join("icon.ico"))?;
-    } else if request.platform.is_macos() {
-        copy_file(&icons_dir.join("icon.icns"), &config_dir.join("icon.icns"))?;
-    }
-    write_text(&config_dir.join("config.xml"), &config_xml(request))?;
-    write_text(&config_dir.join("controller.qs"), &controller_qs())?;
-    Ok(())
-}
-
-fn write_package_meta(
-    license: &Path,
-    packages_dir: &Path,
-    pkg_id: &str,
-    meta: &PackageMeta<'_>,
-    script: Option<&str>,
-) -> Result<PathBuf, String> {
-    let pkg_dir = packages_dir.join(pkg_id);
-    let meta_dir = pkg_dir.join("meta");
-    let data_dir = pkg_dir.join("data");
-    create_dir(&meta_dir)?;
-    create_dir(&data_dir)?;
-    copy_file(license, &meta_dir.join("LICENSE.txt"))?;
-    write_text(&meta_dir.join("package.xml"), &package_xml(meta))?;
-    if let Some(script_text) = script {
-        write_text(&meta_dir.join("installscript.qs"), script_text)?;
-    }
-    Ok(data_dir)
-}
-
 fn stage_agent(
     request: &SuiteRequest,
-    environment: &SuiteEnvironment,
     assets: &Path,
     stage: &Path,
     runner: &mut impl CommandRunner,
-) -> Result<(), String> {
-    let archive_name = request.platform.agent_archive_name();
-    let archive = assets.join(archive_name);
+) -> Result<PathBuf, String> {
+    let archive = assets.join(request.platform.agent_archive_name());
     if !archive.is_file() {
         return Err(format!("missing Agent CLI archive {}", archive.display()));
     }
-    let script = agent_installscript_qs(request.platform);
-    let meta = PackageMeta {
-        display_name: "Runvil Agent CLI",
-        description: "Command-line runtime and local service for Runvil.",
-        version: &request.version,
-        release_date: &environment.release_date,
-        priority: 500,
-        dependency: None,
-        has_script: true,
-    };
-    let data_dir = write_package_meta(
-        &environment.workspace_root.join("LICENSE"),
-        &stage.join("packages"),
-        "com.runvil.agent",
-        &meta,
-        Some(&script),
-    )?;
-    let bin_dir = data_dir.join("bin");
+    let comp_root = stage.join("comp-agent");
+    let bin_dir = comp_root.join("bin");
     create_dir(&bin_dir)?;
     extract_archive(
         &archive,
@@ -167,47 +167,22 @@ fn stage_agent(
         stage,
         runner,
         "Agent CLI archive extraction (tar)",
-    )
-}
-
-fn stage_agent_service(
-    request: &SuiteRequest,
-    environment: &SuiteEnvironment,
-    stage: &Path,
-) -> Result<(), String> {
-    let script = agent_service_installscript_qs(request.platform);
-    let meta = PackageMeta {
-        display_name: "Runvil Background Service",
-        description: "Start the local Runvil daemon automatically at login.",
-        version: &request.version,
-        release_date: &environment.release_date,
-        priority: 450,
-        dependency: Some("com.runvil.agent"),
-        has_script: true,
-    };
-    let _data_dir = write_package_meta(
-        &environment.workspace_root.join("LICENSE"),
-        &stage.join("packages"),
-        "com.runvil.agent.service",
-        &meta,
-        Some(&script),
     )?;
-    Ok(())
+    Ok(comp_root)
 }
 
 fn stage_desktop_app(
     request: &SuiteRequest,
-    environment: &SuiteEnvironment,
     assets: &Path,
     icons_dir: &Path,
     stage: &Path,
     app: DesktopApp,
     runner: &mut impl CommandRunner,
-) -> Result<(), String> {
+) -> Result<Option<PathBuf>, String> {
     let optional = app == DesktopApp::TeachPad && request.platform == Platform::LinuxArm;
     let source = match find_desktop_asset(assets, request.platform, app)? {
         Some(found) => found,
-        None if optional => return Ok(()),
+        None if optional => return Ok(None),
         None => {
             return Err(format!(
                 "missing {} asset in {} for {:?}",
@@ -217,24 +192,10 @@ fn stage_desktop_app(
             ));
         }
     };
-    let script = desktop_app_installscript_qs(app, request.platform);
-    let meta = PackageMeta {
-        display_name: app.display_name(),
-        description: app.description(),
-        version: &request.version,
-        release_date: &environment.release_date,
-        priority: app.priority(),
-        dependency: Some(app.dependency()),
-        has_script: script.is_some(),
-    };
-    let data_dir = write_package_meta(
-        &environment.workspace_root.join("LICENSE"),
-        &stage.join("packages"),
-        app.package_id(),
-        &meta,
-        script.as_deref(),
-    )?;
-    install_desktop_asset(&source, icons_dir, stage, app, &data_dir, runner)
+    let comp_root = stage.join(format!("comp-{}", app.component_id().as_str()));
+    create_dir(&comp_root)?;
+    install_desktop_asset(&source, icons_dir, stage, app, &comp_root, runner)?;
+    Ok(Some(comp_root))
 }
 
 #[derive(Debug)]
@@ -296,8 +257,7 @@ fn find_macos_asset(
             return Ok(Some(DesktopAsset::MacOsApp(alt)));
         }
     }
-    let arch = platform.arch_tag();
-    let suffix = format!("_{arch}.dmg");
+    let suffix = format!("_{}.dmg", platform.arch_tag());
     let prefixes: &[&str] = match app {
         DesktopApp::Workshop => &["Runvil-Workshop"],
         DesktopApp::Assistant => &["Runvil-Assistant"],
@@ -395,6 +355,119 @@ fn install_desktop_asset(
             copy_file(&chosen_icon, &icons_out.join(app.linux_icon_name()))
         }
     }
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "macOS bundle assembly takes staged paths and metadata without a throwaway struct"
+)]
+fn assemble_macos_dmg(
+    request: &SuiteRequest,
+    stub: &Path,
+    icons_dir: &Path,
+    metadata: &PayloadMetadata,
+    inputs: &[ComponentInput],
+    stage: &Path,
+    final_dmg: &Path,
+    runner: &mut impl CommandRunner,
+) -> Result<(), String> {
+    let dmg_dir = stage.join("dmg");
+    let app_dir = dmg_dir.join(MACOS_INSTALLER_APP);
+    let contents = app_dir.join("Contents");
+    let macos_dir = contents.join("MacOS");
+    let res_dir = contents.join("Resources");
+    create_dir(&macos_dir)?;
+    create_dir(&res_dir)?;
+
+    let dst_bin = macos_dir.join(MACOS_INSTALLER_BIN);
+    copy_file(stub, &dst_bin)?;
+    #[cfg(unix)]
+    make_executable(&dst_bin)?;
+
+    let icns = icons_dir.join("icon.icns");
+    if icns.is_file() {
+        copy_file(&icns, &res_dir.join("icon.icns"))?;
+    }
+
+    write_payload_file(metadata, inputs, &res_dir.join("payload.rvsuite"))
+        .map_err(|error| format!("cannot write macOS payload.rvsuite: {error}"))?;
+
+    let title = if request.nightly {
+        "Runvil Suite Nightly".to_owned()
+    } else {
+        format!("Runvil Suite {}", request.version)
+    };
+    let plist = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+<plist version=\"1.0\">\n\
+<dict>\n\
+    <key>CFBundleName</key>\n\
+    <string>{MACOS_INSTALLER_BIN}</string>\n\
+    <key>CFBundleDisplayName</key>\n\
+    <string>{title}</string>\n\
+    <key>CFBundleIdentifier</key>\n\
+    <string>com.runvil.suite.installer</string>\n\
+    <key>CFBundleVersion</key>\n\
+    <string>{version}</string>\n\
+    <key>CFBundleShortVersionString</key>\n\
+    <string>{version}</string>\n\
+    <key>CFBundleExecutable</key>\n\
+    <string>{MACOS_INSTALLER_BIN}</string>\n\
+    <key>CFBundleIconFile</key>\n\
+    <string>icon.icns</string>\n\
+    <key>CFBundlePackageType</key>\n\
+    <string>APPL</string>\n\
+    <key>NSHighResolutionCapable</key>\n\
+    <true/>\n\
+</dict>\n\
+</plist>\n",
+        version = request.version,
+    );
+    fs::write(contents.join("Info.plist"), plist)
+        .map_err(|error| format!("cannot write Info.plist: {error}"))?;
+
+    let sign_cmd = CommandSpec {
+        program: PathBuf::from("codesign"),
+        args: vec![
+            OsString::from("--force"),
+            OsString::from("--sign"),
+            OsString::from("-"),
+            app_dir.as_os_str().to_owned(),
+        ],
+        current_dir: dmg_dir.clone(),
+        envs: Vec::new(),
+        output_mode: OutputMode::Inherit,
+    };
+    run_checked(runner, &sign_cmd, "Installer app ad hoc signing (codesign)")?;
+
+    let dmg_cmd = CommandSpec {
+        program: PathBuf::from("hdiutil"),
+        args: vec![
+            OsString::from("create"),
+            OsString::from("-volname"),
+            OsString::from(&title),
+            OsString::from("-srcfolder"),
+            dmg_dir.as_os_str().to_owned(),
+            OsString::from("-fs"),
+            OsString::from("HFS+"),
+            OsString::from("-format"),
+            OsString::from("UDZO"),
+            OsString::from("-ov"),
+            final_dmg.as_os_str().to_owned(),
+        ],
+        current_dir: dmg_dir,
+        envs: Vec::new(),
+        output_mode: OutputMode::Inherit,
+    };
+    run_checked(runner, &dmg_cmd, "DMG wrap (hdiutil)")?;
+    if !final_dmg.is_file() {
+        return Err(format!(
+            "DMG wrap (hdiutil) succeeded but wrote nothing at {}",
+            final_dmg.display()
+        ));
+    }
+    Ok(())
 }
 
 fn copy_app_from_dmg(
@@ -497,50 +570,6 @@ fn extract_archive(
     Ok(())
 }
 
-fn run_ifw_build(
-    request: &SuiteRequest,
-    ifw: &Ifw,
-    stage: &Path,
-    output_dir: &Path,
-    runner: &mut impl CommandRunner,
-) -> Result<PathBuf, String> {
-    let final_output = output_dir.join(request.platform.installer_filename(request.nightly));
-    if request.platform.is_macos() {
-        let dmg_dir = stage.join("dmg");
-        create_dir(&dmg_dir)?;
-        let app_path = dmg_dir.join(MACOS_INSTALLER_APP);
-        let bc_cmd = ifw::binarycreator_command(ifw, stage, &app_path);
-        run_checked(runner, &bc_cmd, "Qt IFW binarycreator")?;
-        if !app_path.exists() {
-            return Err(format!(
-                "Qt IFW binarycreator succeeded but wrote nothing at {}",
-                app_path.display()
-            ));
-        }
-        let sign_cmd = ifw::adhoc_sign_command(&app_path);
-        run_checked(runner, &sign_cmd, "Installer app ad hoc signing (codesign)")?;
-        let title = installer_title(request);
-        let dmg_cmd = ifw::hdiutil_create_command(&title, &dmg_dir, &final_output);
-        run_checked(runner, &dmg_cmd, "DMG wrap (hdiutil)")?;
-        if !final_output.is_file() {
-            return Err(format!(
-                "DMG wrap (hdiutil) succeeded but wrote nothing at {}",
-                final_output.display()
-            ));
-        }
-    } else {
-        let bc_cmd = ifw::binarycreator_command(ifw, stage, &final_output);
-        run_checked(runner, &bc_cmd, "Qt IFW binarycreator")?;
-        if !final_output.is_file() {
-            return Err(format!(
-                "Qt IFW binarycreator succeeded but wrote nothing at {}",
-                final_output.display()
-            ));
-        }
-    }
-    Ok(final_output)
-}
-
 fn find_single_matching(
     directory: &Path,
     prefix: &str,
@@ -585,10 +614,6 @@ fn find_single_matching(
 fn create_dir(path: &Path) -> Result<(), String> {
     fs::create_dir_all(path)
         .map_err(|error| format!("cannot create directory {}: {error}", path.display()))
-}
-
-fn write_text(path: &Path, text: &str) -> Result<(), String> {
-    fs::write(path, text).map_err(|error| format!("cannot write {}: {error}", path.display()))
 }
 
 fn copy_file(source: &Path, destination: &Path) -> Result<(), String> {

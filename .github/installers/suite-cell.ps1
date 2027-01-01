@@ -1,9 +1,9 @@
-# Verifies the Windows Runvil Suite Qt IFW installer end-to-end:
+# Verifies the Windows Runvil Suite offline WebView installer end-to-end:
 # 1. Silent install into an isolated temp root.
 # 2. Checks all installed binaries, Start Menu shortcuts, and zero speech files.
 # 3. Smoke-tests installed binaries (--version / launcher check).
 # 4. Runs a live CLI upgrade while `runvil serve` is active against a local HTTP server.
-# 5. Runs a clean Qt IFW maintenancetool purge while preserving `~/.runvil/keep-me`.
+# 5. Runs a clean silent uninstall while preserving `~/.runvil/keep-me`.
 param(
     [Parameter(Mandatory = $true)][string]$Installer,
     [Parameter(Mandatory = $true)][string]$CliArchive,
@@ -83,14 +83,13 @@ function Assert-BinaryExit([string]$ExePath, [string[]]$Arguments, [int]$Expecte
 }
 
 try {
-    # 1. Silent Qt IFW install into isolated temp root.
+    # 1. Silent install into isolated temp root.
     $env:RUNVIL_SKIP_SERVICE_INSTALL = '1'
     Invoke-Ifw $Installer @(
+        '--silent',
+        'install',
         '--accept-licenses',
-        '--default-answer',
-        '--confirm-command',
-        '--root', $cellRoot,
-        'install'
+        '--root', $cellRoot
     ) (Join-Path $logs 'install.log')
 
     # 2. Assert expected binaries, ONNX Runtime bundle, Start Menu shortcuts, and zero speech files.
@@ -267,15 +266,14 @@ server.serve_forever()
     [IO.File]::WriteAllText($sentinel, $sentinelValue)
 
     $env:RUNVIL_RUN_DIR = $origRunDir
-    $maint = Join-Path $cellRoot 'maintenancetool.exe'
-    if (-not (Test-Path -LiteralPath $maint -PathType Leaf)) {
-        Fail "missing Qt IFW maintenancetool.exe at $maint"
+    $uninstaller = Join-Path $cellRoot 'uninstall.exe'
+    if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
+        Fail "missing uninstaller stub at $uninstaller"
     }
-    Invoke-Ifw $maint @(
-        '--accept-licenses',
-        '--default-answer',
-        '--confirm-command',
-        'purge'
+    Invoke-Ifw $uninstaller @(
+        '--silent',
+        'uninstall',
+        '--root', $cellRoot
     ) (Join-Path $logs 'uninstall.log')
 
     foreach ($bin in $expectedBins) {

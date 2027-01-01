@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Runvil Suite</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="installer-window" id="installerWindow" data-os="windows">
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-left">
+        <div class="mac-lights">
+          <button type="button" class="mac-dot close" id="macClose" title="Close"></button>
+          <button type="button" class="mac-dot min" id="macMin" title="Minimize"></button>
+          <span class="mac-dot max" aria-hidden="true"></span>
+        </div>
+        <div class="brand-mark">
+          <img class="brand-app-icon" src="assets/icon-agent.png" alt="">
+          <span class="brand-root">runvil</span>
+          <span class="brand-slash">/</span>
+          <span class="brand-product">suite</span>
+        </div>
+      </div>
+      <div class="titlebar-meta">
+        <span class="badge-offline" id="titlebarBadge"><span class="dot"></span>v0.3.1 &middot; Offline Setup</span>
+        <div class="win-controls">
+          <button type="button" class="win-btn" id="winMin" title="Minimize">
+            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 5h8" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button type="button" class="win-btn close" id="winClose" title="Close">
+            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 2l6 6M8 2L2 8" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="window-body">
+      <aside class="rail">
+        <div class="rail-art"></div>
+        <div class="rail-vignette"></div>
+
+        <div class="rail-top">
+          <span class="rail-kicker" id="railKicker">Runvil Suite 0.3.1</span>
+        </div>
+
+        <div class="rail-bottom">
+          <ol class="steps-list" id="stepsList">
+            <li class="step-item active" data-step="0"><span class="step-num">1</span><span>Welcome</span></li>
+            <li class="step-item" data-step="1"><span class="step-num">2</span><span>Components</span></li>
+            <li class="step-item" data-step="2"><span class="step-num">3</span><span>Installing</span></li>
+            <li class="step-item" data-step="3"><span class="step-num">4</span><span>Ready</span></li>
+          </ol>
+
+          <ol class="steps-list" id="uninstallStepsList" style="display:none">
+            <li class="step-item active" data-ustep="0"><span class="step-num">1</span><span>Confirm</span></li>
+            <li class="step-item" data-ustep="1"><span class="step-num">2</span><span>Removing</span></li>
+            <li class="step-item" data-ustep="2"><span class="step-num">3</span><span>Removed</span></li>
+          </ol>
+
+          <div class="rail-footnote" id="railFootnote">
+            <strong>Self-contained bundle</strong><br>
+            Installs locally with zero downloads. Speech models fetch on first dictation.
+          </div>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <!-- STEP 1: WELCOME -->
+        <section class="screen active" id="screen-0">
+          <div class="hero-banner">
+            <img src="assets/suite-banner-forge.jpg" alt="Runvil robotic blacksmith forge">
+            <div class="hero-banner-caption">
+              <span class="hero-version" id="heroVersion">Runvil Suite 0.3.1</span>
+              <span class="hero-target" id="heroTarget">Windows x64 &middot; Per-user install</span>
+            </div>
+          </div>
+
+          <p class="eyebrow">Offline Installer</p>
+          <h1>Install Runvil Suite</h1>
+          <p class="subtitle">
+            Deterministic prompting engine, desktop IDE, thread-first chat workspace, and interactive tutor - ready to run from one local install.
+          </p>
+
+          <div class="included-grid">
+            <div class="included-pill">
+              <img class="pill-icon-img" src="assets/icon-agent.png" alt="Runvil Agent">
+              <div class="pill-text">
+                <strong>Agent CLI + Service</strong>
+                <span>MCP server, daemon, replay</span>
+              </div>
+            </div>
+            <div class="included-pill">
+              <img class="pill-icon-img" src="assets/icon-assistant.png" alt="Runvil Assistant">
+              <div class="pill-text">
+                <strong>Runvil Assistant</strong>
+                <span>Concurrent chat workspace</span>
+              </div>
+            </div>
+            <div class="included-pill" id="welcomeTeachpad">
+              <img class="pill-icon-img" src="assets/icon-teachpad.png" alt="TeachPad">
+              <div class="pill-text">
+                <strong>TeachPad</strong>
+                <span>Living textbook &amp; AI tutor</span>
+              </div>
+            </div>
+            <div class="included-pill">
+              <img class="pill-icon-img" src="assets/icon-workshop.png" alt="Runvil Workshop">
+              <div class="pill-text">
+                <strong>Runvil Workshop</strong>
+                <span>Prompt IDE &amp; agent panel</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="license-box">
+            <label class="check-label">
+              <input type="checkbox" class="custom-check" id="acceptLicense" checked>
+              <span>I accept the <strong>Boost Software License 1.0</strong></span>
+            </label>
+            <button type="button" class="link-btn" id="btnViewLicense">Read license</button>
+          </div>
+        </section>
+
+        <!-- STEP 2: COMPONENTS & LOCATION -->
+        <section class="screen" id="screen-1">
+          <p class="eyebrow">Choose Components</p>
+          <h1>Customize your install</h1>
+          <p class="subtitle">Select the apps and services to extract. All desktop apps share the local Agent CLI.</p>
+
+          <div class="path-row">
+            <div class="path-input">
+              <span class="path-value" id="installPathValue"></span>
+              <span class="path-free" id="pathFreeValue"></span>
+            </div>
+            <button type="button" class="btn-subtle" id="btnBrowse">Browse&hellip;</button>
+          </div>
+
+          <div class="component-list" id="componentList">
+            <label class="comp-card selected" data-id="com.runvil.agent">
+              <input type="checkbox" class="custom-check comp-check" data-comp="com.runvil.agent" checked>
+              <div class="comp-icon-wrap">
+                <img class="comp-icon" src="assets/icon-agent.png" alt="Runvil Agent">
+              </div>
+              <div class="comp-main">
+                <div class="comp-title-row">
+                  <span class="comp-name">Runvil Agent CLI</span>
+                  <span class="comp-tag required" id="agentReqTag">Required by apps</span>
+                  <span class="comp-tag">Adds to PATH</span>
+                </div>
+                <div class="comp-desc">Core runtime, MCP server, credentials console, and SQLite replay.</div>
+              </div>
+              <div class="comp-right">
+                <span class="comp-size" data-size="com.runvil.agent">-</span>
+              </div>
+            </label>
+
+            <label class="comp-card selected" data-id="com.runvil.agent.service">
+              <input type="checkbox" class="custom-check comp-check" data-comp="com.runvil.agent.service" checked>
+              <div class="comp-icon-wrap">
+                <img class="comp-icon" src="assets/icon-agent.png" alt="Background Service">
+                <span class="comp-icon-badge" aria-hidden="true"></span>
+              </div>
+              <div class="comp-main">
+                <div class="comp-title-row">
+                  <span class="comp-name">Background Service</span>
+                  <span class="comp-tag">Auto-start</span>
+                </div>
+                <div class="comp-desc">Keeps the local MCP daemon warm at login for editors and scripts.</div>
+              </div>
+              <div class="comp-right">
+                <span class="comp-size" data-size="com.runvil.agent.service">&lt; 1 MB</span>
+              </div>
+            </label>
+
+            <label class="comp-card selected" data-id="com.runvil.assistant">
+              <input type="checkbox" class="custom-check comp-check" data-comp="com.runvil.assistant" checked>
+              <div class="comp-icon-wrap">
+                <img class="comp-icon" src="assets/icon-assistant.png" alt="Runvil Assistant">
+              </div>
+              <div class="comp-main">
+                <div class="comp-title-row">
+                  <span class="comp-name">Runvil Assistant</span>
+                  <span class="comp-tag">Chat</span>
+                </div>
+                <div class="comp-desc">Thread-first desktop chat assistant with durable journals.</div>
+              </div>
+              <div class="comp-right">
+                <img class="comp-thumb" src="assets/assistant-thumb.jpg" alt="">
+                <span class="comp-size" data-size="com.runvil.assistant">-</span>
+              </div>
+            </label>
+
+            <label class="comp-card selected" data-id="com.runvil.workshop">
+              <input type="checkbox" class="custom-check comp-check" data-comp="com.runvil.workshop" checked>
+              <div class="comp-icon-wrap">
+                <img class="comp-icon" src="assets/icon-workshop.png" alt="Runvil Workshop">
+              </div>
+              <div class="comp-main">
+                <div class="comp-title-row">
+                  <span class="comp-name">Runvil Workshop</span>
+                  <span class="comp-tag">IDE</span>
+                </div>
+                <div class="comp-desc">Desktop IDE with prompt editor, file explorer, and chat panel.</div>
+              </div>
+              <div class="comp-right">
+                <img class="comp-thumb" src="assets/workshop-thumb.jpg" alt="">
+                <span class="comp-size" data-size="com.runvil.workshop">-</span>
+              </div>
+            </label>
+
+            <label class="comp-card selected" data-id="com.runvil.teachpad">
+              <input type="checkbox" class="custom-check comp-check" data-comp="com.runvil.teachpad" checked>
+              <div class="comp-icon-wrap">
+                <img class="comp-icon" src="assets/icon-teachpad.png" alt="TeachPad">
+              </div>
+              <div class="comp-main">
+                <div class="comp-title-row">
+                  <span class="comp-name">TeachPad</span>
+                  <span class="comp-tag">Tutor</span>
+                </div>
+                <div class="comp-desc">Interactive desktop teaching app with living lesson packs.</div>
+              </div>
+              <div class="comp-right">
+                <img class="comp-thumb" src="assets/teachpad-thumb.jpg" alt="">
+                <span class="comp-size" data-size="com.runvil.teachpad">-</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="space-summary">
+            <span id="selectedCountText"></span>
+            <span>Disk space required: <strong id="diskTotal">0 MB</strong></span>
+          </div>
+        </section>
+
+        <!-- STEP 3: INSTALLING -->
+        <section class="screen" id="screen-2">
+          <p class="eyebrow">Installing Offline Payload</p>
+          <h1>Forging your local install</h1>
+
+          <div class="forge-strip">
+            <img src="assets/installing-banner.jpg" alt="Twilight desert city boulevard">
+            <div class="forge-overlay">
+              <div>
+                <div class="forge-status-title" id="installStatusTitle">Preparing install directory&hellip;</div>
+                <div class="forge-status-sub" id="installStatusSub">Verifying offline payload</div>
+              </div>
+              <div class="forge-pct" id="installPct">0%</div>
+            </div>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+
+          <ul class="task-list" id="taskList">
+            <li class="task-row" data-task="0"><span class="task-left"><span class="task-dot"></span><span>Prepare install directory &amp; check running apps</span></span><span class="task-meta">pending</span></li>
+            <li class="task-row" data-task="1"><span class="task-left"><span class="task-dot"></span><span>Extract Runvil Agent CLI &amp; update user PATH</span></span><span class="task-meta">pending</span></li>
+            <li class="task-row" data-task="2"><span class="task-left"><span class="task-dot"></span><span>Extract selected desktop applications</span></span><span class="task-meta">pending</span></li>
+            <li class="task-row" data-task="3"><span class="task-left"><span class="task-dot"></span><span id="shortcutTaskLabel">Create application launchers</span></span><span class="task-meta">pending</span></li>
+            <li class="task-row" data-task="4"><span class="task-left"><span class="task-dot"></span><span>Register background service &amp; uninstaller</span></span><span class="task-meta">pending</span></li>
+          </ul>
+
+          <div class="error-banner" id="installError"></div>
+
+          <div class="log-toggle-row">
+            <button type="button" class="link-btn" id="btnToggleLog">Show install log</button>
+          </div>
+          <div class="log-drawer" id="logDrawer"></div>
+        </section>
+
+        <!-- STEP 4: READY -->
+        <section class="screen" id="screen-3">
+          <div class="ready-badge">
+            <span class="brand-led"></span>
+            <span>Installed to <span id="readyPathInline"></span></span>
+          </div>
+
+          <h1>Installation complete</h1>
+          <p class="subtitle">Runvil Suite is installed and ready on this machine.</p>
+
+          <div class="inference-notice">
+            <div class="inference-notice-head">
+              <span class="notice-dot"></span>
+              <strong>Inference setup required for agentic features</strong>
+            </div>
+            <p>
+              To use any agentic features across Runvil Agent, Workshop, Assistant, or TeachPad, you need to configure at least one inference provider - either a remote API key (Anthropic, OpenAI, Google Gemini, OpenRouter, and more) or a local model endpoint (we recommend <a class="inline-link" data-external="https://unsloth.ai/">Unsloth Desktop</a>). You only set this up once; every Runvil app shares the same credentials in your OS keyring.
+            </p>
+          </div>
+
+          <label class="launch-card">
+            <div class="launch-card-left">
+              <input type="checkbox" class="custom-check" id="runAuthCheck" checked>
+              <img class="launch-icon" src="assets/icon-agent.png" alt="Runvil Agent">
+              <div>
+                <strong>Launch <code>runvil auth</code> to set up API keys and local models</strong>
+                <span>Opens the local credentials console in your browser when you click Finish.</span>
+              </div>
+            </div>
+          </label>
+
+          <div class="verify-box">
+            <div class="verify-cmd"><span class="prompt">$</span>runvil auth <span class="verify-hint"># run anytime later from a terminal</span></div>
+            <button type="button" class="btn-subtle" id="btnCopyCmd">Copy</button>
+          </div>
+        </section>
+
+        <!-- UNINSTALL STEP 1: CONFIRM -->
+        <section class="screen" id="uscreen-0">
+          <p class="eyebrow eyebrow-danger">Uninstall Runvil Suite</p>
+          <h1>Remove Runvil Suite?</h1>
+          <p class="subtitle">
+            This removes the installed apps, CLI binaries, background service, and launchers from <code id="uninstallPathInline"></code>.
+          </p>
+
+          <div class="remove-card">
+            <div class="remove-card-head">
+              <span>Installed components to remove</span>
+              <span class="remove-size" id="uninstallFreedSize"></span>
+            </div>
+            <div class="remove-icons-grid">
+              <div class="remove-item">
+                <img src="assets/icon-agent.png" alt="Runvil Agent">
+                <div><strong>Agent CLI &amp; Service</strong><span>Stops daemon &amp; cleans PATH</span></div>
+              </div>
+              <div class="remove-item">
+                <img src="assets/icon-assistant.png" alt="Runvil Assistant">
+                <div><strong>Runvil Assistant</strong><span>App binary &amp; launcher</span></div>
+              </div>
+              <div class="remove-item">
+                <img src="assets/icon-teachpad.png" alt="TeachPad">
+                <div><strong>TeachPad</strong><span>App binary &amp; launcher</span></div>
+              </div>
+              <div class="remove-item">
+                <img src="assets/icon-workshop.png" alt="Runvil Workshop">
+                <div><strong>Runvil Workshop</strong><span>App binary &amp; launcher</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="preserve-notice">
+            <div class="preserve-notice-head">
+              <span class="brand-led"></span>
+              <strong>Your personal data stays untouched</strong>
+            </div>
+            <p>
+              <code>~/.runvil</code> (prompts, journals, logs, and downloaded speech models) and your saved API keys in the OS keyring are preserved so you can reinstall anytime without losing work.
+            </p>
+          </div>
+        </section>
+
+        <!-- UNINSTALL STEP 2: REMOVING -->
+        <section class="screen" id="uscreen-1">
+          <p class="eyebrow eyebrow-danger">Removing Runvil Suite</p>
+          <h1>Cleaning up local install</h1>
+
+          <div class="uninstall-progress-card">
+            <div>
+              <div class="forge-status-title" id="uninstallStatusTitle">Checking for open applications&hellip;</div>
+              <div class="forge-status-sub" id="uninstallStatusSub">Workshop, Assistant, TeachPad</div>
+            </div>
+            <div class="uninstall-pct" id="uninstallPct">0%</div>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill progress-fill-danger" id="uninstallProgressFill"></div>
+          </div>
+
+          <ul class="task-list" id="uninstallTaskList">
+            <li class="task-row" data-utask="0"><span class="task-left"><span class="task-dot"></span><span>Check for open Runvil applications</span></span><span class="task-meta">pending</span></li>
+            <li class="task-row" data-utask="1"><span class="task-left"><span class="task-dot"></span><span>Stop &amp; unregister background service</span></span><span class="task-meta">pending</span></li>
+            <li class="task-row" data-utask="2"><span class="task-left"><span class="task-dot"></span><span id="uninstallLauncherLabel">Remove user PATH entry &amp; application launchers</span></span><span class="task-meta">pending</span></li>
+            <li class="task-row" data-utask="3"><span class="task-left"><span class="task-dot"></span><span>Remove installed apps &amp; CLI binaries</span></span><span class="task-meta">pending</span></li>
+            <li class="task-row" data-utask="4"><span class="task-left"><span class="task-dot"></span><span>Clean up install directory &amp; uninstall entry</span></span><span class="task-meta">pending</span></li>
+          </ul>
+
+          <div class="error-banner" id="uninstallError"></div>
+
+          <div class="log-toggle-row">
+            <button type="button" class="link-btn" id="btnToggleUninstallLog">Show uninstall log</button>
+          </div>
+          <div class="log-drawer" id="uninstallLogDrawer"></div>
+        </section>
+
+        <!-- UNINSTALL STEP 3: REMOVED -->
+        <section class="screen" id="uscreen-2">
+          <div class="removed-badge">
+            <span class="removed-dot"></span>
+            <span>Removed from <span id="removedPathInline"></span></span>
+          </div>
+
+          <h1>Runvil Suite has been uninstalled</h1>
+          <p class="subtitle">
+            All installed Runvil applications, CLI binaries, shortcuts, PATH entries, and background service registrations have been removed.
+          </p>
+
+          <div class="preserve-notice">
+            <div class="preserve-notice-head">
+              <span class="brand-led"></span>
+              <strong>User profile and credentials preserved</strong>
+            </div>
+            <p>
+              Your local data in <code>~/.runvil</code> and API keys in your OS keyring remain intact. If you want a complete wipe later, delete <code>~/.runvil</code> manually.
+            </p>
+          </div>
+
+          <div class="verify-box info-footer-box">
+            <span class="info-circle-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8" r="6.75" stroke="currentColor" stroke-width="1.35"/>
+                <circle cx="8" cy="4.75" r="0.9" fill="currentColor"/>
+                <path d="M8 7.2v4.1" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="info-footer-text">Reinstall anytime from <a class="inline-link" data-external="https://runvil.org">runvil.org</a></span>
+          </div>
+        </section>
+
+        <footer class="footer-bar">
+          <div class="footer-left">
+            <button type="button" class="btn-ghost" id="btnBack">Back</button>
+          </div>
+          <div class="footer-right">
+            <button type="button" class="btn-secondary" id="btnSecondary">Customize&hellip;</button>
+            <button type="button" class="btn-primary" id="btnPrimary">Install Suite</button>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <!-- LICENSE MODAL -->
+    <div class="modal-backdrop" id="licenseModal" role="dialog" aria-modal="true" aria-labelledby="licenseTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="licenseTitle">Boost Software License 1.0</h2>
+          <button type="button" class="btn-ghost" id="btnCloseLicense">Close</button>
+        </div>
+        <div class="modal-body">
+          <pre class="license-pre">Boost Software License - Version 1.0 - August 17th, 2003
+
+Copyright (c) 2024-2026 The C++ Alliance, Inc. (https://cppalliance.org)
+
+Permission is hereby granted, free of charge, to any person or organization obtaining a copy of the software and accompanying documentation covered by this license (the "Software") to use, reproduce, display, distribute, execute, and transmit the Software, and to prepare derivative works of the Software, and to permit third-parties to whom the Software is furnished to do so, all subject to the following:
+
+The copyright notices in the Software and this entire statement, including the above license grant, this restriction and the following disclaimer, must be included in all copies of the Software, in whole or in part, and all derivative works of the Software, unless such copies or derivative works are solely in the form of machine-executable object code generated by a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-primary" id="btnAcceptCloseLicense">Accept &amp; Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPGRADE / UNINSTALL CONFLICT MODAL -->
+    <div class="modal-backdrop" id="conflictModal" role="dialog" aria-modal="true" aria-labelledby="conflictTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="conflictTitle">Close Open Runvil Applications</h2>
+          <button type="button" class="btn-ghost" id="btnCloseConflict">Abort</button>
+        </div>
+        <div class="modal-body">
+          <p id="conflictBody" style="margin-top:0">
+            An existing Runvil installation is active. Close open desktop apps before continuing so binaries update cleanly.
+          </p>
+          <div class="conflict-pill" id="conflictDetail"></div>
+          <p style="margin-bottom:0; color: var(--fg-muted); font-size: 12px;">
+            Active daemon jobs pause safely via <code>runvil service prepare-upgrade</code> and resume automatically once finished.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="btnAbortConflict">Abort</button>
+          <button type="button" class="btn-primary" id="btnRetryConflict">Retry Check</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

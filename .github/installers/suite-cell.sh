@@ -1,11 +1,11 @@
 #!/usr/bin/env sh
-# Verifies the macOS or Linux Runvil Suite Qt IFW installer end-to-end:
+# Verifies the macOS or Linux Runvil Suite offline WebView installer end-to-end:
 # 1. Silent install into an isolated temp root and isolated HOME.
 # 2. Checks expected binaries, app bundles or AppImages, Linux .desktop entries,
 #    and zero speech files.
 # 3. Smoke-tests installed binaries (--version / launcher check).
 # 4. Runs a live CLI upgrade while `runvil serve` is active against a local HTTP server.
-# 5. Runs a clean Qt IFW maintenancetool purge while preserving `$HOME/.runvil/keep-me`.
+# 5. Runs a clean silent uninstall while preserving `$HOME/.runvil/keep-me`.
 #
 # Usage: suite-cell.sh <installer> <cli-archive> <install-sh>
 # Environment:
@@ -121,7 +121,7 @@ fi
 [ -x "$SETUP_BIN" ] || fail "installer executable missing: $SETUP_BIN"
 
 run_ifw "$SETUP_BIN" "${LOGS}/install.log" \
-  --cache-path "$IFW_CACHE" --accept-licenses --default-answer --confirm-command --root "$CELL_ROOT" install
+  --silent install --accept-licenses --root "$CELL_ROOT"
 
 if [ -n "$DMG_MOUNT" ]; then
   hdiutil detach "$DMG_MOUNT" -quiet 2>/dev/null || true
@@ -312,16 +312,16 @@ SENTINEL="${HOME}/.runvil/keep-me"
 mkdir -p "${HOME}/.runvil"
 printf '%s' "runvil-suite-uninstall-sentinel" >"$SENTINEL"
 
-if [ "$SYSTEM" = "Darwin" ] && [ -x "${CELL_ROOT}/maintenancetool.app/Contents/MacOS/maintenancetool" ]; then
-  MAINT_BIN="${CELL_ROOT}/maintenancetool.app/Contents/MacOS/maintenancetool"
-elif [ -x "${CELL_ROOT}/maintenancetool" ]; then
-  MAINT_BIN="${CELL_ROOT}/maintenancetool"
+if [ "$SYSTEM" = "Darwin" ] && [ -x "${CELL_ROOT}/Uninstall Runvil.app/Contents/MacOS/Uninstall Runvil" ]; then
+  UNINSTALL_BIN="${CELL_ROOT}/Uninstall Runvil.app/Contents/MacOS/Uninstall Runvil"
+elif [ -x "${CELL_ROOT}/uninstall" ]; then
+  UNINSTALL_BIN="${CELL_ROOT}/uninstall"
 else
-  fail "missing Qt IFW maintenancetool under $CELL_ROOT"
+  fail "missing uninstaller stub under $CELL_ROOT"
 fi
 
-run_ifw "$MAINT_BIN" "${LOGS}/uninstall.log" \
-  --cache-path "$IFW_CACHE" --accept-licenses --default-answer --confirm-command purge
+run_ifw "$UNINSTALL_BIN" "${LOGS}/uninstall.log" \
+  --silent uninstall --root "$CELL_ROOT"
 
 [ ! -e "$RUNVIL_BIN" ] || fail "runvil survived uninstall purge"
 [ ! -e "$SANDBOX_BIN" ] || fail "terminal-sandbox survived uninstall purge"

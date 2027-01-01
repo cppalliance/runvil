@@ -2,12 +2,14 @@
 
 use std::path::PathBuf;
 
+use suite_payload::TargetPlatform;
+
 pub(crate) const USAGE: &str = "\
-Build one platform's offline Runvil Suite installer using Qt IFW 4.11.1.
+Build one platform's offline Runvil Suite WebView installer.
 
 USAGE:
     cargo suite --platform <PLATFORM> --version <VER> [--nightly] \\
-        --assets <DIR> --icons-dir <DIR> --output-dir <DIR> [--qtifw-dir <DIR>]
+        --assets <DIR> --icons-dir <DIR> --stub <FILE> --output-dir <DIR>
 
 PLATFORMS:
     windows, macos-arm, macos-intel, linux, linux-arm
@@ -17,9 +19,9 @@ OPTIONS:
     --version <VER>        Suite version string (for example, 0.3.1)
     --nightly              Build with nightly naming and title
     --assets <DIR>         Directory holding prebuilt component assets
-    --icons-dir <DIR>      Directory holding icon.png (plus icon.ico / icon.icns)
+    --icons-dir <DIR>      Directory holding icon.png / icon.ico / icon.icns
+    --stub <FILE>          Compiled runvil-suite-installer stub binary for the platform
     --output-dir <DIR>     Directory where the final installer is written
-    --qtifw-dir <DIR>      Qt IFW 4.11.1 directory holding bin/ (overrides QTIFWDIR)
     -h, --help             Print this help
 ";
 
@@ -44,19 +46,21 @@ impl Platform {
         }
     }
 
-    pub(crate) fn is_windows(self) -> bool {
+    pub(crate) const fn is_windows(self) -> bool {
         matches!(self, Self::Windows)
     }
 
-    pub(crate) fn is_macos(self) -> bool {
+    pub(crate) const fn is_macos(self) -> bool {
         matches!(self, Self::MacOsArm | Self::MacOsIntel)
     }
 
-    pub(crate) fn target_dir(self) -> &'static str {
+    pub(crate) const fn payload_platform(self) -> TargetPlatform {
         match self {
-            Self::Windows => "@HomeDir@/AppData/Local/Programs/Runvil",
-            Self::MacOsArm | Self::MacOsIntel => "@HomeDir@/Applications/Runvil",
-            Self::Linux | Self::LinuxArm => "@HomeDir@/.local/share/runvil",
+            Self::Windows => TargetPlatform::Windows,
+            Self::MacOsArm => TargetPlatform::MacosArm,
+            Self::MacOsIntel => TargetPlatform::MacosIntel,
+            Self::Linux => TargetPlatform::Linux,
+            Self::LinuxArm => TargetPlatform::LinuxArm,
         }
     }
 
@@ -76,7 +80,7 @@ impl Platform {
         format!("{prefix}_{suffix}")
     }
 
-    pub(crate) fn agent_archive_name(self) -> &'static str {
+    pub(crate) const fn agent_archive_name(self) -> &'static str {
         match self {
             Self::Windows => "runvil-x86_64-pc-windows-msvc.zip",
             Self::MacOsArm => "runvil-aarch64-apple-darwin.tar.gz",
@@ -86,7 +90,7 @@ impl Platform {
         }
     }
 
-    pub(crate) fn arch_tag(self) -> &'static str {
+    pub(crate) const fn arch_tag(self) -> &'static str {
         match self {
             Self::Windows | Self::MacOsIntel => "x64",
             Self::MacOsArm | Self::LinuxArm => "aarch64",
@@ -102,8 +106,8 @@ pub(crate) struct SuiteRequest {
     pub(crate) nightly: bool,
     pub(crate) assets: PathBuf,
     pub(crate) icons_dir: PathBuf,
+    pub(crate) stub: PathBuf,
     pub(crate) output_dir: PathBuf,
-    pub(crate) qtifw_dir: Option<PathBuf>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -113,8 +117,8 @@ enum Flag {
     Nightly,
     Assets,
     IconsDir,
+    Stub,
     OutputDir,
-    QtIfwDir,
 }
 
 impl Flag {
@@ -125,8 +129,8 @@ impl Flag {
             "--nightly" => Some(Self::Nightly),
             "--assets" => Some(Self::Assets),
             "--icons-dir" => Some(Self::IconsDir),
+            "--stub" => Some(Self::Stub),
             "--output-dir" => Some(Self::OutputDir),
-            "--qtifw-dir" => Some(Self::QtIfwDir),
             _ => None,
         }
     }
@@ -139,8 +143,8 @@ struct RawOptions {
     nightly: bool,
     assets: Option<PathBuf>,
     icons_dir: Option<PathBuf>,
+    stub: Option<PathBuf>,
     output_dir: Option<PathBuf>,
-    qtifw_dir: Option<PathBuf>,
 }
 
 impl RawOptions {
@@ -151,8 +155,8 @@ impl RawOptions {
             Flag::Nightly => self.nightly,
             Flag::Assets => self.assets.is_some(),
             Flag::IconsDir => self.icons_dir.is_some(),
+            Flag::Stub => self.stub.is_some(),
             Flag::OutputDir => self.output_dir.is_some(),
-            Flag::QtIfwDir => self.qtifw_dir.is_some(),
         }
     }
 
@@ -193,12 +197,16 @@ impl RawOptions {
                 self.icons_dir = Some(PathBuf::from(value_after(args, *index, "a directory")?));
                 *index += 1;
             }
-            Flag::OutputDir => {
-                self.output_dir = Some(PathBuf::from(value_after(args, *index, "a directory")?));
+            Flag::Stub => {
+                self.stub = Some(PathBuf::from(value_after(
+                    args,
+                    *index,
+                    "a stub binary path",
+                )?));
                 *index += 1;
             }
-            Flag::QtIfwDir => {
-                self.qtifw_dir = Some(PathBuf::from(value_after(args, *index, "a directory")?));
+            Flag::OutputDir => {
+                self.output_dir = Some(PathBuf::from(value_after(args, *index, "a directory")?));
                 *index += 1;
             }
         }
@@ -233,10 +241,12 @@ pub(crate) fn parse_arguments(args: &[String]) -> Result<SuiteRequest, anyhow::E
         icons_dir: raw
             .icons_dir
             .ok_or_else(|| usage_error("missing required argument `--icons-dir <DIR>`"))?,
+        stub: raw
+            .stub
+            .ok_or_else(|| usage_error("missing required argument `--stub <FILE>`"))?,
         output_dir: raw
             .output_dir
             .ok_or_else(|| usage_error("missing required argument `--output-dir <DIR>`"))?,
-        qtifw_dir: raw.qtifw_dir,
     })
 }
 

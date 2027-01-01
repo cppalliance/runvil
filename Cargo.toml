@@ -12,19 +12,37 @@ repository = "https://github.com/cppalliance/runvil"
 anyhow = "1"
 # Cross-platform Ctrl-C handling for the suite installer build.
 ctrlc = "3.5"
+# Pure-Rust gzip compression for per-component installer payload archives.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+# Cross-platform free disk space reporting without workspace `unsafe`.
+fs4 = "0.13"
+# Opens allowlisted external documentation URLs in the user's browser.
+open = "5"
 # `span-locations` makes a span parsed outside a proc macro report its line,
 # which the structural checks print with every violation.
 proc-macro2 = { version = "1", features = ["span-locations"] }
 # default-features off: build-xtask's doctest scan reads only the core
 # event stream, never the `html` renderer or the `getopts` binary.
 pulldown-cmark = { version = "0.12", default-features = false }
+# Native folder picker dialog for choosing a custom install location.
+rfd = "0.16"
+# Embeds the installer's HTML/CSS/JS/image assets into the binary.
+rust-embed = "8"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
+suite-engine = { path = "crates/suite-engine" }
+suite-payload = { path = "crates/suite-payload" }
 # Parses each crate's sources for build-xtask's structural checks; `full`
 # is the feature that parses items.
 syn = { version = "3", features = ["full"] }
+tao = "0.37.2"
+tar = "0.4"
 tempfile = "3"
 toml = "1"
+winreg = "0.55"
+winresource = "0.1"
+wry = "0.55"
 
 # The dylint libraries `cargo dylint --all` runs. The lints live in their
 # own repository, shared across the runvil project, because they build on
@@ -86,3 +104,6 @@ doc_markdown = "allow"
 # `assert_eq!(x, [] as [T; 0])`, which has to spell out the element type and
 # needs `T: PartialEq + Debug`, so it cannot be applied to most call sites.
 assert_is_empty = "allow"
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3

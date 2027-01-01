@@ -1,7 +1,7 @@
 name: Release Suite
 
 # Builds all four Runvil Suite products from their pinned Cargo.toml commits,
-# packages offline Qt IFW 4.11.1 Runvil Suite installers with `cargo suite`,
+# packages offline WebView Runvil Suite installers with `cargo suite`,
 # verifies install, live CLI upgrade, and clean uninstall on every desktop
 # target, and publishes vX.Y.Z (Latest) or suite-nightly (prerelease).
 on:
@@ -16,6 +16,9 @@ on:
       - assets/provenance.toml
       - rust-toolchain.toml
       - crates/build-suite/**
+      - crates/suite-payload/**
+      - crates/suite-engine/**
+      - crates/suite-installer/**
       - install.ps1
       - install.sh
       - icon-assets/installer/**
@@ -928,32 +931,22 @@ jobs:
           - platform: windows
             runner: [self-hosted, Windows, X64, runvil]
             triple: x86_64-pc-windows-msvc
-            ifw-archive: windows_x86/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-win-x64.7z
-            ifw-sha256: f97a2911755d0d7022e12b1e87eafa130e4a22ab3bacbc49d47b314e89983b6f
             has-teachpad: true
           - platform: macos-arm
             runner: [self-hosted, macOS, ARM64, runvil]
             triple: aarch64-apple-darwin
-            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612161302ifw-mac-universal.7z
-            ifw-sha256: 620966823f0bc4bdb657b906b75d4c6e1991161d17ff57d3e95fe31d2bc18fe0
             has-teachpad: true
           - platform: macos-intel
             runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
-            ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612161302ifw-mac-universal.7z
-            ifw-sha256: 620966823f0bc4bdb657b906b75d4c6e1991161d17ff57d3e95fe31d2bc18fe0
             has-teachpad: true
           - platform: linux
             runner: [self-hosted, Linux, X64, runvil-ubuntu22]
             triple: x86_64-unknown-linux-gnu
-            ifw-archive: linux_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-linux-x64.7z
-            ifw-sha256: 99da2da1ea1ada93e2e7229007b78a5bb4b9015c0a2f17bf6aa72e957114e044
             has-teachpad: true
           - platform: linux-arm
             runner: [self-hosted, Linux, ARM64, runvil]
             triple: aarch64-unknown-linux-gnu
-            ifw-archive: linux_arm64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-linux-arm64.7z
-            ifw-sha256: 86619cc489e7b17b991a4d2b8886e804f23b149f11904edae86866df2c16dafb
             has-teachpad: false
     runs-on: ${{ matrix.runner }}
     steps:
@@ -969,8 +962,10 @@ jobs:
             [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
           done
 
-      - name: Install Rust toolchain
+      - name: Install Rust toolchain and target
         shell: bash
+        env:
+          TRIPLE: ${{ matrix.triple }}
         run: |
           set -euo pipefail
           if [ "$RUNNER_OS" = "macOS" ]; then
@@ -1005,10 +1000,12 @@ jobs:
             echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
             export PATH="$HOME/.cargo/bin:$PATH"
             cargo --version
+            rustup target add "$TRIPLE"
             rm -rf "$lock" 2>/dev/null || true
             trap - EXIT
           else
             cargo --version
+            rustup target add "$TRIPLE"
           fi
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
@@ -1022,11 +1019,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pkgs=(
-            p7zip-full libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1
-            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1
-            libxcb-xfixes0 libxcb-xkb1 libxcb-util1 libfontconfig1 libfreetype6 libdbus-1-3
-          )
+          pkgs=(libwebkit2gtk-4.1-dev libgtk-3-dev)
           if [ "$(dpkg-query -W -f='${Status}\n' "${pkgs[@]}" 2>/dev/null | grep -cx 'install ok installed' || true)" -ne "${#pkgs[@]}" ]; then
             flock -w 300 /tmp/runvil-apt.lock bash -c '
               set -euo pipefail
@@ -1035,43 +1028,14 @@ jobs:
             ' _ "${pkgs[@]}"
           fi
 
-      - name: Install Qt IFW 4.11.1
+      - name: Build Runvil Suite installer stub
         shell: bash
         env:
-          ARCHIVE: ${{ matrix.ifw-archive }}
-          REQUIRED: ${{ matrix.ifw-sha256 }}
+          TRIPLE: ${{ matrix.triple }}
+          RUSTC_WRAPPER: ${{ matrix.platform == 'windows' && '' || env.RUSTC_WRAPPER }}
         run: |
           set -euo pipefail
-          archive="$RUNNER_TEMP/qtifw.7z"
-          curl --fail --location --retry 3 -o "$archive" "https://download.qt.io/online/qtsdkrepository/$ARCHIVE"
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            actual="$(shasum -a 256 "$archive" | cut -d ' ' -f 1)"
-          else
-            actual="$(sha256sum "$archive" | cut -d ' ' -f 1)"
-            actual="${actual#\\}"
-          fi
-          [ "$actual" = "$REQUIRED" ] || { echo "Qt IFW SHA-256 mismatch: got $actual, expected $REQUIRED"; exit 1; }
-          dir="$RUNNER_TEMP/qtifw"
-          rm -rf "$dir"
-          mkdir -p "$dir"
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            bsdtar -xf "$archive" -C "$dir"
-          elif command -v 7z >/dev/null 2>&1; then
-            7z x -o"$dir" "$archive" > /dev/null
-          elif [ -x "/c/Program Files/7-Zip/7z.exe" ]; then
-            "/c/Program Files/7-Zip/7z.exe" x -o"$dir" "$archive" > /dev/null
-          elif [ "$RUNNER_OS" = "Windows" ] && [ -x "/c/Windows/System32/tar.exe" ]; then
-            "/c/Windows/System32/tar.exe" -xf "$archive" -C "$dir"
-          else
-            tar -xf "$archive" -C "$dir"
-          fi
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            found="$(find "$dir" -path '*/bin/binarycreator.exe' -type f | head -n 1)"
-          else
-            found="$(find "$dir" -path '*/bin/binarycreator' -type f | head -n 1)"
-          fi
-          [ -n "$found" ] || { echo "Qt IFW binarycreator not found in $dir"; exit 1; }
-          echo "QTIFWDIR=$(dirname "$(dirname "$found")")" >> "$GITHUB_ENV"
+          cargo build --locked --release -p suite-installer --bin runvil-suite-installer --target "$TRIPLE"
 
       - uses: actions/download-artifact@v8
         with:
@@ -1110,6 +1074,7 @@ jobs:
         shell: bash
         env:
           PLATFORM: ${{ matrix.platform }}
+          TRIPLE: ${{ matrix.triple }}
           VERSION: ${{ needs.prepare.outputs.version }}
           MODE: ${{ needs.prepare.outputs.mode }}
           RUSTC_WRAPPER: ${{ matrix.platform == 'windows' && '' || env.RUSTC_WRAPPER }}
@@ -1118,12 +1083,16 @@ jobs:
           out="$RUNNER_TEMP/suite-out"
           rm -rf "$out"
           mkdir -p "$out"
+          stub="$PWD/target/${TRIPLE}/release/runvil-suite-installer"
+          if [ "$PLATFORM" = "windows" ]; then
+            stub="${stub}.exe"
+          fi
           args=(
             --platform "$PLATFORM"
             --version "$VERSION"
             --assets "$RUNNER_TEMP/suite-assets"
             --icons-dir "$PWD/icon-assets/installer"
-            --qtifw-dir "$QTIFWDIR"
+            --stub "$stub"
             --output-dir "$out"
           )
           if [ "$MODE" = "nightly" ]; then
@@ -1205,10 +1174,8 @@ jobs:
           if [ "$VERSION_ID" = "22.04" ]; then fuse=libfuse2; else fuse=libfuse2t64; fi
           pkgs=(
             desktop-file-utils "$fuse"
+            libwebkit2gtk-4.1-0 libgtk-3-0
             libegl1 libegl-mesa0 libgles2 libharfbuzz0b libfribidi0 libwayland-client0
-            libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0
-            libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0
-            libxcb-xkb1 libxcb-util1 libfontconfig1 libfreetype6 libdbus-1-3
           )
           if [ "$(dpkg-query -W -f='${Status}\n' "${pkgs[@]}" 2>/dev/null | grep -cx 'install ok installed' || true)" -ne "${#pkgs[@]}" ]; then
             flock -w 300 /tmp/runvil-apt.lock bash -c '
@@ -1328,7 +1295,7 @@ jobs:
           cat > release-notes.md <<EOF
           # ${heading}
 
-          Unified offline Runvil Suite installers (Qt IFW 4.11.1) and headless Agent CLI archives.
+          Unified offline Runvil Suite installers and headless Agent CLI archives.
 
           ## Components
 

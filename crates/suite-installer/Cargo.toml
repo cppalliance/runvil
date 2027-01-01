@@ -1,0 +1,28 @@
+[package]
+name = "suite-installer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "runvil-suite-installer"
+path = "src/main.rs"
+
+[dependencies]
+open.workspace = true
+rfd.workspace = true
+rust-embed.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+suite-engine.workspace = true
+suite-payload.workspace = true
+tao.workspace = true
+wry.workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+winresource.workspace = true
+
+[lints]
+workspace = true
