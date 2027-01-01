@@ -1244,6 +1244,35 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
     for b in books:
         quick_links.append(f'<a class="led-pill" href="{html.escape(b.slug)}/index.html"><span class="led"></span>{html.escape(b.nav_label)}</a>')
 
+    copy_icon = (
+        '<svg class="rv-icon-copy" width="15" height="15" viewBox="0 0 22 22" fill="none" aria-hidden="true">'
+        '<rect x="8" y="3" width="11" height="11" rx="2.2" stroke="currentColor" stroke-width="1.8"/>'
+        '<path d="M5 7v10a2.2 2.2 0 0 0 2.2 2.2h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+        "</svg>"
+        '<svg class="rv-icon-check" width="15" height="15" viewBox="0 0 22 22" fill="none" aria-hidden="true">'
+        '<path d="M4.5 11.5L9 16L17.5 6.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+        "</svg>"
+    )
+
+    def render_install_card(label: str, lang: str, cmd: str) -> str:
+        escaped_cmd = html.escape(cmd, quote=True)
+        return (
+            '<div class="rv-install-card">'
+            f'<div class="rv-install-label mono"><span>{label}</span>'
+            f'<button type="button" class="rv-copy-btn" data-copy="{escaped_cmd}" aria-label="Copy command" title="Copy command">'
+            f"{copy_icon}</button></div>"
+            f'<pre class="rv-install-pre mono"><code class="language-{lang}">{html.escape(cmd)}</code></pre>'
+            "</div>"
+        )
+
+    install_cards_html = "\n        ".join(
+        (
+            render_install_card("Windows &middot; PowerShell", "powershell", "irm https://runvil.org/install.ps1 | iex"),
+            render_install_card("macOS &middot; zsh", "zsh", "curl -fsSL https://runvil.org/install.sh | sh"),
+            render_install_card("Linux &middot; bash", "bash", "curl -fsSL https://runvil.org/install.sh | sh"),
+        )
+    )
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1259,13 +1288,12 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
   <header class="topbar">
     <div class="brand mono"><span class="led"></span><span>runvil</span><span class="brand-sub">/ suite</span></div>
     <nav class="mono">
-      <a href="#install-agent">install</a>
       <a href="#suite">apps</a>
-      <a href="#agent">agent</a>
-      <a href="#assistant">assistant</a>
-      <a href="#nexus">nexus</a>
       <a href="#workshop">workshop</a>
+      <a href="#assistant">assistant</a>
       <a href="#teachpad">teachpad</a>
+      <a href="#nexus">nexus</a>
+      <a href="#agent">agent cli</a>
       <a href="#reference">guides</a>
       <a class="nav-accent" href="https://github.com/cppalliance/runvil">github &rarr;</a>
     </nav>
@@ -1274,10 +1302,10 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
   <section class="rv-hero rv-hero-wide">
     <div class="rv-hero-top">
       <div class="rv-hero-text">
-        <div class="status-pill mono"><span class="led"></span> Runvil Ecosystem</div>
+        <div class="status-pill mono"><span class="led"></span> Runvil Suite</div>
         <h1>Deterministic prompting engine.</h1>
         <p class="rv-lead">
-          Runvil Agent runs Markdown + Lua 5.5 prompt pipelines with deterministic control flow, time-travel replay, and built-in MCP. Alongside it sits the rest of the Runvil ecosystem: TeachPad, Workshop, Assistant, and Nexus.
+          One unified installer for the entire Runvil desktop ecosystem - Workshop, Assistant, TeachPad, and the Runvil Agent CLI - plus Nexus for self-hosted team reviews.
         </p>
       </div>
       <div id="install-suite" class="rv-hero-dl">
@@ -1287,31 +1315,12 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         </a>
       </div>
     </div>
-    <div id="install-agent" class="rv-install-box">
-      <div class="rv-install-head">
-        <span class="rv-install-title mono"><span class="led"></span> Install Runvil Agent</span>
-        <span class="rv-install-note">Installs <code class="mono accent-code">runvil</code> and sibling helpers into the shared Runvil Suite <code class="mono accent-code">bin/</code> directory</span>
-      </div>
-      <div class="rv-install-grid">
-        <div class="rv-install-card">
-          <div class="rv-install-label mono">Windows &middot; PowerShell</div>
-          <pre class="rv-install-pre mono"><code class="language-powershell">irm https://runvil.org/install.ps1 | iex</code></pre>
-        </div>
-        <div class="rv-install-card">
-          <div class="rv-install-label mono">macOS &middot; zsh</div>
-          <pre class="rv-install-pre mono"><code class="language-zsh">curl -fsSL https://runvil.org/install.sh | sh</code></pre>
-        </div>
-        <div class="rv-install-card">
-          <div class="rv-install-label mono">Linux &middot; bash</div>
-          <pre class="rv-install-pre mono"><code class="language-bash">curl -fsSL https://runvil.org/install.sh | sh</code></pre>
-        </div>
-      </div>
-    </div>
     <div class="rv-fan-frame">
       <img src="assets/teachpad-hero-ipad.jpg" alt="TeachPad running on an iPad on an oak desk beside a stylus, potted plant, and pen cup">
     </div>
     <div class="rv-hero-actions">
-      <a class="rv-btn rv-btn-amber" href="#suite">Explore the ecosystem</a>
+      <a class="rv-btn rv-btn-amber" href="#suite">Explore the apps</a>
+      <a class="rv-btn rv-btn-ghost" href="#agent">Install Agent CLI only</a>
       <a class="rv-btn rv-btn-ghost" href="#reference">Read the guides</a>
     </div>
     <div class="pill-row mono">
@@ -1319,74 +1328,22 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
     </div>
   </section>
 
-  <!-- Five alternating product rows -->
+  <!-- Four alternating app rows -->
   <section id="suite" class="rv-rows">
     <div class="rv-section-head">
       <div>
         <div class="sec-label mono">THE RUNVIL ECOSYSTEM</div>
-        <h2>One deterministic engine, four companion apps</h2>
+        <h2>Four apps, one unified suite</h2>
       </div>
     </div>
 
-    <!-- 01: TeachPad (Image LEFT / Text RIGHT - iPad tilts away to right, toward its text) -->
-    <article id="teachpad" class="rv-row">
-      <div class="rv-row-media">
-        <img src="assets/teachpad-ipad-tilted.jpg" alt="TeachPad interactive lesson and AI tutor in a tilted horizontal iPad">
-      </div>
-      <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">01 &middot; INTERACTIVE LEARNING</div>
-        <h3>TeachPad</h3>
-        <p class="rv-row-lead">
-          A living textbook with a personal AI tutor beside every page. Load self-contained lesson packs and learn any subject at your own pace.
-        </p>
-        <ul class="rv-bullets">
-          <li><strong>Self-contained <code class="mono accent-code">.teachpad</code> packs</strong> - signed, offline-ready lesson archives with field guides, interactive hunts, and multi-form exams.</li>
-          <li><strong>Tutor beside the page</strong> - ask questions about the exact section in view and get concise, grounded feedback without leaking answer keys.</li>
-          <li><strong>Talk through lessons</strong> - on-device speech-to-text lets you dictate questions naturally while keeping audio private on your machine.</li>
-        </ul>
-        <div class="rv-row-meta mono">
-          <span class="rv-tag rv-tag-amb">Lesson packs</span>
-          <span class="rv-tag">Desktop &middot; iPad concept</span>
-        </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">
-          <img src="assets/teachpad-download-button.jpg" alt="Download Runvil Suite (includes TeachPad)">
-        </a>
-      </div>
-    </article>
-
-    <!-- 02: Agent (Text LEFT / Image RIGHT - window tilts away to left, toward its text) -->
-    <article id="agent" class="rv-row rv-row-flip">
-      <div class="rv-row-media">
-        <img src="assets/agent-window-tilted.jpg" alt="Runvil Agent credentials console in a tilted dark-glass window">
-      </div>
-      <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">02 &middot; DETERMINISTIC PROMPTING ENGINE</div>
-        <h3>Runvil Agent</h3>
-        <p class="rv-row-lead">
-          Pair Markdown prose with sandboxed Lua 5.5 so multi-step prompts execute like real software from your terminal or existing coding harness.
-        </p>
-        <ul class="rv-bullets">
-          <li><strong>Keep your harness</strong> - connect Claude Code, Cursor, Grok Build, Antigravity, or Codex over built-in MCP.</li>
-          <li><strong>Time-travel debugging</strong> - record runs in SQLite, pause at breakpoints, inspect state, and prefix-replay edits without paying twice.</li>
-          <li><strong>One secure setup</strong> - configure cloud providers, Unsloth local endpoints, and model roles in the browser console backed by your OS keyring.</li>
-        </ul>
-        <div class="rv-row-meta mono">
-          <span class="rv-tag rv-tag-amb">CLI &middot; MCP :8190</span>
-          <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
-        </div>
-        <a class="rv-dl-btn rv-dl-row" href="#install-agent">
-          <img src="assets/agent-download-button.jpg" alt="Install Runvil Agent CLI">
-        </a>
-      </div>
-    </article>
-
-    <!-- 03: Workshop (Image LEFT / Text RIGHT - window tilts away to right, toward its text) -->
+    <!-- 01: Workshop (Image LEFT / Text RIGHT) -->
     <article id="workshop" class="rv-row">
       <div class="rv-row-media">
         <img src="assets/workshop-window-tilted.jpg" alt="Runvil Workshop Rust desktop IDE in a tilted dark-glass window">
       </div>
       <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">03 &middot; RUST DESKTOP IDE</div>
+        <div class="rv-row-kicker mono">01 &middot; RUST DESKTOP IDE</div>
         <h3>Runvil Workshop</h3>
         <p class="rv-row-lead">
           A fast, native Rust IDE inspired by Visual Studio Code with a built-in agent window sitting directly beside your files and editor.
@@ -1399,20 +1356,18 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         <div class="rv-row-meta mono">
           <span class="rv-tag rv-tag-amb">Desktop IDE</span>
           <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
+          <span class="rv-included-pill">Included in Runvil Suite</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">
-          <img src="assets/workshop-download-button.jpg" alt="Download Runvil Suite (includes Runvil Workshop)">
-        </a>
       </div>
     </article>
 
-    <!-- 04: Assistant (Text LEFT / Image RIGHT - window tilts away to left, toward its text) -->
+    <!-- 02: Assistant (Text LEFT / Image RIGHT) -->
     <article id="assistant" class="rv-row rv-row-flip">
       <div class="rv-row-media">
         <img src="assets/assistant-window-tilted.jpg" alt="Runvil Assistant thread-first conversation workspace in a tilted dark-glass window">
       </div>
       <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">04 &middot; THREAD-FIRST WORKSPACE</div>
+        <div class="rv-row-kicker mono">02 &middot; THREAD-FIRST WORKSPACE</div>
         <h3>Runvil Assistant</h3>
         <p class="rv-row-lead">
           A focused, Codex-style desktop workspace built around parallel conversation threads instead of a full project tree and code editor.
@@ -1425,20 +1380,42 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         <div class="rv-row-meta mono">
           <span class="rv-tag rv-tag-amb">Thread-first</span>
           <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
+          <span class="rv-included-pill">Included in Runvil Suite</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">
-          <img src="assets/assistant-download-button.jpg" alt="Download Runvil Suite (includes Runvil Assistant)">
-        </a>
       </div>
     </article>
 
-    <!-- 05: Nexus (Image LEFT / Text RIGHT - window tilts away to right, toward its text) -->
-    <article id="nexus" class="rv-row">
+    <!-- 03: TeachPad (Image LEFT / Text RIGHT) -->
+    <article id="teachpad" class="rv-row">
+      <div class="rv-row-media">
+        <img src="assets/teachpad-ipad-tilted.jpg" alt="TeachPad interactive lesson and AI tutor in a tilted horizontal iPad">
+      </div>
+      <div class="rv-row-copy">
+        <div class="rv-row-kicker mono">03 &middot; INTERACTIVE LEARNING</div>
+        <h3>TeachPad</h3>
+        <p class="rv-row-lead">
+          A living textbook with a personal AI tutor beside every page. Load self-contained lesson packs and learn any subject at your own pace.
+        </p>
+        <ul class="rv-bullets">
+          <li><strong>Self-contained <code class="mono accent-code">.teachpad</code> packs</strong> - signed, offline-ready lesson archives with field guides, interactive hunts, and multi-form exams.</li>
+          <li><strong>Tutor beside the page</strong> - ask questions about the exact section in view and get concise, grounded feedback without leaking answer keys.</li>
+          <li><strong>Talk through lessons</strong> - on-device speech-to-text lets you dictate questions naturally while keeping audio private on your machine.</li>
+        </ul>
+        <div class="rv-row-meta mono">
+          <span class="rv-tag rv-tag-amb">Lesson packs</span>
+          <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
+          <span class="rv-included-pill">Included in Runvil Suite</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- 04: Nexus (Text LEFT / Image RIGHT) -->
+    <article id="nexus" class="rv-row rv-row-flip">
       <div class="rv-row-media">
         <img src="assets/nexus-window-tilted.jpg" alt="Runvil Nexus team collaboration server in a tilted dark-glass window">
       </div>
       <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">05 &middot; TEAM COLLABORATION SERVER</div>
+        <div class="rv-row-kicker mono">04 &middot; TEAM COLLABORATION SERVER</div>
         <h3>Runvil Nexus</h3>
         <p class="rv-row-lead">
           Share the plan before you write the code. A cloud or self-hosted server that turns individual research and review into reusable team judgment.
@@ -1452,11 +1429,43 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
           <span class="rv-tag rv-tag-amb">Cloud &middot; Self-hosted</span>
           <span class="rv-tag">PostgreSQL 17</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://77.113.97.90/">
-          <img src="assets/nexus-visit-button.jpg" alt="Visit Runvil Nexus">
-        </a>
+        <div class="rv-nexus-actions">
+          <a class="rv-btn rv-btn-ghost" href="https://77.113.97.90/">Visit Runvil Nexus &rarr;</a>
+        </div>
       </div>
     </article>
+  </section>
+
+  <!-- 05: Runvil Agent CLI & MCP showcase -->
+  <section id="agent" class="rv-agent-panel">
+    <div class="rv-agent-top">
+      <div>
+        <div class="rv-row-kicker mono">05 &middot; CLI &amp; MCP ENGINE</div>
+        <h3>Runvil Agent</h3>
+        <p class="rv-row-lead">
+          Want just the command-line runtime and MCP server without the desktop apps? Pair Markdown prose with sandboxed Lua 5.5 from any terminal, CI pipeline, or existing coding harness.
+        </p>
+      </div>
+      <ul class="rv-bullets">
+        <li><strong>Keep your harness</strong> - connect Cursor, Grok Build, Claude Code, or Codex over built-in MCP (<code class="mono accent-code">127.0.0.1:8190/mcp</code>).</li>
+        <li><strong>Time-travel debugging</strong> - record runs in SQLite, pause at breakpoints, and prefix-replay edits without paying twice.</li>
+        <li><strong>Shared daemon &amp; keyring</strong> - one background broker owns credentials, rate limits, and local endpoints across every Runvil tool.</li>
+      </ul>
+    </div>
+
+    <div id="install-agent" class="rv-agent-install-wrap">
+      <div class="rv-install-head">
+        <span class="rv-install-title mono"><span class="led"></span> Install Runvil Agent (Standalone CLI)</span>
+        <span class="rv-install-note">Installs <code class="mono accent-code">runvil</code> + <code class="mono accent-code">terminal-sandbox</code> into the same <code class="mono accent-code">bin/</code> directory used by Runvil Suite</span>
+      </div>
+      <div class="rv-install-grid">
+        {install_cards_html}
+      </div>
+      <div class="rv-agent-install-foot mono">
+        <span>Already installing Runvil Suite? Runvil Agent is included automatically.</span>
+        <span>Verify checksums via SHA256SUMS &middot; Upgrade safely while running</span>
+      </div>
+    </div>
   </section>
 
   <!-- Testimonials -->
@@ -1535,6 +1544,48 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
     <a href="https://github.com/cppalliance/runvil">github.com/cppalliance/runvil</a>
   </footer>
 </div>
+<script>
+(function () {{
+  function fallbackCopy(text) {{
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {{ document.execCommand("copy"); }} finally {{ document.body.removeChild(ta); }}
+  }}
+  var timers = new WeakMap();
+  document.querySelectorAll(".rv-copy-btn").forEach(function (btn) {{
+    btn.addEventListener("click", function () {{
+      var text = btn.getAttribute("data-copy") || "";
+      var markCopied = function () {{
+        btn.setAttribute("data-copied", "true");
+        btn.setAttribute("aria-label", "Copied");
+        btn.setAttribute("title", "Copied");
+        var prev = timers.get(btn);
+        if (prev) clearTimeout(prev);
+        timers.set(btn, setTimeout(function () {{
+          btn.removeAttribute("data-copied");
+          btn.setAttribute("aria-label", "Copy command");
+          btn.setAttribute("title", "Copy command");
+          timers.delete(btn);
+        }}, 5000));
+      }};
+      if (navigator.clipboard && navigator.clipboard.writeText) {{
+        navigator.clipboard.writeText(text).then(markCopied, function () {{
+          fallbackCopy(text);
+          markCopied();
+        }});
+      }} else {{
+        fallbackCopy(text);
+        markCopied();
+      }}
+    }});
+  }});
+}})();
+</script>
 </body>
 </html>
 """

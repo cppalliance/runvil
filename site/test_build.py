@@ -135,7 +135,8 @@ class SiteBuildTests(unittest.TestCase):
             self.assertNotIn("API reference", landing_html)
             self.assertNotIn("Rust API", landing_html)
             self.assertFalse((out / "runvil-engine").exists())
-            self.assertNotIn("<script", landing_html.lower())
+            self.assertNotIn("<script src", landing_html.lower())
+            self.assertEqual(landing_html.count('class="rv-copy-btn"'), 3)
             self.assertIn('rel="icon" href="favicon.ico"', landing_html)
             self.assertIn('property="og:url" content="https://runvil.org/"', landing_html)
             chapter = (out / "reference" / "std-read.html").read_text(encoding="utf-8")
@@ -365,7 +366,16 @@ class SiteBuildTests(unittest.TestCase):
                 self.assertEqual(text, (repo_root / script).read_text(encoding="utf-8"))
 
             landing_html = (out / "index.html").read_text(encoding="utf-8")
-            self.assertNotIn("<script", landing_html.lower())
+            self.assertEqual(landing_html.count('class="rv-copy-btn"'), 3)
+            self.assertIn("5000", landing_html)
+            self.assertIn('src="assets/suite-download-button.jpg"', landing_html)
+            for removed_btn in (
+                "workshop-download-button.jpg",
+                "assistant-download-button.jpg",
+                "teachpad-download-button.jpg",
+                "agent-download-button.jpg",
+            ):
+                self.assertNotIn(removed_btn, landing_html)
             for expected in (
                 "Windows &middot; PowerShell",
                 "macOS &middot; zsh",
