@@ -166,9 +166,13 @@ fi
 BASE_URL="${RELEASES_BASE_URL}/download/${VERSION}"
 
 TMP_DIR="$(mktemp -d)"
+PROBE_BIN=""
 PROFILE_TMP=""
 cleanup() {
   rm -rf "$TMP_DIR"
+  if [ -n "$PROBE_BIN" ]; then
+    rm -f "$PROBE_BIN"
+  fi
   if [ -n "$PROFILE_TMP" ]; then
     rm -f "$PROFILE_TMP"
   fi
@@ -303,15 +307,6 @@ if [ ! -f "$STAGED_RUNVIL" ] || [ -L "$STAGED_RUNVIL" ]; then
 fi
 chmod +x "$STAGED_RUNVIL"
 
-if ! "$STAGED_RUNVIL" --help >/dev/null 2>&1; then
-  if [ "$OS" = "Linux" ]; then
-    printf '%s\n' "downloaded binary cannot execute on this system (prebuilt Linux binaries require glibc 2.35 or newer)" >&2
-  else
-    printf '%s\n' "downloaded binary cannot execute on this system" >&2
-  fi
-  exit 1
-fi
-
 ORIG_INSTALL_DIR="$INSTALL_DIR"
 TRIMMED_ORIG="${ORIG_INSTALL_DIR%/}"
 if [ -z "$TRIMMED_ORIG" ]; then
@@ -323,7 +318,10 @@ else
   RAW_PROGRAM_ROOT="$TRIMMED_ORIG"
 fi
 EXISTING_INSTALL=0
-if [ -e "${TRIMMED_ORIG}/runvil" ] || [ -d "$RAW_PROGRAM_ROOT" ]; then
+if [ -e "${TRIMMED_ORIG}/runvil" ] ||
+   [ -e "${RAW_PROGRAM_ROOT}/bin/runvil" ] ||
+   [ -e "${RAW_PROGRAM_ROOT}/maintenancetool" ] ||
+   [ -d "${RAW_PROGRAM_ROOT}/maintenancetool.app" ]; then
   EXISTING_INSTALL=1
 fi
 
@@ -383,14 +381,27 @@ else
   PROGRAM_ROOT="$TRIMMED_PHYS"
 fi
 
+PROBE_BIN="$(mktemp "${PHYS_DIR}/.runvil-probe.XXXXXX")"
+cp -p "$STAGED_RUNVIL" "$PROBE_BIN"
+chmod +x "$PROBE_BIN"
+
+if ! "$PROBE_BIN" --help >/dev/null 2>&1; then
+  if [ "$OS" = "Linux" ]; then
+    printf '%s\n' "downloaded binary cannot execute on this system (prebuilt Linux binaries require glibc 2.35 or newer)" >&2
+  else
+    printf '%s\n' "downloaded binary cannot execute on this system" >&2
+  fi
+  exit 1
+fi
+
 STATE_FILE="${TMP_DIR}/upgrade-state.json"
 RAN_PREPARE_UPGRADE=0
 if [ "$EXISTING_INSTALL" = "1" ] && [ "$SKIP_SERVICE_UPGRADE" != "1" ]; then
   PREPARE_EXIT=0
   if [ "$USE_FORCE" = "1" ]; then
-    "$STAGED_RUNVIL" service prepare-upgrade --install-dir "$PROGRAM_ROOT" --state-file "$STATE_FILE" --force || PREPARE_EXIT=$?
+    "$PROBE_BIN" service prepare-upgrade --install-dir "$PROGRAM_ROOT" --state-file "$STATE_FILE" --force || PREPARE_EXIT=$?
   else
-    "$STAGED_RUNVIL" service prepare-upgrade --install-dir "$PROGRAM_ROOT" --state-file "$STATE_FILE" || PREPARE_EXIT=$?
+    "$PROBE_BIN" service prepare-upgrade --install-dir "$PROGRAM_ROOT" --state-file "$STATE_FILE" || PREPARE_EXIT=$?
   fi
   if [ "$PREPARE_EXIT" -eq 3 ]; then
     printf '%s\n' "Runvil daemon has active job(s). Wait for them to finish or re-run with RUNVIL_FORCE=1." >&2
@@ -404,6 +415,9 @@ if [ "$EXISTING_INSTALL" = "1" ] && [ "$SKIP_SERVICE_UPGRADE" != "1" ]; then
   fi
   RAN_PREPARE_UPGRADE=1
 fi
+
+rm -f "$PROBE_BIN"
+PROBE_BIN=""
 
 install_stage_dir "$STAGE_DIR" "$PHYS_DIR" "runvil"
 

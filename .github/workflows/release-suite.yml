@@ -17,6 +17,7 @@ on:
       - crates/build-suite/**
       - install.ps1
       - install.sh
+      - icon-assets/installer/**
       - .github/workflows/release-suite.yml
       - .github/installers/**
   workflow_dispatch:
@@ -138,10 +139,10 @@ jobs:
             runner: windows-11-arm
             ext: zip
           - target: aarch64-apple-darwin
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
             ext: tar.gz
           - target: x86_64-apple-darwin
-            runner: macos-15-intel
+            runner: [self-hosted, macOS, ARM64, runvil]
             ext: tar.gz
           - target: x86_64-unknown-linux-gnu
             runner: [self-hosted, Linux, X64, runvil]
@@ -236,10 +237,10 @@ jobs:
             runner: [self-hosted, Windows, X64, runvil]
             triple: x86_64-pc-windows-msvc
           - platform: macos-arm
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: aarch64-apple-darwin
           - platform: macos-intel
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
           - platform: linux
             runner: ubuntu-22.04
@@ -340,10 +341,10 @@ jobs:
             runner: [self-hosted, Windows, X64, runvil]
             triple: x86_64-pc-windows-msvc
           - platform: macos-arm
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: aarch64-apple-darwin
           - platform: macos-intel
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
           - platform: linux
             runner: ubuntu-22.04
@@ -363,6 +364,15 @@ jobs:
         if: runner.environment == 'github-hosted'
         with:
           targets: ${{ matrix.triple }}
+
+      - name: Install Rust toolchain and target
+        shell: bash
+        env:
+          TRIPLE: ${{ matrix.triple }}
+        run: |
+          set -euo pipefail
+          cargo --version
+          rustup target add "$TRIPLE"
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -456,10 +466,10 @@ jobs:
             runner: [self-hosted, Windows, X64, runvil]
             triple: x86_64-pc-windows-msvc
           - platform: macos-arm
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: aarch64-apple-darwin
           - platform: macos-intel
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
           - platform: linux
             runner: ubuntu-22.04
@@ -569,19 +579,19 @@ jobs:
       matrix:
         include:
           - platform: windows
-            runner: windows-latest
+            runner: [self-hosted, Windows, X64, runvil]
             triple: x86_64-pc-windows-msvc
             ifw-archive: windows_x86/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-win-x64.7z
             ifw-sha256: f97a2911755d0d7022e12b1e87eafa130e4a22ab3bacbc49d47b314e89983b6f
             has-teachpad: true
           - platform: macos-arm
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: aarch64-apple-darwin
             ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612161302ifw-mac-universal.7z
             ifw-sha256: 620966823f0bc4bdb657b906b75d4c6e1991161d17ff57d3e95fe31d2bc18fe0
             has-teachpad: true
           - platform: macos-intel
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
             ifw-archive: mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612161302ifw-mac-universal.7z
             ifw-sha256: 620966823f0bc4bdb657b906b75d4c6e1991161d17ff57d3e95fe31d2bc18fe0
@@ -611,6 +621,7 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           key: release-suite-package-${{ matrix.platform }}
+          save-if: ${{ runner.environment == 'github-hosted' }}
 
       - name: Install Linux dependencies
         if: startsWith(matrix.platform, 'linux')
@@ -639,11 +650,16 @@ jobs:
           fi
           [ "$actual" = "$REQUIRED" ] || { echo "Qt IFW SHA-256 mismatch: got $actual, expected $REQUIRED"; exit 1; }
           dir="$RUNNER_TEMP/qtifw"
+          rm -rf "$dir"
           mkdir -p "$dir"
           if [ "$RUNNER_OS" = "macOS" ]; then
             bsdtar -xf "$archive" -C "$dir"
-          else
+          elif command -v 7z >/dev/null 2>&1; then
             7z x -o"$dir" "$archive" > /dev/null
+          elif [ -x "/c/Program Files/7-Zip/7z.exe" ]; then
+            "/c/Program Files/7-Zip/7z.exe" x -o"$dir" "$archive" > /dev/null
+          else
+            tar -xf "$archive" -C "$dir"
           fi
           if [ "$RUNNER_OS" = "Windows" ]; then
             found="$(find "$dir" -path '*/bin/binarycreator.exe' -type f | head -n 1)"
@@ -692,9 +708,11 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           VERSION: ${{ needs.prepare.outputs.version }}
           MODE: ${{ needs.prepare.outputs.mode }}
+          RUSTC_WRAPPER: ${{ matrix.platform == 'windows' && '' || env.RUSTC_WRAPPER }}
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/suite-out"
+          rm -rf "$out"
           mkdir -p "$out"
           args=(
             --platform "$PLATFORM"
@@ -729,11 +747,11 @@ jobs:
             triple: x86_64-pc-windows-msvc
             has-teachpad: true
           - platform: macos-arm
-            runner: macos-latest
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: aarch64-apple-darwin
             has-teachpad: true
           - platform: macos-intel
-            runner: macos-15-intel
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
             has-teachpad: true
           - platform: linux
@@ -770,6 +788,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             desktop-file-utils "$fuse" \
+            libegl1 libegl-mesa0 libgles2 libharfbuzz0b libfribidi0 libwayland-client0 \
             libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
             libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 \
             libxcb-xkb1 libxcb-util1 libfontconfig1 libfreetype6 libdbus-1-3

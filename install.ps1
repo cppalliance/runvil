@@ -313,7 +313,10 @@ try {
     $RawLeaf = [System.IO.Path]::GetFileName($TrimmedRawDir)
     $RawParent = [System.IO.Path]::GetDirectoryName($TrimmedRawDir)
     $RawProgramRoot = if ($RawLeaf -ieq "bin" -and -not [string]::IsNullOrEmpty($RawParent)) { $RawParent } else { $TrimmedRawDir }
-    $ExistingInstall = (Test-Path -LiteralPath ([System.IO.Path]::Combine($TrimmedRawDir, "runvil.exe")) -PathType Leaf) -or (Test-Path -LiteralPath $RawProgramRoot -PathType Container)
+    $ExistingInstall =
+        (Test-Path -LiteralPath ([System.IO.Path]::Combine($TrimmedRawDir, "runvil.exe")) -PathType Leaf) -or
+        (Test-Path -LiteralPath ([System.IO.Path]::Combine($RawProgramRoot, "bin", "runvil.exe")) -PathType Leaf) -or
+        (Test-Path -LiteralPath ([System.IO.Path]::Combine($RawProgramRoot, "maintenancetool.exe")) -PathType Leaf)
 
     if (Test-Path -LiteralPath $InstallDir -PathType Leaf) {
         throw "Install directory path is an existing file: $InstallDir"
