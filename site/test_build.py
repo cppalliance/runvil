@@ -384,6 +384,58 @@ class SiteBuildTests(unittest.TestCase):
             ):
                 self.assertNotIn(dead_tag, landing_html)
 
+    def test_build_site_reads_runvil_core_help_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, docs, _, _, _, _, _ = self._make_fake_tree(Path(tmp))
+            (docs / "src" / "introduction.md").write_text(
+                "# Introduction\n\nSee [Models](reference/inference.md).\n",
+                encoding="utf-8",
+            )
+            core = Path(tmp) / "core-help"
+            (core / "help" / "agent").mkdir(parents=True)
+            (core / "help" / "manual").mkdir(parents=True)
+            (core / "help" / "guide").mkdir(parents=True)
+            (core / "help" / "reference").mkdir(parents=True)
+            (core / "help" / "plugins" / "std" / "tools").mkdir(parents=True)
+
+            (core / "help" / "agent" / "cli.md").write_text(
+                "---\nsummary: CLI flags\n---\n## Run a prompt\n\nUse `runvil`.\n",
+                encoding="utf-8",
+            )
+            (core / "help" / "manual" / "index.md").write_text(
+                "---\nsummary: Spec\n---\n# Prompt Language\n\nRules.\n",
+                encoding="utf-8",
+            )
+            (core / "help" / "guide" / "practices.md").write_text(
+                "---\nsummary: Guide\n---\n# Best Practices\n\nTips.\n",
+                encoding="utf-8",
+            )
+            (core / "help" / "reference" / "models.md").write_text(
+                "---\nsummary: Select a model\n---\n# `models`\n\nInference details.\n",
+                encoding="utf-8",
+            )
+            (core / "help" / "plugins" / "std" / "index.md").write_text(
+                "---\nsummary: Files\n---\n# File operations\n\nStandard pack.\n",
+                encoding="utf-8",
+            )
+            (core / "help" / "plugins" / "std" / "tools" / "read.md").write_text(
+                "---\nsummary: Read file\n---\nRead bytes.\n",
+                encoding="utf-8",
+            )
+
+            out = root / "out"
+            build.build_site(root, docs, core, out)
+
+            cli_html = (out / "cli" / "02-cli-reference.html").read_text(encoding="utf-8")
+            self.assertNotIn("summary: CLI flags", cli_html)
+            self.assertIn("CLI, Auth &amp; MCP Reference", cli_html)
+            inf_html = (out / "reference" / "inference.html").read_text(encoding="utf-8")
+            self.assertNotIn("summary: Select a model", inf_html)
+            self.assertIn("Inference details.", inf_html)
+            self.assertTrue((out / "reference" / "engine-models.html").is_file())
+            self.assertTrue((out / "reference" / "pack-std.html").is_file())
+            self.assertTrue((out / "reference" / "std-read.html").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

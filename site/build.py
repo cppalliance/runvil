@@ -547,25 +547,54 @@ def read_docs_book(docs_src: Path, slug: str, part_title: str, title: str, descr
     )
 
 
-def read_cli_book(agent_root: Path | None) -> BookMeta | None:
-    if agent_root is None:
+def strip_frontmatter(text: str) -> str:
+    """Drop a leading YAML frontmatter block (`--- ... ---`) from help Markdown."""
+    if not text.startswith("---\n") and not text.startswith("---\r\n"):
+        return text
+    lines = text.splitlines(keepends=True)
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "---":
+            return "".join(lines[idx + 1 :]).lstrip("\r\n")
+    return text
+
+
+def read_cli_book(agent_root: Path | None, core_root: Path | None = None) -> BookMeta | None:
+    help_agent = core_root / "help" / "agent" if core_root is not None else None
+    if help_agent is not None and help_agent.is_dir():
+        docs_dir = help_agent
+        specs = (
+            ("model-card.md", "01-model-card.html", "Model Entry Card"),
+            ("cli.md", "02-cli-reference.html", "CLI, Auth & MCP Reference"),
+            ("workspaces.md", "03-workspaces.html", "Workspaces"),
+            ("mcp-server.md", "04-mcp-server.html", "MCP Server"),
+            ("mcp-client.md", "05-mcp-client.html", "Outbound MCP Clients"),
+            ("jobs.md", "06-jobs.html", "Background Jobs"),
+            ("replay.md", "07-replay.html", "Replay & Debugging"),
+        )
+    elif agent_root is not None and (agent_root / "docs").is_dir():
+        docs_dir = agent_root / "docs"
+        specs = (
+            ("model-card.md", "01-model-card.html", "Model Entry Card"),
+            ("cli.md", "02-cli-reference.html", "CLI, Auth & MCP Reference"),
+            ("workspaces.md", "03-workspaces.html", "Workspaces"),
+        )
+    else:
         return None
-    docs_dir = agent_root / "docs"
-    if not docs_dir.is_dir():
-        return None
-    specs = (
-        ("model-card.md", "01-model-card.html", "Model Entry Card"),
-        ("cli.md", "02-cli-reference.html", "CLI, Auth & MCP Reference"),
-        ("workspaces.md", "03-workspaces.html", "Workspaces"),
-    )
     chapters: list[Chapter] = []
     for src_name, html_name, fallback_title in specs:
         p = docs_dir / src_name
         if not p.is_file():
             continue
-        raw = p.read_text(encoding="utf-8")
+        raw = strip_frontmatter(p.read_text(encoding="utf-8"))
         title = first_h1(raw) or fallback_title
-        chapters.append(Chapter(html_name=html_name, title=title, raw_markdown=raw))
+        chapters.append(
+            Chapter(
+                html_name=html_name,
+                title=title,
+                raw_markdown=raw,
+                inject_h1=first_h1(raw) is None,
+            )
+        )
     if not chapters:
         return None
     return BookMeta(
@@ -695,6 +724,138 @@ def read_rag_chapter(path: Path, names: dict[str, str]) -> str:
     return "".join(lines)
 
 
+def read_help_reference_book(help_dir: Path) -> BookMeta | None:
+    chapters: list[Chapter] = []
+    asset_dirs: list[Path] = []
+
+    manual_dir = help_dir / "manual"
+    if manual_dir.is_dir():
+        asset_dirs.append(manual_dir)
+        for src_name, html_name, fallback_title in (
+            ("index.md", "language.html", "Language Specification"),
+            ("frontmatter.md", "manual-frontmatter.html", "Frontmatter"),
+            ("sections.md", "manual-sections.html", "Sections"),
+            ("fences.md", "manual-fences.html", "Fences"),
+            ("sandbox.md", "manual-sandbox.html", "Lua Sandbox"),
+            ("errors.md", "manual-errors.html", "Errors"),
+        ):
+            p = manual_dir / src_name
+            if p.is_file():
+                raw = strip_frontmatter(p.read_text(encoding="utf-8"))
+                chapters.append(
+                    Chapter(
+                        html_name=html_name,
+                        title=first_h1(raw) or fallback_title,
+                        raw_markdown=raw,
+                        group="Core Reference",
+                        inject_h1=first_h1(raw) is None,
+                    )
+                )
+
+    guide_dir = help_dir / "guide"
+    if guide_dir.is_dir():
+        asset_dirs.append(guide_dir)
+        for src_name, html_name, fallback_title in (
+            ("practices.md", "practices.html", "Prompting Best Practices"),
+            ("pipelines.md", "pipelines.html", "Pipelines"),
+        ):
+            p = guide_dir / src_name
+            if p.is_file():
+                raw = strip_frontmatter(p.read_text(encoding="utf-8"))
+                chapters.append(
+                    Chapter(
+                        html_name=html_name,
+                        title=first_h1(raw) or fallback_title,
+                        raw_markdown=raw,
+                        group="Core Reference",
+                        inject_h1=first_h1(raw) is None,
+                    )
+                )
+
+    ref_dir = help_dir / "reference"
+    if ref_dir.is_dir():
+        asset_dirs.append(ref_dir)
+        models_md = ref_dir / "models.md"
+        if models_md.is_file():
+            raw = strip_frontmatter(models_md.read_text(encoding="utf-8"))
+            chapters.append(
+                Chapter(
+                    html_name="inference.html",
+                    title="Models & Inference",
+                    raw_markdown=raw,
+                    group="Core Reference",
+                    inject_h1=first_h1(raw) is None,
+                )
+            )
+        for p in sorted(ref_dir.glob("*.md"), key=lambda x: x.name):
+            if p.name.lower() == "index.md":
+                continue
+            raw = strip_frontmatter(p.read_text(encoding="utf-8"))
+            chapters.append(
+                Chapter(
+                    html_name=f"engine-{p.stem}.html",
+                    title=f"engine/{p.stem}",
+                    raw_markdown=raw,
+                    group="Lua Globals (engine/*)",
+                    inject_h1=first_h1(raw) is None,
+                )
+            )
+
+    plugins_dir = help_dir / "plugins"
+    if plugins_dir.is_dir():
+        pack_groups = (
+            ("std", "Filesystem Tools (std/*)"),
+            ("web", "Web Tools (web/*)"),
+            ("urls", "URLs (urls)"),
+            ("lexical", "Lexical Search (lexical)"),
+            ("mcp", "MCP Client (mcp)"),
+            ("rag", "Retrieval Tools (rag/*)"),
+            ("terminal", "Terminal Tools (terminal/*)"),
+            ("bash", "Bash Tools (bash/*)"),
+        )
+        for pack, _ in pack_groups:
+            index_md = plugins_dir / pack / "index.md"
+            if index_md.is_file():
+                asset_dirs.append(index_md.parent)
+                raw = strip_frontmatter(index_md.read_text(encoding="utf-8"))
+                chapters.append(
+                    Chapter(
+                        html_name=f"pack-{pack}.html",
+                        title=f"{pack} (Pack)",
+                        raw_markdown=raw,
+                        group="Built-in Packs",
+                        inject_h1=first_h1(raw) is None,
+                    )
+                )
+        for pack, tool_group in pack_groups:
+            tools_dir = plugins_dir / pack / "tools"
+            if tools_dir.is_dir():
+                asset_dirs.append(tools_dir)
+                for p in sorted(tools_dir.glob("*.md"), key=lambda x: x.name):
+                    raw = strip_frontmatter(p.read_text(encoding="utf-8"))
+                    chapters.append(
+                        Chapter(
+                            html_name=f"{pack}-{p.stem}.html",
+                            title=f"{pack}/{p.stem}",
+                            raw_markdown=raw,
+                            group=tool_group,
+                            inject_h1=first_h1(raw) is None,
+                        )
+                    )
+
+    if not chapters:
+        return None
+    return BookMeta(
+        slug="reference",
+        nav_label="Engine & Packs",
+        part_title="Engine & Packs Manual",
+        title="Engine & Packs Reference",
+        description="Compact specifications for every Lua global (`engine/*`) and built-in Pack (`std`, `web`, `urls`, `lexical`, `mcp`, `rag`, `terminal`, `bash`)",
+        chapters=chapters,
+        asset_dirs=tuple(asset_dirs),
+    )
+
+
 def read_reference_book(
     core_root: Path | None,
     std_root: Path | None,
@@ -703,6 +864,9 @@ def read_reference_book(
     mcp_root: Path | None = None,
     rag_root: Path | None = None,
 ) -> BookMeta | None:
+    if core_root is not None and (core_root / "help").is_dir():
+        return read_help_reference_book(core_root / "help")
+
     chapters: list[Chapter] = []
     asset_dirs: list[Path] = []
 
@@ -1457,7 +1621,7 @@ def build_site(
     books: list[BookMeta] = []
     if "language" in docs_books:
         books.append(docs_books["language"])
-    cli_book = read_cli_book(agent_root)
+    cli_book = read_cli_book(agent_root, core_root=core_root)
     if cli_book is not None:
         books.append(cli_book)
     ref_book = read_reference_book(
