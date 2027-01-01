@@ -833,7 +833,7 @@ jobs:
             triple: aarch64-apple-darwin
             has-teachpad: true
           - platform: macos-intel
-            runner: macos-15-intel
+            runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
             has-teachpad: true
           - platform: linux
@@ -895,6 +895,16 @@ jobs:
           if ($setups.Count -ne 1) { throw "Expected 1 Windows installer, found $($setups.Count)" }
           $cliArchive = Join-Path "$env:RUNNER_TEMP/verify-cli" "runvil-$env:TRIPLE.zip"
           & .github/installers/suite-cell.ps1 -Installer $setups[0].FullName -CliArchive $cliArchive -InstallScript "$PWD/install.ps1"
+
+      - name: Ensure Rosetta 2 (macOS Intel verification on Apple Silicon)
+        if: matrix.platform == 'macos-intel'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$(uname -m)" = "arm64" ] && ! arch -x86_64 true 2>/dev/null; then
+            /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+            arch -x86_64 true
+          fi
 
       - name: Verify Runvil Suite installer (macOS and Linux)
         if: matrix.platform != 'windows'
