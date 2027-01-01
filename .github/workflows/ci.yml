@@ -38,6 +38,7 @@ jobs:
           fi
 
       - name: Cache cargo
+        if: runner.environment == 'github-hosted'
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           save-if: ${{ runner.environment == 'github-hosted' }}
@@ -65,10 +66,14 @@ jobs:
             ' _ "${pkgs[@]}"
           fi
 
-      - name: Install cargo-nextest
-        uses: taiki-e/install-action@4dc1969decfa71b34f25aa7f3dd4656654d9ad1e # nextest
+      - name: Ensure cargo-nextest
+        uses: cppalliance/.github/.github/actions/runvil-ensure-cargo-tool@3064effb2bc886b0ba8d4421274ab35d2ebfd573
+        with:
+          binary: cargo-nextest
+          tool: cargo-nextest
 
       - name: Cache cargo
+        if: runner.environment == 'github-hosted'
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           save-if: ${{ runner.environment == 'github-hosted' }}
@@ -108,6 +113,7 @@ jobs:
           fi
 
       - name: Cache cargo
+        if: runner.environment == 'github-hosted'
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           save-if: ${{ runner.environment == 'github-hosted' }}
@@ -164,19 +170,9 @@ jobs:
           "$RUNNER_TEMP/actionlint"
 
   supply-chain:
-    runs-on: [self-hosted, Linux, X64, runvil]
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: taiki-e/install-action@3f74d7c16a4242f1c95561e98edc25d36adb4375 # v2
-        with:
-          tool: cargo-deny, cargo-audit
-
-      - name: cargo deny
-        run: cargo deny check
-
-      - name: cargo audit
-        run: cargo audit
+    uses: cppalliance/.github/.github/workflows/runvil-supply-chain.yml@3064effb2bc886b0ba8d4421274ab35d2ebfd573
+    with:
+      runs-on: '["self-hosted","Linux","X64","runvil"]'
 
   # The custom lints, the dylint library in cppalliance/dylints at the
   # rev the root Cargo.toml's [workspace.metadata.dylint] pins. `cargo
@@ -204,12 +200,20 @@ jobs:
           fi
 
       # The same release as the `dylint_linting` the library depends on.
-      - name: Install cargo-dylint and dylint-link
-        uses: taiki-e/install-action@3f74d7c16a4242f1c95561e98edc25d36adb4375 # v2
+      - name: Ensure cargo-dylint
+        uses: cppalliance/.github/.github/actions/runvil-ensure-cargo-tool@3064effb2bc886b0ba8d4421274ab35d2ebfd573
         with:
-          tool: cargo-dylint@6.3.2, dylint-link@6.3.2
+          binary: cargo-dylint
+          tool: cargo-dylint@6.3.2
+
+      - name: Ensure dylint-link
+        uses: cppalliance/.github/.github/actions/runvil-ensure-cargo-tool@3064effb2bc886b0ba8d4421274ab35d2ebfd573
+        with:
+          binary: dylint-link
+          tool: dylint-link@6.3.2
 
       - name: Cache cargo
+        if: runner.environment == 'github-hosted'
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           save-if: ${{ runner.environment == 'github-hosted' }}
