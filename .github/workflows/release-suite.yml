@@ -264,7 +264,7 @@ jobs:
           Compress-Archive -Path "dist/runvil.exe", "dist/terminal-sandbox.exe" -DestinationPath "runvil-$env:TARGET.zip" -Force
           Get-Item "runvil-$env:TARGET.zip"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cli-${{ matrix.target }}
           path: runvil-${{ matrix.target }}.${{ matrix.ext }}
@@ -413,7 +413,7 @@ jobs:
           esac
           ls -lh dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: workshop-${{ matrix.platform }}
           path: dist/*
@@ -583,7 +583,7 @@ jobs:
           esac
           ls -lh dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: assistant-${{ matrix.platform }}
           path: dist/*
@@ -744,7 +744,7 @@ jobs:
           esac
           ls -lh dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: teachpad-${{ matrix.platform }}
           path: dist/*
@@ -897,22 +897,22 @@ jobs:
           [ -n "$found" ] || { echo "Qt IFW binarycreator not found in $dir"; exit 1; }
           echo "QTIFWDIR=$(dirname "$(dirname "$found")")" >> "$GITHUB_ENV"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: cli-${{ matrix.triple }}
           path: ${{ runner.temp }}/suite-assets
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: workshop-${{ matrix.platform }}
           path: ${{ runner.temp }}/suite-assets
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: assistant-${{ matrix.platform }}
           path: ${{ runner.temp }}/suite-assets
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: matrix.has-teachpad
         with:
           name: teachpad-${{ matrix.platform }}
@@ -956,7 +956,7 @@ jobs:
           cargo suite "${args[@]}"
           ls -lh "$out"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: suite-${{ matrix.platform }}
           path: ${{ runner.temp }}/suite-out/*
@@ -1004,12 +1004,12 @@ jobs:
             [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
           done
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: suite-${{ matrix.platform }}
           path: ${{ runner.temp }}/verify-suite
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: cli-${{ matrix.triple }}
           path: ${{ runner.temp }}/verify-cli
@@ -1080,7 +1080,7 @@ jobs:
 
       - name: Upload verification logs
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: verify-logs-${{ matrix.platform }}
           path: ${{ runner.temp }}/suite-cell-logs
@@ -1098,13 +1098,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: suite-*
           path: release-assets
           merge-multiple: true
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: cli-*
           path: release-assets
