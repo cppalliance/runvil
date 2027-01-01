@@ -53,10 +53,14 @@ CELL_HOME="${CELL_TMP}/home"
 CELL_ROOT="${CELL_TMP}/install"
 RUN_DIR="${CELL_TMP}/run"
 HTTP_ROOT="${CELL_TMP}/http"
-mkdir -p "$CELL_HOME" "$RUN_DIR" "$HTTP_ROOT"
+IFW_TMP="${CELL_TMP}/tmp"
+IFW_CACHE="${CELL_TMP}/ifw-cache"
+mkdir -p "$CELL_HOME" "$RUN_DIR" "$HTTP_ROOT" "$IFW_TMP" "$IFW_CACHE"
 
 export HOME="$CELL_HOME"
 export XDG_DATA_HOME="${CELL_HOME}/.local/share"
+export XDG_CACHE_HOME="${CELL_HOME}/.cache"
+export TMPDIR="$IFW_TMP"
 export RUNVIL_SKIP_SERVICE_INSTALL=1
 
 DMG_MOUNT=""
@@ -117,7 +121,7 @@ fi
 [ -x "$SETUP_BIN" ] || fail "installer executable missing: $SETUP_BIN"
 
 run_ifw "$SETUP_BIN" "${LOGS}/install.log" \
-  --accept-licenses --default-answer --confirm-command --root "$CELL_ROOT" install
+  --cache-path "$IFW_CACHE" --accept-licenses --default-answer --confirm-command --root "$CELL_ROOT" install
 
 if [ -n "$DMG_MOUNT" ]; then
   hdiutil detach "$DMG_MOUNT" -quiet 2>/dev/null || true
@@ -317,7 +321,7 @@ else
 fi
 
 run_ifw "$MAINT_BIN" "${LOGS}/uninstall.log" \
-  --accept-licenses --default-answer --confirm-command purge
+  --cache-path "$IFW_CACHE" --accept-licenses --default-answer --confirm-command purge
 
 [ ! -e "$RUNVIL_BIN" ] || fail "runvil survived uninstall purge"
 [ ! -e "$SANDBOX_BIN" ] || fail "terminal-sandbox survived uninstall purge"
