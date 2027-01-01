@@ -36,7 +36,7 @@ libraries = [{ git = "https://github.com/cppalliance/dylints", rev = "982b297ede
 # Pinned commits for the four Runvil Suite products.
 [workspace.metadata.workshop]
 git = "https://github.com/cppalliance/runvil-workshop"
-rev = "090c54a08a5276b7f7c7f67b1dcba5575c7c4ab5"
+rev = "ba2a76fcd1e6361004b27026c4c8c47753bfb2d4"
 
 [workspace.metadata.core]
 git = "https://github.com/cppalliance/runvil-core"
