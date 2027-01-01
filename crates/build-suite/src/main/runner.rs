@@ -176,6 +176,28 @@ impl CommandRunner for ProcessRunner {
             thread::sleep(Duration::from_millis(10));
         }
     }
+
+    fn run_cleanup(&mut self, command: &CommandSpec) -> io::Result<CommandResult> {
+        let mut process = Command::new(&command.program);
+        process
+            .args(&command.args)
+            .current_dir(&command.current_dir)
+            .envs(command.envs.iter().map(|(key, value)| (key, value)));
+        if command.output_mode == OutputMode::Capture {
+            let output = process.output()?;
+            return Ok(CommandResult {
+                success: output.status.success(),
+                stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+                stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+            });
+        }
+        let status = process.status()?;
+        Ok(CommandResult {
+            success: status.success(),
+            stdout: String::new(),
+            stderr: String::new(),
+        })
+    }
 }
 
 pub(crate) fn run_checked(

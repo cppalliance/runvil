@@ -536,3 +536,91 @@ fn linux_arm_includes_teachpad_when_asset_is_present() {
     .expect("linux-arm with teachpad");
     assert_eq!(built, fixture.output.join("Runvil-Suite_aarch64-setup.run"));
 }
+
+#[test]
+fn windows_zip_missing_expected_binary_returns_explicit_error() {
+    let fixture = Fixture::new();
+    write_file(
+        &fixture.assets.join("runvil-x86_64-pc-windows-msvc.zip"),
+        b"zip",
+    );
+    write_file(&fixture.assets.join("rv-workshop.exe"), b"workshop");
+    // Legacy zip containing runvil-assistant.exe instead of rv-assistant.exe.
+    write_file(
+        &fixture
+            .assets
+            .join("runvil-assistant-x86_64-pc-windows-msvc.zip"),
+        b"zip",
+    );
+    write_file(&fixture.assets.join("teachpad.exe"), b"teachpad");
+
+    let extract_wrong_binary = act(
+        |command| {
+            let dest = arg_after(command, "-C");
+            write_file(&dest.join("runvil-assistant.exe"), b"legacy-bin");
+        },
+        success(""),
+    );
+    let mut runner = FakeRunner::with_responses(vec![
+        ifw_version_ok(),
+        fake_tar_extract_agent("runvil.exe"),
+        extract_wrong_binary,
+    ]);
+    let error = build_suite(
+        &fixture.request(Platform::Windows, false),
+        &fixture.env,
+        &mut runner,
+    )
+    .expect_err("zip without rv-assistant.exe must fail");
+    assert!(error.contains("rv-assistant.exe"), "{error}");
+    assert!(error.contains("Runvil Assistant"), "{error}");
+}
+
+#[test]
+fn macos_dmg_detaches_even_when_ditto_is_canceled() {
+    let fixture = Fixture::new();
+    write_file(
+        &fixture.assets.join("runvil-aarch64-apple-darwin.tar.gz"),
+        b"targz",
+    );
+    write_file(&fixture.assets.join("Runvil-Workshop_aarch64.dmg"), b"dmg");
+
+    let mount_app = act(
+        |command| {
+            let mount = arg_after(command, "-mountpoint");
+            write_file(
+                &mount
+                    .join("Runvil Workshop.app")
+                    .join("Contents")
+                    .join("Info.plist"),
+                b"plist",
+            );
+        },
+        success(""),
+    );
+    let mut runner = FakeRunner::with_responses(vec![
+        ifw_version_ok(),
+        fake_tar_extract_agent("runvil"),
+        mount_app,
+        FakeResponse::SpawnFailed(std::io::ErrorKind::Interrupted, "canceled"),
+        success(""),
+    ]);
+    let error = build_suite(
+        &fixture.request(Platform::MacOsArm, false),
+        &fixture.env,
+        &mut runner,
+    )
+    .expect_err("canceled ditto must fail");
+    assert!(error.contains("canceled"), "{error}");
+    assert!(
+        runner.commands.iter().any(|cmd| {
+            cmd.program == Path::new("hdiutil")
+                && cmd
+                    .args
+                    .first()
+                    .is_some_and(|arg| arg == OsStr::new("detach"))
+        }),
+        "hdiutil detach must still run after cancellation: {:?}",
+        runner.commands
+    );
+}

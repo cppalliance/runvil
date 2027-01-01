@@ -38,6 +38,7 @@ impl fmt::Debug for FakeResponse {
 struct FakeRunner {
     responses: VecDeque<FakeResponse>,
     commands: Vec<CommandSpec>,
+    canceled: bool,
 }
 
 impl FakeRunner {
@@ -45,6 +46,7 @@ impl FakeRunner {
         Self {
             responses: responses.into(),
             commands: Vec::new(),
+            canceled: false,
         }
     }
 
@@ -62,11 +64,29 @@ impl FakeRunner {
 
 impl CommandRunner for FakeRunner {
     fn run(&mut self, command: &CommandSpec) -> io::Result<CommandResult> {
+        if self.canceled {
+            return Err(io::Error::new(io::ErrorKind::Interrupted, "canceled"));
+        }
         self.commands.push(command.clone());
         let response = self
             .responses
             .pop_front()
             .unwrap_or_else(|| panic!("unexpected command: {command:?}"));
+        let result = Self::answer(command, response);
+        if let Err(ref error) = result
+            && error.kind() == io::ErrorKind::Interrupted
+        {
+            self.canceled = true;
+        }
+        result
+    }
+
+    fn run_cleanup(&mut self, command: &CommandSpec) -> io::Result<CommandResult> {
+        self.commands.push(command.clone());
+        let response = self
+            .responses
+            .pop_front()
+            .unwrap_or_else(|| panic!("unexpected cleanup command: {command:?}"));
         Self::answer(command, response)
     }
 }

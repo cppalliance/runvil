@@ -239,8 +239,9 @@ Component.prototype.createOperations = function () {{\n\
     var runvilBin = binDir + \"/{bin_name}\";\n\
     var tempDir = {temp_expr};\n\
     var stateFile = tempDir.replace(/\\\\/g, \"/\") + \"/runvil-upgrade-state.json\";\n\
+    var isUpgrade = (installer.isInstaller() || installer.isUpdater()) && installer.fileExists(runvilBin);\n\
 \n\
-    if ((installer.isInstaller() || installer.isUpdater()) && !prepareUpgrade(target, runvilBin, stateFile)) {{\n\
+    if (isUpgrade && !prepareUpgrade(target, runvilBin, stateFile)) {{\n\
         return;\n\
     }}\n\
 \n\
@@ -248,12 +249,21 @@ Component.prototype.createOperations = function () {{\n\
 \n\
 {path_ops}\n\
 \n\
-    component.addOperation(\n\
-        \"Execute\",\n\
-        runvilBin, \"service\", \"finish-upgrade\", \"--state-file\", stateFile,\n\
-        \"UNDOEXECUTE\",\n\
-        runvilBin, \"service\", \"uninstall\"\n\
-    );\n\
+    if (isUpgrade) {{\n\
+        component.addOperation(\n\
+            \"Execute\",\n\
+            runvilBin, \"service\", \"finish-upgrade\", \"--state-file\", stateFile,\n\
+            \"UNDOEXECUTE\",\n\
+            runvilBin, \"service\", \"uninstall\"\n\
+        );\n\
+    }} else {{\n\
+        component.addOperation(\n\
+            \"Execute\",\n\
+            runvilBin, \"--version\",\n\
+            \"UNDOEXECUTE\",\n\
+            runvilBin, \"service\", \"uninstall\"\n\
+        );\n\
+    }}\n\
 }};\n"
     )
 }
@@ -412,18 +422,18 @@ const UNIX_PATH_OPS_JS: &str = r#"    if (systemInfo.kernelType === "darwin" || 
         var addUnixPath =
             "bin_dir=\"$1\"; " +
             "esc=$(printf '%s' \"$bin_dir\" | sed 's/[\\\\\"`$]/\\\\&/g'); " +
-            "targets=\"\"; " +
+            "update_profile() { " +
+            "  touch \"$1\"; " +
+            "  awk '/^# >>> runvil >>>$/{s=1;next} /^# <<< runvil <<<$/{s=0;next} !s{print}' \"$1\" > \"$1.runvil.tmp\" && mv \"$1.runvil.tmp\" \"$1\"; " +
+            "  printf '\\n# >>> runvil >>>\\nexport PATH=\"%s:$PATH\"\\n# <<< runvil <<<\\n' \"$esc\" >> \"$1\"; " +
+            "}; " +
+            "updated=0; " +
             "for f in \"$HOME/.zshrc\" \"$HOME/.bashrc\" \"$HOME/.profile\"; do " +
-            "  if [ -f \"$f\" ]; then targets=\"$targets $f\"; fi; " +
+            "  if [ -f \"$f\" ]; then update_profile \"$f\"; updated=1; fi; " +
             "done; " +
-            "if [ -z \"$targets\" ]; then " +
-            "  if [ \"$(uname -s)\" = \"Darwin\" ]; then targets=\"$HOME/.zshrc\"; else targets=\"$HOME/.profile\"; fi; " +
-            "fi; " +
-            "for f in $targets; do " +
-            "  touch \"$f\"; " +
-            "  awk '/^# >>> runvil >>>$/{s=1;next} /^# <<< runvil <<<$/{s=0;next} !s{print}' \"$f\" > \"$f.runvil.tmp\" && mv \"$f.runvil.tmp\" \"$f\"; " +
-            "  printf '\\n# >>> runvil >>>\\nexport PATH=\"%s:$PATH\"\\n# <<< runvil <<<\\n' \"$esc\" >> \"$f\"; " +
-            "done";
+            "if [ \"$updated\" -eq 0 ]; then " +
+            "  if [ \"$(uname -s)\" = \"Darwin\" ]; then update_profile \"$HOME/.zshrc\"; else update_profile \"$HOME/.profile\"; fi; " +
+            "fi";
         var removeUnixPath =
             "for f in \"$HOME/.zshrc\" \"$HOME/.bashrc\" \"$HOME/.profile\"; do " +
             "  if [ -f \"$f\" ]; then " +

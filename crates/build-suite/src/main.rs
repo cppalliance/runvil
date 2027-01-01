@@ -49,6 +49,9 @@ struct CommandResult {
 trait CommandRunner {
     /// Refuses to start once a cancel has been requested.
     fn run(&mut self, command: &CommandSpec) -> io::Result<CommandResult>;
+
+    /// Runs a cleanup command directly, even after cancellation has been requested.
+    fn run_cleanup(&mut self, command: &CommandSpec) -> io::Result<CommandResult>;
 }
 
 #[derive(Debug)]

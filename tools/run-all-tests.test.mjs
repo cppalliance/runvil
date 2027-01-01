@@ -242,7 +242,7 @@ test("runAllTests dispatches every default workflow, waits for the runs, and sum
   assert.ok(markdown.includes("| [runvil-core CI](https://github.com/cppalliance/runvil-core/actions/runs/2) |"));
   assert.ok(markdown.includes("| [runvil-assistant CI]("));
   assert.ok(markdown.includes("| [runvil-cloud-providers CI]("));
-  assert.ok(markdown.includes("| [runvil Installers]("));
+  assert.ok(markdown.includes("| [runvil Release Suite]("));
   assert.ok(markdown.includes("| [runvil-workshop Bundle]("));
   assert.ok(markdown.includes("| success | 3 | 3345 / 0 / 24 |"));
   assert.ok(markdown.includes("| failure | 3 | 426 / 4 / 13 |"));

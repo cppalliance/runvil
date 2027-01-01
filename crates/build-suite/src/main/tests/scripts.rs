@@ -157,6 +157,10 @@ fn agent_installscript_handles_upgrade_path_and_uninstall_on_windows_and_unix() 
         extract_pos < finish_pos,
         "finish-upgrade must run after extract"
     );
+    assert!(
+        win.contains("if (isUpgrade)"),
+        "finish-upgrade must only run when upgrading an existing install: {win}"
+    );
 
     let unix = agent_installscript_qs(Platform::Linux);
     assert!(unix.contains("prepare-upgrade"), "{unix}");
@@ -166,6 +170,24 @@ fn agent_installscript_handles_upgrade_path_and_uninstall_on_windows_and_unix() 
     assert!(unix.contains("# >>> runvil >>>"), "{unix}");
     assert!(unix.contains("# <<< runvil <<<"), "{unix}");
     assert!(!unix.contains("WM_SETTINGCHANGE"), "{unix}");
+}
+
+#[test]
+fn unix_path_script_quotes_profile_paths_without_word_splitting() {
+    for platform in [Platform::Linux, Platform::LinuxArm, Platform::MacOsArm] {
+        let script = agent_installscript_qs(platform);
+        assert!(
+            !script.contains("for f in $targets"),
+            "must not word-split $targets: {script}"
+        );
+        assert!(
+            !script.contains("targets="),
+            "must not accumulate space-delimited targets: {script}"
+        );
+        assert!(script.contains(r#"\"$HOME/.zshrc\""#), "{script}");
+        assert!(script.contains(r#"\"$HOME/.bashrc\""#), "{script}");
+        assert!(script.contains(r#"\"$HOME/.profile\""#), "{script}");
+    }
 }
 
 #[test]

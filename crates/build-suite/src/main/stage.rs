@@ -331,7 +331,17 @@ fn install_desktop_asset(
                 stage,
                 runner,
                 &format!("{} archive extraction (tar)", app.display_name()),
-            )
+            )?;
+            let expected = bin_dir.join(app.windows_binary_name());
+            if !expected.is_file() {
+                return Err(format!(
+                    "{} archive {} did not contain expected binary {}",
+                    app.display_name(),
+                    zip.display(),
+                    app.windows_binary_name()
+                ));
+            }
+            Ok(())
         }
         DesktopAsset::MacOsApp(src_app) => {
             let dst_app = data_dir.join(app.macos_app_name());
@@ -417,7 +427,7 @@ fn copy_app_from_dmg(
         envs: Vec::new(),
         output_mode: OutputMode::Inherit,
     };
-    let _ = runner.run(&detach);
+    let _ = runner.run_cleanup(&detach);
     copy_result
 }
 

@@ -1,5 +1,5 @@
 // Starts the test workflows of the Runvil repositories on master (every CI
-// workflow plus Installers and Bundle), waits for every run, and writes one
+// workflow plus Release Suite and Bundle), waits for every run, and writes one
 // summary: each run's result, commit, duration, and test counts, then every
 // failed job and failed test.
 //
@@ -37,7 +37,7 @@ export const CI_WORKFLOWS = [
 ].map((repo) => ({ repo, file: "ci.yml", name: "CI" }));
 
 export const PACKAGING_WORKFLOWS = [
-  { repo: "runvil", file: "installers.yml", name: "Installers" },
+  { repo: "runvil", file: "release-suite.yml", name: "Release Suite" },
   { repo: "runvil-workshop", file: "bundle.yml", name: "Bundle" },
 ];
 
@@ -181,7 +181,7 @@ function parseJson(text) {
 }
 
 /**
- * Starts every default workflow (all CI workflows plus Installers and
+ * Starts every default workflow (all CI workflows plus Release Suite and
  * Bundle), and each extra asked for, on master; waits for the runs; reads
  * their jobs and logs; and returns the summary.
  *
