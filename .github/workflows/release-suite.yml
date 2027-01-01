@@ -158,12 +158,28 @@ jobs:
           ref: ${{ needs.prepare.outputs.core-ref }}
           persist-credentials: false
 
+      - name: Add Homebrew and Cargo to PATH (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          for d in "$HOME/.cargo/bin" /opt/homebrew/bin /usr/local/bin; do
+            [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
+          done
+
       - name: Install Rust toolchain and target
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            for p in "$HOME/.cargo/bin" /opt/homebrew/bin /opt/homebrew/sbin; do
+              if [ -d "$p" ]; then
+                echo "$p" >> "$GITHUB_PATH"
+                export PATH="$p:$PATH"
+              fi
+            done
+          fi
           cargo --version
           rustup target add "$TARGET"
 
@@ -256,12 +272,28 @@ jobs:
           ref: ${{ needs.prepare.outputs.workshop-ref }}
           persist-credentials: false
 
+      - name: Add Homebrew and Cargo to PATH (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          for d in "$HOME/.cargo/bin" /opt/homebrew/bin /usr/local/bin; do
+            [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
+          done
+
       - name: Install Rust toolchain and target
         shell: bash
         env:
           TRIPLE: ${{ matrix.triple }}
         run: |
           set -euo pipefail
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            for p in "$HOME/.cargo/bin" /opt/homebrew/bin /opt/homebrew/sbin; do
+              if [ -d "$p" ]; then
+                echo "$p" >> "$GITHUB_PATH"
+                export PATH="$p:$PATH"
+              fi
+            done
+          fi
           cargo --version
           rustup target add "$TRIPLE"
 
@@ -360,6 +392,14 @@ jobs:
           ref: ${{ needs.prepare.outputs.assistant-ref }}
           persist-credentials: false
 
+      - name: Add Homebrew and Cargo to PATH (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          for d in "$HOME/.cargo/bin" /opt/homebrew/bin /usr/local/bin; do
+            [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
+          done
+
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         if: runner.environment == 'github-hosted'
         with:
@@ -371,6 +411,14 @@ jobs:
           TRIPLE: ${{ matrix.triple }}
         run: |
           set -euo pipefail
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            for p in "$HOME/.cargo/bin" /opt/homebrew/bin /opt/homebrew/sbin; do
+              if [ -d "$p" ]; then
+                echo "$p" >> "$GITHUB_PATH"
+                export PATH="$p:$PATH"
+              fi
+            done
+          fi
           cargo --version
           rustup target add "$TRIPLE"
 
@@ -482,12 +530,28 @@ jobs:
           ref: ${{ needs.prepare.outputs.teachpad-ref }}
           persist-credentials: false
 
+      - name: Add Homebrew and Cargo to PATH (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          for d in "$HOME/.cargo/bin" /opt/homebrew/bin /usr/local/bin; do
+            [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
+          done
+
       - name: Install Rust toolchain and target
         shell: bash
         env:
           TRIPLE: ${{ matrix.triple }}
         run: |
           set -euo pipefail
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            for p in "$HOME/.cargo/bin" /opt/homebrew/bin /opt/homebrew/sbin; do
+              if [ -d "$p" ]; then
+                echo "$p" >> "$GITHUB_PATH"
+                export PATH="$p:$PATH"
+              fi
+            done
+          fi
           cargo --version
           rustup target add "$TRIPLE"
 
@@ -614,9 +678,27 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Add Homebrew and Cargo to PATH (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          for d in "$HOME/.cargo/bin" /opt/homebrew/bin /usr/local/bin; do
+            [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
+          done
+
       - name: Install Rust toolchain
         shell: bash
-        run: cargo --version
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            for p in "$HOME/.cargo/bin" /opt/homebrew/bin /opt/homebrew/sbin; do
+              if [ -d "$p" ]; then
+                echo "$p" >> "$GITHUB_PATH"
+                export PATH="$p:$PATH"
+              fi
+            done
+          fi
+          cargo --version
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -751,7 +833,7 @@ jobs:
             triple: aarch64-apple-darwin
             has-teachpad: true
           - platform: macos-intel
-            runner: [self-hosted, macOS, ARM64, runvil]
+            runner: macos-15-intel
             triple: x86_64-apple-darwin
             has-teachpad: true
           - platform: linux
@@ -767,6 +849,14 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+
+      - name: Add Homebrew and Cargo to PATH (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          for d in "$HOME/.cargo/bin" /opt/homebrew/bin /usr/local/bin; do
+            [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"
+          done
 
       - uses: actions/download-artifact@v4
         with:
@@ -815,11 +905,22 @@ jobs:
           HAS_TEACHPAD: ${{ matrix.has-teachpad && '1' || '0' }}
         run: |
           set -euo pipefail
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            for p in "$HOME/.cargo/bin" /opt/homebrew/bin /opt/homebrew/sbin; do
+              if [ -d "$p" ]; then
+                export PATH="$PATH:$p"
+              fi
+            done
+          fi
           shopt -s nullglob
           installers=("$RUNNER_TEMP/verify-suite/"*-setup.dmg "$RUNNER_TEMP/verify-suite/"*-setup.run)
           [ "${#installers[@]}" -eq 1 ] || { echo "Expected 1 installer, found ${#installers[@]}"; exit 1; }
           cli_archive="$RUNNER_TEMP/verify-cli/runvil-${TRIPLE}.tar.gz"
-          sh .github/installers/suite-cell.sh "${installers[0]}" "$cli_archive" "$PWD/install.sh"
+          if [ "$RUNNER_OS" = "macOS" ] && [ "$TRIPLE" = "x86_64-apple-darwin" ] && [ "$(uname -m)" = "arm64" ]; then
+            arch -x86_64 sh .github/installers/suite-cell.sh "${installers[0]}" "$cli_archive" "$PWD/install.sh"
+          else
+            sh .github/installers/suite-cell.sh "${installers[0]}" "$cli_archive" "$PWD/install.sh"
+          fi
 
       - name: Upload verification logs
         if: failure() || cancelled()
