@@ -182,11 +182,21 @@ jobs:
             lock="/tmp/runvil-rustup.lock"
             i=0
             while ! mkdir "$lock" 2>/dev/null; do
+              if [ -f "$lock/pid" ]; then
+                holder="$(cat "$lock/pid" 2>/dev/null || true)"
+                if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+                  rm -rf "$lock" 2>/dev/null || true
+                  continue
+                fi
+              else
+                find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
+              fi
               i=$((i + 1))
               [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
               sleep 1
             done
-            trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+            printf '%s\n' "$$" > "$lock/pid"
+            trap 'rm -rf "$lock" 2>/dev/null || true' EXIT
             if [ -d "$HOME/.cargo/bin" ]; then
               export PATH="$HOME/.cargo/bin:$PATH"
             fi
@@ -197,7 +207,7 @@ jobs:
             export PATH="$HOME/.cargo/bin:$PATH"
             cargo --version
             rustup target add "$TARGET"
-            rmdir "$lock" 2>/dev/null || true
+            rm -rf "$lock" 2>/dev/null || true
             trap - EXIT
           else
             cargo --version
@@ -317,11 +327,21 @@ jobs:
             lock="/tmp/runvil-rustup.lock"
             i=0
             while ! mkdir "$lock" 2>/dev/null; do
+              if [ -f "$lock/pid" ]; then
+                holder="$(cat "$lock/pid" 2>/dev/null || true)"
+                if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+                  rm -rf "$lock" 2>/dev/null || true
+                  continue
+                fi
+              else
+                find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
+              fi
               i=$((i + 1))
               [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
               sleep 1
             done
-            trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+            printf '%s\n' "$$" > "$lock/pid"
+            trap 'rm -rf "$lock" 2>/dev/null || true' EXIT
             if [ -d "$HOME/.cargo/bin" ]; then
               export PATH="$HOME/.cargo/bin:$PATH"
             fi
@@ -332,7 +352,7 @@ jobs:
             export PATH="$HOME/.cargo/bin:$PATH"
             cargo --version
             rustup target add "$TRIPLE"
-            rmdir "$lock" 2>/dev/null || true
+            rm -rf "$lock" 2>/dev/null || true
             trap - EXIT
           else
             cargo --version
@@ -463,11 +483,21 @@ jobs:
             lock="/tmp/runvil-rustup.lock"
             i=0
             while ! mkdir "$lock" 2>/dev/null; do
+              if [ -f "$lock/pid" ]; then
+                holder="$(cat "$lock/pid" 2>/dev/null || true)"
+                if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+                  rm -rf "$lock" 2>/dev/null || true
+                  continue
+                fi
+              else
+                find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
+              fi
               i=$((i + 1))
               [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
               sleep 1
             done
-            trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+            printf '%s\n' "$$" > "$lock/pid"
+            trap 'rm -rf "$lock" 2>/dev/null || true' EXIT
             if [ -d "$HOME/.cargo/bin" ]; then
               export PATH="$HOME/.cargo/bin:$PATH"
             fi
@@ -478,7 +508,7 @@ jobs:
             export PATH="$HOME/.cargo/bin:$PATH"
             cargo --version
             rustup target add "$TRIPLE"
-            rmdir "$lock" 2>/dev/null || true
+            rm -rf "$lock" 2>/dev/null || true
             trap - EXIT
           else
             cargo --version
@@ -617,11 +647,21 @@ jobs:
             lock="/tmp/runvil-rustup.lock"
             i=0
             while ! mkdir "$lock" 2>/dev/null; do
+              if [ -f "$lock/pid" ]; then
+                holder="$(cat "$lock/pid" 2>/dev/null || true)"
+                if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+                  rm -rf "$lock" 2>/dev/null || true
+                  continue
+                fi
+              else
+                find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
+              fi
               i=$((i + 1))
               [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
               sleep 1
             done
-            trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+            printf '%s\n' "$$" > "$lock/pid"
+            trap 'rm -rf "$lock" 2>/dev/null || true' EXIT
             if [ -d "$HOME/.cargo/bin" ]; then
               export PATH="$HOME/.cargo/bin:$PATH"
             fi
@@ -632,7 +672,7 @@ jobs:
             export PATH="$HOME/.cargo/bin:$PATH"
             cargo --version
             rustup target add "$TRIPLE"
-            rmdir "$lock" 2>/dev/null || true
+            rm -rf "$lock" 2>/dev/null || true
             trap - EXIT
           else
             cargo --version
@@ -784,11 +824,21 @@ jobs:
             lock="/tmp/runvil-rustup.lock"
             i=0
             while ! mkdir "$lock" 2>/dev/null; do
+              if [ -f "$lock/pid" ]; then
+                holder="$(cat "$lock/pid" 2>/dev/null || true)"
+                if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+                  rm -rf "$lock" 2>/dev/null || true
+                  continue
+                fi
+              else
+                find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
+              fi
               i=$((i + 1))
               [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
               sleep 1
             done
-            trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+            printf '%s\n' "$$" > "$lock/pid"
+            trap 'rm -rf "$lock" 2>/dev/null || true' EXIT
             if [ -d "$HOME/.cargo/bin" ]; then
               export PATH="$HOME/.cargo/bin:$PATH"
             fi
@@ -798,7 +848,7 @@ jobs:
             echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
             export PATH="$HOME/.cargo/bin:$PATH"
             cargo --version
-            rmdir "$lock" 2>/dev/null || true
+            rm -rf "$lock" 2>/dev/null || true
             trap - EXIT
           else
             cargo --version
@@ -844,6 +894,8 @@ jobs:
             7z x -o"$dir" "$archive" > /dev/null
           elif [ -x "/c/Program Files/7-Zip/7z.exe" ]; then
             "/c/Program Files/7-Zip/7z.exe" x -o"$dir" "$archive" > /dev/null
+          elif [ "$RUNNER_OS" = "Windows" ] && [ -x "/c/Windows/System32/tar.exe" ]; then
+            "/c/Windows/System32/tar.exe" -xf "$archive" -C "$dir"
           else
             tar -xf "$archive" -C "$dir"
           fi
@@ -1006,7 +1058,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$(uname -m)" = "arm64" ] && ! arch -x86_64 true 2>/dev/null; then
-            /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+            /usr/sbin/softwareupdate --install-rosetta --agree-to-license || sudo -n /usr/sbin/softwareupdate --install-rosetta --agree-to-license
             arch -x86_64 true
           fi
 
