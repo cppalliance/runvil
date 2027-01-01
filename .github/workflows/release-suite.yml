@@ -135,9 +135,6 @@ jobs:
           - target: x86_64-pc-windows-msvc
             runner: [self-hosted, Windows, X64, runvil]
             ext: zip
-          - target: aarch64-pc-windows-msvc
-            runner: windows-11-arm
-            ext: zip
           - target: aarch64-apple-darwin
             runner: [self-hosted, macOS, ARM64, runvil]
             ext: tar.gz
@@ -268,6 +265,64 @@ jobs:
         with:
           name: cli-${{ matrix.target }}
           path: runvil-${{ matrix.target }}.${{ matrix.ext }}
+          if-no-files-found: error
+          retention-days: 7
+
+  build-agent-win-arm:
+    needs: prepare
+    timeout-minutes: 45
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: cppalliance/runvil-core
+          ref: ${{ needs.prepare.outputs.core-ref }}
+          persist-credentials: false
+
+      - name: Install Rust toolchain and target
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo --version
+          rustup target add aarch64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          workspaces: |
+            crates-apps/agent -> ../../target
+            crates-plugins/terminal -> ../../target
+          key: release-suite-agent-aarch64-pc-windows-msvc
+          save-if: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Build runvil binary
+        working-directory: crates-apps/agent
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          RUSTFLAGS: -C target-feature=+crt-static
+          RUNVIL_BUILD_COMMIT: ${{ needs.prepare.outputs.core-ref }}
+        run: cargo build --locked --release -p runvil-agent --bin runvil --target aarch64-pc-windows-msvc
+
+      - name: Build terminal-sandbox binary
+        working-directory: crates-plugins/terminal
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --locked --release -p plugin-terminal --bin terminal-sandbox --target aarch64-pc-windows-msvc
+
+      - name: Package CLI archive (Windows ARM64)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "target/aarch64-pc-windows-msvc/release/runvil.exe" "dist/runvil.exe"
+          Copy-Item "target/aarch64-pc-windows-msvc/release/terminal-sandbox.exe" "dist/terminal-sandbox.exe"
+          Compress-Archive -Path "dist/runvil.exe", "dist/terminal-sandbox.exe" -DestinationPath "runvil-aarch64-pc-windows-msvc.zip" -Force
+          Get-Item "runvil-aarch64-pc-windows-msvc.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cli-aarch64-pc-windows-msvc
+          path: runvil-aarch64-pc-windows-msvc.zip
           if-no-files-found: error
           retention-days: 7
 
@@ -1088,7 +1143,7 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: [prepare, build-agent, package-suite, verify-suite]
+    needs: [prepare, build-agent, build-agent-win-arm, package-suite, verify-suite]
     if: github.repository == 'cppalliance/runvil' && needs.prepare.outputs.mode != 'dry-run'
     runs-on: ubuntu-latest
     permissions:
