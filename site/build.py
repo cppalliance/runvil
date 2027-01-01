@@ -1341,8 +1341,8 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
       </div>
     </div>
 
-    <!-- 01: Assistant (Image LEFT / Text RIGHT) -->
-    <article id="assistant" class="rv-row">
+    <!-- 01: Assistant (Text LEFT / Image RIGHT) -->
+    <article id="assistant" class="rv-row rv-row-flip">
       <div class="rv-row-media">
         <img src="assets/assistant-window-tilted.jpg" alt="Runvil Assistant thread-first conversation workspace in a tilted dark-glass window">
       </div>
@@ -1350,7 +1350,7 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         <div class="rv-row-kicker mono">01 &middot; THREAD-FIRST WORKSPACE</div>
         <h3>Runvil Assistant</h3>
         <p class="rv-row-lead">
-          A focused, Codex-style desktop workspace built around parallel conversation threads instead of a full project tree and code editor.
+          A focused, thread-first desktop workspace built around parallel conversation threads and tool use instead of a full project tree and code editor.
         </p>
         <ul class="rv-bullets">
           <li><strong>Concurrent threads</strong> - run independent chats side by side with durable per-chat journals and clean recovery on reload.</li>
@@ -1365,8 +1365,8 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
       </div>
     </article>
 
-    <!-- 02: Workshop (Text LEFT / Image RIGHT) -->
-    <article id="workshop" class="rv-row rv-row-flip">
+    <!-- 02: Workshop (Image LEFT / Text RIGHT) -->
+    <article id="workshop" class="rv-row">
       <div class="rv-row-media">
         <img src="assets/workshop-window-tilted.jpg" alt="Runvil Workshop Rust desktop IDE in a tilted dark-glass window">
       </div>
@@ -1389,13 +1389,37 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
       </div>
     </article>
 
-    <!-- 03: Nexus (Image LEFT / Text RIGHT) -->
+    <!-- 03: TeachPad (Text LEFT / Image RIGHT) -->
+    <article id="teachpad" class="rv-row rv-row-flip">
+      <div class="rv-row-media">
+        <img src="assets/teachpad-ipad-tilted.jpg" alt="TeachPad interactive lesson and AI tutor in a tilted horizontal iPad">
+      </div>
+      <div class="rv-row-copy">
+        <div class="rv-row-kicker mono">03 &middot; INTERACTIVE LEARNING</div>
+        <h3>TeachPad</h3>
+        <p class="rv-row-lead">
+          A living textbook with a personal AI tutor beside every page. Load self-contained lesson packs and learn any subject at your own pace.
+        </p>
+        <ul class="rv-bullets">
+          <li><strong>Self-contained <code class="mono accent-code">.teachpad</code> packs</strong> - signed, offline-ready lesson archives with field guides, interactive hunts, and multi-form exams.</li>
+          <li><strong>Tutor beside the page</strong> - ask questions about the exact section in view and get concise, grounded feedback without leaking answer keys.</li>
+          <li><strong>Talk through lessons</strong> - on-device speech-to-text lets you dictate questions naturally while keeping audio private on your machine.</li>
+        </ul>
+        <div class="rv-row-meta mono">
+          <span class="rv-tag rv-tag-amb">Lesson packs</span>
+          <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
+          <span class="rv-included-pill">Included in Runvil Suite</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- 04: Nexus (Image LEFT / Text RIGHT) -->
     <article id="nexus" class="rv-row">
       <div class="rv-row-media">
         <img src="assets/nexus-window-tilted.jpg" alt="Runvil Nexus team collaboration server in a tilted dark-glass window">
       </div>
       <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">03 &middot; TEAM COLLABORATION SERVER</div>
+        <div class="rv-row-kicker mono">04 &middot; TEAM COLLABORATION SERVER</div>
         <h3>Runvil Nexus</h3>
         <p class="rv-row-lead">
           Share the plan before you write the code. A cloud or self-hosted server that turns individual research and review into reusable team judgment.
@@ -1411,30 +1435,6 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         </div>
         <div class="rv-nexus-actions">
           <a class="rv-btn rv-btn-ghost" href="https://77.113.97.90/">Visit Runvil Nexus &rarr;</a>
-        </div>
-      </div>
-    </article>
-
-    <!-- 04: TeachPad (Text LEFT / Image RIGHT) -->
-    <article id="teachpad" class="rv-row rv-row-flip">
-      <div class="rv-row-media">
-        <img src="assets/teachpad-ipad-tilted.jpg" alt="TeachPad interactive lesson and AI tutor in a tilted horizontal iPad">
-      </div>
-      <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">04 &middot; INTERACTIVE LEARNING</div>
-        <h3>TeachPad</h3>
-        <p class="rv-row-lead">
-          A living textbook with a personal AI tutor beside every page. Load self-contained lesson packs and learn any subject at your own pace.
-        </p>
-        <ul class="rv-bullets">
-          <li><strong>Self-contained <code class="mono accent-code">.teachpad</code> packs</strong> - signed, offline-ready lesson archives with field guides, interactive hunts, and multi-form exams.</li>
-          <li><strong>Tutor beside the page</strong> - ask questions about the exact section in view and get concise, grounded feedback without leaking answer keys.</li>
-          <li><strong>Talk through lessons</strong> - on-device speech-to-text lets you dictate questions naturally while keeping audio private on your machine.</li>
-        </ul>
-        <div class="rv-row-meta mono">
-          <span class="rv-tag rv-tag-amb">Lesson packs</span>
-          <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
-          <span class="rv-included-pill">Included in Runvil Suite</span>
         </div>
       </div>
     </article>

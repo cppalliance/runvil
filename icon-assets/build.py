@@ -182,6 +182,9 @@ def make_desert_tile(size: int, rounded: bool = True) -> Image.Image:
 
 
 def make_runvil_frame(size: int, runner_im: Image.Image, small_im: Image.Image) -> Image.Image:
+    hand_16 = HERE / "runvil-16.png"
+    if size == 16 and hand_16.is_file():
+        return Image.open(hand_16).convert("RGBA")
     tile = make_desert_tile(size, rounded=True)
     mascot_src = small_im if size <= 24 else runner_im
     scale_ratio = 0.88 if size <= 24 else 0.90

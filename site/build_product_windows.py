@@ -211,7 +211,7 @@ def main():
     ]
     for args in jobs:
         build_tilted_window(*args)
-    build_tilted_ipad(ASSETS / "teachpad-window-winter.jpg", ASSETS / "teachpad-ipad-tilted.jpg", tilt="left")
+    build_tilted_ipad(ASSETS / "teachpad-window-winter.jpg", ASSETS / "teachpad-ipad-tilted.jpg", tilt="right")
 
 
 if __name__ == "__main__":
