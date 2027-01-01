@@ -8,12 +8,12 @@ use suite_payload::{
 };
 use tempfile::TempDir;
 
-use crate::launchers::{create_linux_desktop_entries, format_desktop_exec};
+use crate::launchers::{create_linux_desktop_entries, format_desktop_exec, remove_launchers};
 use crate::path_env::{add_unix_user_path, remove_unix_user_path};
 use crate::{
-    CommandOutput, CommandRunner, EngineEvent, InstallRequest, ProgressSink, SilentProgressSink,
-    UninstallRequest, UpgradeBlockReason, UpgradeResolution, install, read_installed_manifest,
-    resolve_components, uninstall,
+    CommandOutput, CommandRunner, EngineEvent, InstallRequest, InstalledManifest, ProgressSink,
+    SilentProgressSink, UninstallRequest, UpgradeBlockReason, UpgradeResolution, install,
+    read_installed_manifest, resolve_components, uninstall,
 };
 
 #[derive(Default)]
@@ -389,4 +389,127 @@ fn upgrade_prunes_obsolete_files_and_uninstall_reports_locked_files() {
     assert!(err.to_string().contains("failed to remove"), "{err}");
     let preserved = read_installed_manifest(&target).expect("manifest preserved on failure");
     assert_eq!(preserved.files, vec![locked_rel]);
+}
+
+#[test]
+fn uninstall_with_empty_uninstaller_rel_preserves_unrelated_files_in_target_dir() {
+    let dir = TempDir::new().expect("tempdir");
+    let target = dir.path().join("custom-folder");
+    fs::create_dir_all(target.join("bin")).expect("mkdir bin");
+    let recorded = target.join("bin").join("extra.bin");
+    fs::write(&recorded, b"installed-file").expect("write recorded");
+    let unrelated = target.join("my-personal-notes.txt");
+    fs::write(&unrelated, b"do-not-delete").expect("write unrelated");
+
+    let manifest = InstalledManifest {
+        schema_version: 1,
+        version: "0.3.1".to_owned(),
+        nightly: false,
+        install_dir: target.to_string_lossy().into_owned(),
+        components: vec![ComponentId::Agent],
+        installed_bytes: 14,
+        files: vec!["bin/extra.bin".to_owned()],
+        launchers: Vec::new(),
+        uninstaller_rel: String::new(),
+    };
+    crate::install::write_install_manifest(&target, &manifest).expect("write manifest");
+
+    let stub = dir.path().join("external-installer");
+    fs::write(&stub, b"stub").expect("write stub");
+    let mut runner = FakeRunner::default();
+    let mut sink = SilentProgressSink;
+    uninstall(
+        &UninstallRequest {
+            target_dir: target.clone(),
+            current_exe: stub,
+            skip_path_update: true,
+            skip_os_registration: true,
+        },
+        &mut runner,
+        &mut sink,
+    )
+    .expect("uninstall succeeds");
+
+    assert!(!recorded.exists());
+    assert_eq!(
+        fs::read(&unrelated).expect("unrelated kept"),
+        b"do-not-delete"
+    );
+}
+
+#[test]
+fn no_register_upgrade_preserves_launchers_and_failed_launcher_removal_retains_entry() {
+    let dir = TempDir::new().expect("tempdir");
+    let (stub, payload_file, _bin_name) = build_multi_component_payload(&dir);
+    let reader = open_file(&payload_file).expect("open");
+    let target = dir.path().join("install-root");
+    let mut runner = FakeRunner::default();
+    let mut sink = SilentProgressSink;
+
+    let mut initial = install(
+        &reader,
+        &InstallRequest {
+            target_dir: target.clone(),
+            components: vec![ComponentId::Agent],
+            current_exe: stub.clone(),
+            skip_path_update: true,
+            skip_os_registration: true,
+            skip_service_install: true,
+        },
+        &mut runner,
+        &mut sink,
+    )
+    .expect("initial install");
+
+    let launcher_file = dir.path().join("workshop.desktop");
+    fs::write(&launcher_file, "[Desktop Entry]\n").expect("write launcher");
+    let launcher_str = launcher_file.to_string_lossy().into_owned();
+    initial.launchers = vec![launcher_str.clone()];
+    crate::install::write_install_manifest(&target, &initial).expect("seed launcher");
+
+    // Upgrading with skip_os_registration keeps existing launchers intact in disk and manifest.
+    let upgraded = install(
+        &reader,
+        &InstallRequest {
+            target_dir: target.clone(),
+            components: vec![ComponentId::Agent],
+            current_exe: stub.clone(),
+            skip_path_update: true,
+            skip_os_registration: true,
+            skip_service_install: true,
+        },
+        &mut runner,
+        &mut sink,
+    )
+    .expect("no-register upgrade");
+    assert!(launcher_file.is_file());
+    assert_eq!(upgraded.launchers, vec![launcher_str.clone()]);
+
+    // When a launcher cannot be deleted (simulated by a non-empty directory),
+    // remove_launchers retains it and uninstall preserves it in the manifest.
+    let stuck_dir = dir.path().join("stuck.desktop");
+    fs::create_dir_all(stuck_dir.join("nested")).expect("mkdir stuck");
+    let stuck_str = stuck_dir.to_string_lossy().into_owned();
+    let retained = remove_launchers(&[launcher_str, stuck_str.clone()]);
+    assert!(!launcher_file.exists());
+    assert_eq!(retained, vec![stuck_str.clone()]);
+
+    let mut with_stuck = read_installed_manifest(&target).expect("read manifest");
+    with_stuck.launchers = vec![stuck_str.clone()];
+    crate::install::write_install_manifest(&target, &with_stuck).expect("write stuck manifest");
+
+    let err = uninstall(
+        &UninstallRequest {
+            target_dir: target.clone(),
+            current_exe: stub,
+            skip_path_update: true,
+            skip_os_registration: true,
+        },
+        &mut runner,
+        &mut sink,
+    )
+    .expect_err("uninstall must fail when launcher removal fails");
+    assert!(err.to_string().contains("failed to remove"), "{err}");
+    let preserved = read_installed_manifest(&target).expect("manifest preserved");
+    assert_eq!(preserved.launchers, vec![stuck_str]);
 }

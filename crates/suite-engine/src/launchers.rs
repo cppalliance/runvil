@@ -51,17 +51,27 @@ pub(crate) fn create_launchers(
     }
 }
 
-/// Removes previously recorded launcher files and empty parent shortcut folders.
-pub(crate) fn remove_launchers(launchers: &[String]) {
+/// Removes previously recorded launcher files and empty parent shortcut folders,
+/// returning any launcher paths that could not be deleted.
+pub(crate) fn remove_launchers(launchers: &[String]) -> Vec<String> {
+    let mut remaining = Vec::new();
     for item in launchers {
         let path = PathBuf::from(item);
-        let _ = std::fs::remove_file(&path);
+        match std::fs::remove_file(&path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => {
+                remaining.push(item.clone());
+                continue;
+            }
+        }
         if let Some(parent) = path.parent()
             && parent.file_name().is_some_and(|name| name == "Runvil")
         {
             let _ = std::fs::remove_dir(parent);
         }
     }
+    remaining
 }
 
 /// Installs the payload-free uninstaller stub into `target_dir` and returns its

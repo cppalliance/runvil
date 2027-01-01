@@ -34,8 +34,8 @@ pub fn uninstall(
     });
 
     stop_running_apps_and_service(&runvil_bin, &request.target_dir, runner, sink)?;
-    clean_path_and_launchers(request, &bin_dir, &manifest, runner, sink);
-    remove_files_and_registration(request, &manifest, sink)
+    let remaining_launchers = clean_path_and_launchers(request, &bin_dir, &manifest, runner, sink);
+    remove_files_and_registration(request, &manifest, &remaining_launchers, sink)
 }
 
 fn stop_running_apps_and_service(
@@ -100,7 +100,7 @@ fn clean_path_and_launchers(
     manifest: &InstalledManifest,
     runner: &mut impl CommandRunner,
     sink: &mut impl ProgressSink,
-) {
+) -> Vec<String> {
     emit_step(
         sink,
         2,
@@ -112,12 +112,13 @@ fn clean_path_and_launchers(
     if !request.skip_path_update {
         let _ = remove_from_user_path(bin_dir, runner);
     }
-    remove_launchers(&manifest.launchers);
+    let remaining_launchers = remove_launchers(&manifest.launchers);
+    let removed_count = manifest
+        .launchers
+        .len()
+        .saturating_sub(remaining_launchers.len());
     sink.emit(EngineEvent::Log {
-        line: format!(
-            "removed {} launcher(s) and cleaned PATH",
-            manifest.launchers.len()
-        ),
+        line: format!("removed {removed_count} launcher(s) and cleaned PATH"),
     });
     emit_step(
         sink,
@@ -127,11 +128,13 @@ fn clean_path_and_launchers(
         "User profile untouched",
         68,
     );
+    remaining_launchers
 }
 
 fn remove_files_and_registration(
     request: &UninstallRequest,
     manifest: &InstalledManifest,
+    remaining_launchers: &[String],
     sink: &mut impl ProgressSink,
 ) -> Result<(), EngineError> {
     emit_step(
@@ -142,15 +145,18 @@ fn remove_files_and_registration(
         &request.target_dir.to_string_lossy(),
         80,
     );
-    let (remaining_files, errors) =
+    let (remaining_files, mut errors) =
         remove_files_and_prune_dirs(&request.target_dir, &manifest.files);
+    for launcher in remaining_launchers {
+        errors.push(format!("launcher {launcher}: could not remove"));
+    }
     if !errors.is_empty() {
         let mut updated = manifest.clone();
         updated.files = remaining_files;
-        updated.launchers.clear();
+        updated.launchers = remaining_launchers.to_vec();
         let _ = write_install_manifest(&request.target_dir, &updated);
         return Err(EngineError::new(format!(
-            "failed to remove {} installed file(s); close any process using them and retry ({})",
+            "failed to remove {} installed item(s); close any process using them and retry ({})",
             errors.len(),
             errors.join("; ")
         )));
@@ -234,17 +240,21 @@ pub(crate) fn remove_files_and_prune_dirs(
 }
 
 fn cleanup_stub_and_root(target_dir: &Path, uninstaller_rel: &str, current_exe: &Path) {
-    let stub_path = target_dir.join(uninstaller_rel);
-    let running_from_stub =
-        same_path(&stub_path, current_exe) || current_exe.starts_with(&stub_path);
-    if !running_from_stub || cfg!(unix) {
-        if stub_path.is_dir() {
-            let _ = fs::remove_dir_all(&stub_path);
-        } else {
-            let _ = fs::remove_file(&stub_path);
+    if !uninstaller_rel.is_empty() {
+        let stub_path = target_dir.join(uninstaller_rel);
+        if !same_path(&stub_path, target_dir) {
+            let running_from_stub =
+                same_path(&stub_path, current_exe) || current_exe.starts_with(&stub_path);
+            if !running_from_stub || cfg!(unix) {
+                if stub_path.is_dir() {
+                    let _ = fs::remove_dir_all(&stub_path);
+                } else {
+                    let _ = fs::remove_file(&stub_path);
+                }
+            }
         }
-        let _ = fs::remove_dir(target_dir);
     }
+    let _ = fs::remove_dir(target_dir);
 }
 
 /// On Windows, spawns a detached `cmd.exe` command that deletes the running

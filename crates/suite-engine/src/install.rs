@@ -99,10 +99,14 @@ pub fn install(
         sink,
     )?;
 
-    let launchers = register_launchers(request, &selected, runner, sink)?;
-    prune_obsolete_launchers(&previous_launchers, &launchers);
-    installed.launchers = launchers;
-    write_install_manifest(&request.target_dir, &installed)?;
+    update_launchers(
+        request,
+        &selected,
+        &previous_launchers,
+        &mut installed,
+        runner,
+        sink,
+    )?;
 
     finalize_install(
         payload,
@@ -294,16 +298,47 @@ fn prune_obsolete_files(
     write_install_manifest(target_dir, installed)
 }
 
-fn prune_obsolete_launchers(previous_launchers: &[String], current_launchers: &[String]) {
+fn prune_obsolete_launchers(
+    previous_launchers: &[String],
+    current_launchers: &[String],
+) -> Vec<String> {
     let current_set: BTreeSet<&str> = current_launchers.iter().map(String::as_str).collect();
     let obsolete: Vec<String> = previous_launchers
         .iter()
         .filter(|item| !current_set.contains(item.as_str()))
         .cloned()
         .collect();
-    if !obsolete.is_empty() {
-        remove_launchers(&obsolete);
+    if obsolete.is_empty() {
+        Vec::new()
+    } else {
+        remove_launchers(&obsolete)
     }
+}
+
+fn update_launchers(
+    request: &InstallRequest,
+    selected: &[ComponentId],
+    previous_launchers: &[String],
+    installed: &mut InstalledManifest,
+    runner: &mut impl CommandRunner,
+    sink: &mut impl ProgressSink,
+) -> Result<(), EngineError> {
+    if request.skip_os_registration {
+        emit_step(
+            sink,
+            3,
+            "done",
+            "Application launchers unchanged",
+            "Skipped OS registration",
+            88,
+        );
+        return Ok(());
+    }
+    let mut launchers = register_launchers(request, selected, runner, sink)?;
+    let retained = prune_obsolete_launchers(previous_launchers, &launchers);
+    launchers.extend(retained);
+    installed.launchers = launchers;
+    write_install_manifest(&request.target_dir, installed)
 }
 
 fn register_launchers(
@@ -320,11 +355,7 @@ fn register_launchers(
         "Shortcuts & desktop entries",
         82,
     );
-    let launchers = if request.skip_os_registration {
-        Vec::new()
-    } else {
-        create_launchers(&request.target_dir, selected, runner)?
-    };
+    let launchers = create_launchers(&request.target_dir, selected, runner)?;
     sink.emit(EngineEvent::Log {
         line: format!("registered {} application launcher(s)", launchers.len()),
     });
