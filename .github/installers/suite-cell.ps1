@@ -42,6 +42,8 @@ $daemonProc = $null
 $httpProc = $null
 $origRunDir = $env:RUNVIL_RUN_DIR
 $origBaseUrl = $env:RUNVIL_RELEASES_BASE_URL
+$origSkipServiceInstall = $env:RUNVIL_SKIP_SERVICE_INSTALL
+$hasOnnxRuntime = if ($env:HAS_ONNX_RUNTIME) { $env:HAS_ONNX_RUNTIME } else { '1' }
 
 function Invoke-Ifw([string]$ExePath, [string[]]$Arguments, [string]$LogFile) {
     Write-Host "suite-cell: running $ExePath $($Arguments -join ' ')"
@@ -60,7 +62,7 @@ function Invoke-Ifw([string]$ExePath, [string[]]$Arguments, [string]$LogFile) {
     }
 }
 
-function Assert-BinaryExit([string]$ExePath, [string[]]$Arguments, [int]$ExpectedExit, [string]$Label) {
+function Invoke-BinaryExit([string]$ExePath, [string[]]$Arguments, [int]$ExpectedExit, [string]$Label) {
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
@@ -72,11 +74,17 @@ function Assert-BinaryExit([string]$ExePath, [string[]]$Arguments, [int]$Expecte
     if ($code -ne $ExpectedExit) {
         Fail "$Label exited with $code (expected $ExpectedExit): $output"
     }
+    return $output
+}
+
+function Assert-BinaryExit([string]$ExePath, [string[]]$Arguments, [int]$ExpectedExit, [string]$Label) {
+    $output = Invoke-BinaryExit $ExePath $Arguments $ExpectedExit $Label
     Write-Host "suite-cell: $Label ok ($output)"
 }
 
 try {
     # 1. Silent Qt IFW install into isolated temp root.
+    $env:RUNVIL_SKIP_SERVICE_INSTALL = '1'
     Invoke-Ifw $Installer @(
         '--accept-licenses',
         '--default-answer',
@@ -85,7 +93,7 @@ try {
         'install'
     ) (Join-Path $logs 'install.log')
 
-    # 2. Assert expected binaries, Start Menu shortcuts, and zero speech files.
+    # 2. Assert expected binaries, ONNX Runtime bundle, Start Menu shortcuts, and zero speech files.
     $binDir = Join-Path $cellRoot 'bin'
     $expectedBins = @(
         'runvil.exe',
@@ -101,6 +109,19 @@ try {
         }
         if ((Get-Item -LiteralPath $path).Length -le 0) {
             Fail "installed binary is empty: $path"
+        }
+    }
+
+    if ($hasOnnxRuntime -eq '1') {
+        $runtimeDir = Join-Path $binDir 'runvil-runtime'
+        foreach ($rtFile in @('onnxruntime.dll', 'onnxruntime-LICENSE', 'onnxruntime-ThirdPartyNotices.txt')) {
+            $rtPath = Join-Path $runtimeDir $rtFile
+            if (-not (Test-Path -LiteralPath $rtPath -PathType Leaf)) {
+                Fail "missing ONNX Runtime file: $rtPath"
+            }
+            if ((Get-Item -LiteralPath $rtPath).Length -le 0) {
+                Fail "ONNX Runtime file is empty: $rtPath"
+            }
         }
     }
 
@@ -130,8 +151,15 @@ try {
     Assert-BinaryExit $workshopExe @('--version') 0 'rv-workshop --version'
     Assert-BinaryExit $assistantExe @('--version') 0 'rv-assistant --version'
 
-    # 4. Live upgrade test while `runvil serve` is running from installed bin/.
+    # Bare `runvil` (zero args) prints the onboarding card before the daemon starts.
     $env:RUNVIL_RUN_DIR = $runDir
+    $stoppedCard = Invoke-BinaryExit $runvilExe @() 0 'runvil onboarding (stopped)'
+    if (-not $stoppedCard.Contains('# Runvil ') -or -not $stoppedCard.Contains('## Daemon status') -or -not $stoppedCard.Contains('No local') -or -not $stoppedCard.Contains('### Connect over MCP')) {
+        Fail "bare runvil (stopped) onboarding card missing expected sections: $stoppedCard"
+    }
+    Write-Host "suite-cell: runvil onboarding (stopped) ok"
+
+    # 4. Live upgrade test while `runvil serve` is running from installed bin/.
     $daemonStdout = Join-Path $logs 'daemon.stdout.log'
     $daemonStderr = Join-Path $logs 'daemon.stderr.log'
     $daemonProc = Start-Process -FilePath $runvilExe -ArgumentList @('serve', '--port', '0', '--no-keyring') `
@@ -155,6 +183,21 @@ try {
         Fail "runvil serve never wrote $daemonJson within 30 seconds"
     }
     Write-Host "suite-cell: runvil serve is live (pid $($daemonProc.Id))"
+
+    $daemonInfo = Get-Content -LiteralPath $daemonJson -Raw | ConvertFrom-Json
+    $daemonPort = [string]$daemonInfo.port
+    $daemonToken = [string]$daemonInfo.token
+    if (-not $daemonPort -or -not $daemonToken) {
+        Fail "daemon.json missing port or token: $daemonJson"
+    }
+    $liveCard = Invoke-BinaryExit $runvilExe @() 0 'runvil onboarding (running)'
+    if (-not $liveCard.Contains("http://127.0.0.1:$daemonPort") -or -not $liveCard.Contains('### Connect over MCP')) {
+        Fail "bare runvil (running) onboarding card missing daemon URL http://127.0.0.1:${daemonPort} or MCP section: $liveCard"
+    }
+    if ($liveCard.Contains($daemonToken)) {
+        Fail "bare runvil (running) onboarding card leaked daemon bearer token"
+    }
+    Write-Host "suite-cell: runvil onboarding (running) ok"
 
     $downloadDir = Join-Path $httpRoot 'download\v0.0.1-test'
     New-Item -ItemType Directory -Force -Path $downloadDir | Out-Null
@@ -264,6 +307,7 @@ server.serve_forever()
     }
     $env:RUNVIL_RUN_DIR = $origRunDir
     $env:RUNVIL_RELEASES_BASE_URL = $origBaseUrl
+    $env:RUNVIL_SKIP_SERVICE_INSTALL = $origSkipServiceInstall
     Remove-Item -LiteralPath $sentinel -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $cellTmp -Recurse -Force -ErrorAction SilentlyContinue
 }

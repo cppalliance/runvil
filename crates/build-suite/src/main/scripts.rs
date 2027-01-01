@@ -42,10 +42,9 @@ impl DesktopApp {
         }
     }
 
-    pub(crate) fn dependency(self) -> Option<&'static str> {
+    pub(crate) fn dependency(self) -> &'static str {
         match self {
-            Self::Workshop | Self::Assistant => Some("com.runvil.agent"),
-            Self::TeachPad => None,
+            Self::Workshop | Self::Assistant | Self::TeachPad => "com.runvil.agent",
         }
     }
 
@@ -240,6 +239,7 @@ Component.prototype.createOperations = function () {{\n\
     var tempDir = {temp_expr};\n\
     var stateFile = tempDir.replace(/\\\\/g, \"/\") + \"/runvil-upgrade-state.json\";\n\
     var isUpgrade = (installer.isInstaller() || installer.isUpdater()) && installer.fileExists(runvilBin);\n\
+    installer.setValue(\"runvilIsUpgrade\", isUpgrade ? \"1\" : \"0\");\n\
 \n\
     if (isUpgrade && !prepareUpgrade(target, runvilBin, stateFile)) {{\n\
         return;\n\
@@ -263,6 +263,38 @@ Component.prototype.createOperations = function () {{\n\
             \"UNDOEXECUTE\",\n\
             runvilBin, \"service\", \"uninstall\"\n\
         );\n\
+    }}\n\
+}};\n"
+    )
+}
+
+pub(crate) fn agent_service_installscript_qs(platform: Platform) -> String {
+    let bin_name = if platform.is_windows() {
+        "runvil.exe"
+    } else {
+        "runvil"
+    };
+    let ops = if platform.is_windows() || platform.is_macos() {
+        "        component.addOperation(\n\
+            \"Execute\",\n\
+            runvilBin, \"service\", \"install\",\n\
+            \"UNDOEXECUTE\",\n\
+            runvilBin, \"service\", \"uninstall\"\n\
+        );"
+    } else {
+        LINUX_SERVICE_OPS_JS
+    };
+    format!(
+        "function Component() {{}}\n\
+\n\
+Component.prototype.createOperations = function () {{\n\
+    component.createOperations();\n\
+    if (installer.isInstaller()\n\
+        && installer.value(\"runvilIsUpgrade\") !== \"1\"\n\
+        && installer.environmentVariable(\"RUNVIL_SKIP_SERVICE_INSTALL\") !== \"1\") {{\n\
+        var target = installer.value(\"TargetDir\");\n\
+        var runvilBin = target + \"/bin/{bin_name}\";\n\
+{ops}\n\
     }}\n\
 }};\n"
     )
@@ -447,3 +479,18 @@ const UNIX_PATH_OPS_JS: &str = r#"    if (systemInfo.kernelType === "darwin" || 
             "/bin/sh", "-c", removeUnixPath, "runvil-path"
         );
     }"#;
+
+const LINUX_SERVICE_OPS_JS: &str = r#"        var installLinuxService =
+            "if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then " +
+            "\"$1\" service install; " +
+            "else echo \"runvil: systemd --user unavailable; daemon will auto-start on demand\"; fi";
+        var uninstallLinuxService =
+            "if [ -x \"$1\" ]; then " +
+            "\"$1\" service uninstall >/dev/null 2>&1 || true; " +
+            "fi";
+        component.addOperation(
+            "Execute",
+            "/bin/sh", "-c", installLinuxService, "runvil-service", runvilBin,
+            "UNDOEXECUTE",
+            "/bin/sh", "-c", uninstallLinuxService, "runvil-service", runvilBin
+        );"#;

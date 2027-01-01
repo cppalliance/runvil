@@ -8,8 +8,8 @@ use super::args::{Platform, SuiteRequest};
 use super::ifw::{self, Ifw};
 use super::runner::run_checked;
 use super::scripts::{
-    DesktopApp, PackageMeta, agent_installscript_qs, config_xml, controller_qs,
-    desktop_app_installscript_qs, installer_title, package_xml,
+    DesktopApp, PackageMeta, agent_installscript_qs, agent_service_installscript_qs, config_xml,
+    controller_qs, desktop_app_installscript_qs, installer_title, package_xml,
 };
 use super::{CommandRunner, CommandSpec, OutputMode, SuiteEnvironment};
 
@@ -54,6 +54,7 @@ pub(crate) fn build_suite(
 
     stage_config(request, environment, &icons_dir, stage)?;
     stage_agent(request, environment, &assets, stage, runner)?;
+    stage_agent_service(request, environment, stage)?;
     for app in [
         DesktopApp::Workshop,
         DesktopApp::Assistant,
@@ -169,6 +170,31 @@ fn stage_agent(
     )
 }
 
+fn stage_agent_service(
+    request: &SuiteRequest,
+    environment: &SuiteEnvironment,
+    stage: &Path,
+) -> Result<(), String> {
+    let script = agent_service_installscript_qs(request.platform);
+    let meta = PackageMeta {
+        display_name: "Runvil Background Service",
+        description: "Start the local Runvil daemon automatically at login.",
+        version: &request.version,
+        release_date: &environment.release_date,
+        priority: 450,
+        dependency: Some("com.runvil.agent"),
+        has_script: true,
+    };
+    let _data_dir = write_package_meta(
+        &environment.workspace_root.join("LICENSE"),
+        &stage.join("packages"),
+        "com.runvil.agent.service",
+        &meta,
+        Some(&script),
+    )?;
+    Ok(())
+}
+
 fn stage_desktop_app(
     request: &SuiteRequest,
     environment: &SuiteEnvironment,
@@ -198,7 +224,7 @@ fn stage_desktop_app(
         version: &request.version,
         release_date: &environment.release_date,
         priority: app.priority(),
-        dependency: app.dependency(),
+        dependency: Some(app.dependency()),
         has_script: script.is_some(),
     };
     let data_dir = write_package_meta(

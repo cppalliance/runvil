@@ -4,7 +4,8 @@ param(
     [string]$Target = $(if ($env:RUNVIL_TARGET) { $env:RUNVIL_TARGET } else { "" }),
     [switch]$NoModifyPath,
     [switch]$Nightly,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$InstallService
 )
 
 $OrigErrorActionPreference = $ErrorActionPreference
@@ -18,6 +19,7 @@ try {
     $UseNightly = $Nightly.IsPresent -or ($env:RUNVIL_NIGHTLY -eq "1")
     $UseForce = $Force.IsPresent -or ($env:RUNVIL_FORCE -eq "1")
     $EffectiveNoModifyPath = $NoModifyPath.IsPresent -or ($env:RUNVIL_NO_MODIFY_PATH -eq "1")
+    $EffectiveInstallService = $InstallService.IsPresent -or ($env:RUNVIL_INSTALL_SERVICE -eq "1")
     $SkipServiceUpgrade = ($env:RUNVIL_SKIP_SERVICE_UPGRADE -eq "1")
 
     if ($InstallDir.Contains(";") -or $InstallDir -match '[\r\n]') {
@@ -385,6 +387,20 @@ try {
         }
     }
 
+    if (-not $RanPrepareUpgrade -and $EffectiveInstallService) {
+        $PrevEAP = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            & $DestExe service install
+            $ServiceInstallExit = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $PrevEAP
+        }
+        if ($ServiceInstallExit -ne 0) {
+            throw "runvil service install failed with exit code $ServiceInstallExit"
+        }
+    }
+
     if (-not $EffectiveNoModifyPath) {
         $NormalizedInstallDir = $InstallDir.TrimEnd('\')
         $RegKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment", $true)
@@ -480,6 +496,8 @@ public static class RunvilNativeMethods {
             }
         } catch {}
     }
+
+    Write-Host "Run 'runvil' to see connection status and MCP setup, or 'runvil login' to configure API keys."
 } finally {
     if ($TempDir) {
         Remove-Item -LiteralPath $TempDir -Recurse -Force -ErrorAction SilentlyContinue

@@ -5,6 +5,7 @@ REPO="cppalliance/runvil"
 NIGHTLY="${RUNVIL_NIGHTLY:-0}"
 USE_FORCE="${RUNVIL_FORCE:-0}"
 SKIP_SERVICE_UPGRADE="${RUNVIL_SKIP_SERVICE_UPGRADE:-0}"
+INSTALL_SERVICE="${RUNVIL_INSTALL_SERVICE:-0}"
 VERSION="${RUNVIL_AGENT_VERSION:-latest}"
 if [ "$NIGHTLY" = "1" ] && [ "$VERSION" = "latest" ]; then
   VERSION="suite-nightly"
@@ -435,6 +436,15 @@ if [ "$RAN_PREPARE_UPGRADE" = "1" ] && [ -f "$STATE_FILE" ]; then
   fi
 fi
 
+if [ "$RAN_PREPARE_UPGRADE" = "0" ] && [ "$INSTALL_SERVICE" = "1" ]; then
+  SERVICE_INSTALL_EXIT=0
+  "$DEST" service install || SERVICE_INSTALL_EXIT=$?
+  if [ "$SERVICE_INSTALL_EXIT" -ne 0 ]; then
+    printf '%s\n' "runvil service install failed with exit code ${SERVICE_INSTALL_EXIT}" >&2
+    exit "$SERVICE_INSTALL_EXIT"
+  fi
+fi
+
 printf '%s\n' "Installed runvil to ${DEST}"
 
 resolve_profile_target() {
@@ -611,3 +621,5 @@ if [ "$NO_MODIFY_PATH" != "1" ]; then
     fi
   fi
 fi
+
+printf '%s\n' "Run 'runvil' to see connection status and MCP setup, or 'runvil login' to configure API keys."

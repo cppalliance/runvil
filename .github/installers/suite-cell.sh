@@ -9,8 +9,9 @@
 #
 # Usage: suite-cell.sh <installer> <cli-archive> <install-sh>
 # Environment:
-#   HAS_TEACHPAD  1 if TeachPad is expected on this platform (default: 1)
-#   CELL_LOGS     directory for logs (default: a new temporary directory)
+#   HAS_TEACHPAD      1 if TeachPad is expected on this platform (default: 1)
+#   HAS_ONNX_RUNTIME  1 if bundled ONNX Runtime is expected in bin/runvil-runtime/ (default: 0)
+#   CELL_LOGS         directory for logs (default: a new temporary directory)
 set -eu
 
 fail() {
@@ -23,6 +24,7 @@ INSTALLER="$1"
 CLI_ARCHIVE="$2"
 INSTALL_SCRIPT="$3"
 HAS_TEACHPAD="${HAS_TEACHPAD:-1}"
+HAS_ONNX_RUNTIME="${HAS_ONNX_RUNTIME:-0}"
 
 [ -f "$INSTALLER" ] || fail "installer not found: $INSTALLER"
 [ -f "$CLI_ARCHIVE" ] || fail "CLI archive not found: $CLI_ARCHIVE"
@@ -55,6 +57,7 @@ mkdir -p "$CELL_HOME" "$RUN_DIR" "$HTTP_ROOT"
 
 export HOME="$CELL_HOME"
 export XDG_DATA_HOME="${CELL_HOME}/.local/share"
+export RUNVIL_SKIP_SERVICE_INSTALL=1
 
 DMG_MOUNT=""
 DAEMON_PID=""
@@ -128,6 +131,20 @@ SANDBOX_BIN="${BIN_DIR}/terminal-sandbox"
 [ -x "$RUNVIL_BIN" ] || fail "missing executable: $RUNVIL_BIN"
 [ -x "$SANDBOX_BIN" ] || fail "missing executable: $SANDBOX_BIN"
 
+if [ "$HAS_ONNX_RUNTIME" = "1" ]; then
+  if [ "$SYSTEM" = "Darwin" ]; then
+    ONNX_LIB="libonnxruntime.dylib"
+  else
+    ONNX_LIB="libonnxruntime.so"
+  fi
+  RUNTIME_DIR="${BIN_DIR}/runvil-runtime"
+  for rt_file in "$ONNX_LIB" onnxruntime-LICENSE onnxruntime-ThirdPartyNotices.txt; do
+    rt_path="${RUNTIME_DIR}/${rt_file}"
+    [ -f "$rt_path" ] && [ ! -L "$rt_path" ] || fail "missing regular ONNX Runtime file: $rt_path"
+    [ -s "$rt_path" ] || fail "ONNX Runtime file is empty: $rt_path"
+  done
+fi
+
 if [ "$SYSTEM" = "Darwin" ]; then
   WORKSHOP_BIN="${CELL_ROOT}/Runvil Workshop.app/Contents/MacOS/rv-workshop"
   ASSISTANT_BIN="${CELL_ROOT}/Runvil Assistant.app/Contents/MacOS/rv-assistant"
@@ -174,6 +191,13 @@ assert_exit 125 "terminal-sandbox launch guard" "$SANDBOX_BIN"
 assert_exit 0 "rv-workshop --version" env APPIMAGE_EXTRACT_AND_RUN=1 "$WORKSHOP_BIN" --version
 assert_exit 0 "rv-assistant --version" env APPIMAGE_EXTRACT_AND_RUN=1 "$ASSISTANT_BIN" --version
 
+STOPPED_CARD="$(RUNVIL_RUN_DIR="$RUN_DIR" "$RUNVIL_BIN" 2>&1)" || fail "bare runvil (stopped) exited non-zero: $STOPPED_CARD"
+case "$STOPPED_CARD" in
+  *"# Runvil "*"## Daemon status"*"No local"*"### Connect over MCP"*) ;;
+  *) fail "bare runvil (stopped) onboarding card missing expected sections: $STOPPED_CARD" ;;
+esac
+printf '%s\n' "suite-cell: runvil onboarding (stopped) ok"
+
 # 4. Live upgrade test while `runvil serve` is running from installed bin/.
 RUNVIL_RUN_DIR="$RUN_DIR" "$RUNVIL_BIN" serve --port 0 --no-keyring \
   >"${LOGS}/daemon.stdout.log" 2>"${LOGS}/daemon.stderr.log" &
@@ -196,6 +220,20 @@ while [ "$i" -lt 60 ]; do
 done
 [ "$READY" = "1" ] || fail "runvil serve never wrote $DAEMON_JSON"
 printf '%s\n' "suite-cell: runvil serve is live (pid $DAEMON_PID)"
+
+DAEMON_PORT="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["port"])' "$DAEMON_JSON")"
+DAEMON_TOKEN="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["token"])' "$DAEMON_JSON")"
+[ -n "$DAEMON_PORT" ] && [ -n "$DAEMON_TOKEN" ] || fail "daemon.json missing port or token: $DAEMON_JSON"
+
+LIVE_CARD="$(RUNVIL_RUN_DIR="$RUN_DIR" "$RUNVIL_BIN" 2>&1)" || fail "bare runvil (running) exited non-zero: $LIVE_CARD"
+case "$LIVE_CARD" in
+  *"http://127.0.0.1:${DAEMON_PORT}"*"### Connect over MCP"*) ;;
+  *) fail "bare runvil (running) onboarding card missing daemon URL http://127.0.0.1:${DAEMON_PORT} or MCP section: $LIVE_CARD" ;;
+esac
+if printf '%s' "$LIVE_CARD" | grep -Fq -- "$DAEMON_TOKEN"; then
+  fail "bare runvil (running) onboarding card leaked daemon bearer token"
+fi
+printf '%s\n' "suite-cell: runvil onboarding (running) ok"
 
 DOWNLOAD_DIR="${HTTP_ROOT}/download/v0.0.1-test"
 mkdir -p "$DOWNLOAD_DIR"

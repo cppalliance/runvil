@@ -142,8 +142,55 @@ fn fake_ditto_copy() -> FakeResponse {
     )
 }
 
+fn assert_agent_service_package(packages: &Path) {
+    let service_xml =
+        std::fs::read_to_string(packages.join("com.runvil.agent.service/meta/package.xml"))
+            .expect("agent service package.xml");
+    assert!(
+        service_xml.contains("<DisplayName>Runvil Background Service</DisplayName>"),
+        "{service_xml}"
+    );
+    assert!(
+        service_xml.contains(
+            "<Description>Start the local Runvil daemon automatically at login.</Description>"
+        ),
+        "{service_xml}"
+    );
+    assert!(
+        service_xml.contains("<SortingPriority>450</SortingPriority>"),
+        "{service_xml}"
+    );
+    assert!(
+        service_xml.contains("<Dependencies>com.runvil.agent</Dependencies>"),
+        "{service_xml}"
+    );
+    assert!(
+        service_xml.contains("<Default>true</Default>"),
+        "{service_xml}"
+    );
+    assert!(
+        service_xml.contains("<Script>installscript.qs</Script>"),
+        "{service_xml}"
+    );
+    let service_script =
+        std::fs::read_to_string(packages.join("com.runvil.agent.service/meta/installscript.qs"))
+            .expect("agent service installscript.qs");
+    assert!(
+        service_script.contains("RUNVIL_SKIP_SERVICE_INSTALL"),
+        "{service_script}"
+    );
+    assert!(
+        service_script.contains("runvilIsUpgrade"),
+        "{service_script}"
+    );
+    assert!(
+        service_script.contains("UNDOEXECUTE") && service_script.contains("uninstall"),
+        "{service_script}"
+    );
+}
+
 #[test]
-fn windows_build_stages_four_packages_no_speech_and_runs_binarycreator() {
+fn windows_build_stages_five_packages_no_speech_and_runs_binarycreator() {
     let fixture = Fixture::new();
     populate_windows_assets(&fixture.assets, true);
     let expected_out = fixture.output.join("Runvil-Suite_x64-setup.exe");
@@ -190,6 +237,14 @@ fn windows_build_stages_four_packages_no_speech_and_runs_binarycreator() {
                     .join("com.runvil.teachpad/data/bin/teachpad.exe")
                     .is_file()
             );
+            let teachpad_xml =
+                std::fs::read_to_string(packages.join("com.runvil.teachpad/meta/package.xml"))
+                    .expect("teachpad package.xml");
+            assert!(
+                teachpad_xml.contains("<Dependencies>com.runvil.agent</Dependencies>"),
+                "{teachpad_xml}"
+            );
+            assert_agent_service_package(&packages);
             assert!(!packages.join("com.runvil.speech").exists());
             assert!(!packages.join("com.runvil.speech.cuda").exists());
             let out = PathBuf::from(command.args.last().expect("output path"));
@@ -229,6 +284,7 @@ fn macos_build_runs_binarycreator_codesign_and_hdiutil_in_sequence() {
         |command| {
             let packages = arg_after(command, "-p");
             assert!(packages.join("com.runvil.agent/data/bin/runvil").is_file());
+            assert_agent_service_package(&packages);
             assert!(
                 packages
                     .join("com.runvil.workshop/data/Runvil Workshop.app")
@@ -312,6 +368,7 @@ fn linux_arm_allows_absent_teachpad_while_other_platforms_require_it() {
         |command| {
             let packages = arg_after(command, "-p");
             assert!(packages.join("com.runvil.agent").is_dir());
+            assert_agent_service_package(&packages);
             assert!(
                 packages
                     .join("com.runvil.workshop/data/bin/Runvil-Workshop.AppImage")

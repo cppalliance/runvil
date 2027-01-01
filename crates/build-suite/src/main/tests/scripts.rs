@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use crate::args::{Platform, SuiteRequest};
 use crate::scripts::{
-    DesktopApp, PackageMeta, agent_installscript_qs, config_xml, controller_qs,
-    desktop_app_installscript_qs, package_xml,
+    DesktopApp, PackageMeta, agent_installscript_qs, agent_service_installscript_qs, config_xml,
+    controller_qs, desktop_app_installscript_qs, package_xml,
 };
 
 fn request(platform: Platform, nightly: bool) -> SuiteRequest {
@@ -145,10 +145,17 @@ fn agent_installscript_handles_upgrade_path_and_uninstall_on_windows_and_unix() 
         "{win}"
     );
     let prepare_pos = win.find("prepare-upgrade").expect("prepare-upgrade");
+    let flag_pos = win
+        .find("installer.setValue(\"runvilIsUpgrade\"")
+        .expect("runvilIsUpgrade");
     let extract_pos = win
         .find("component.createOperations();")
         .expect("createOperations");
     let finish_pos = win.find("finish-upgrade").expect("finish-upgrade");
+    assert!(
+        flag_pos < extract_pos,
+        "runvilIsUpgrade must be set before createOperations"
+    );
     assert!(
         prepare_pos < extract_pos,
         "prepare-upgrade must run before overwrite"
@@ -163,6 +170,10 @@ fn agent_installscript_handles_upgrade_path_and_uninstall_on_windows_and_unix() 
     );
 
     let unix = agent_installscript_qs(Platform::Linux);
+    assert!(
+        unix.contains("installer.setValue(\"runvilIsUpgrade\""),
+        "{unix}"
+    );
     assert!(unix.contains("prepare-upgrade"), "{unix}");
     assert!(unix.contains("finish-upgrade"), "{unix}");
     assert!(unix.contains("UNDOEXECUTE"), "{unix}");
@@ -255,7 +266,58 @@ fn desktop_app_installscripts_match_windows_shortcuts_linux_desktop_entries_and_
         DesktopApp::Assistant,
         DesktopApp::TeachPad,
     ] {
+        assert_eq!(app.dependency(), "com.runvil.agent");
         assert!(desktop_app_installscript_qs(app, Platform::MacOsArm).is_none());
         assert!(desktop_app_installscript_qs(app, Platform::MacOsIntel).is_none());
+    }
+}
+
+#[test]
+fn agent_service_installscript_guards_fresh_install_skip_env_and_platform_ops() {
+    let win = agent_service_installscript_qs(Platform::Windows);
+    assert!(win.contains("installer.isInstaller()"), "{win}");
+    assert!(
+        win.contains("installer.value(\"runvilIsUpgrade\") !== \"1\""),
+        "{win}"
+    );
+    assert!(
+        win.contains("installer.environmentVariable(\"RUNVIL_SKIP_SERVICE_INSTALL\") !== \"1\""),
+        "{win}"
+    );
+    assert!(win.contains("/bin/runvil.exe"), "{win}");
+    assert!(win.contains("\"service\", \"install\""), "{win}");
+    assert!(win.contains("\"UNDOEXECUTE\""), "{win}");
+    assert!(win.contains("\"service\", \"uninstall\""), "{win}");
+
+    let mac = agent_service_installscript_qs(Platform::MacOsArm);
+    assert!(mac.contains("/bin/runvil\""), "{mac}");
+    assert!(mac.contains("\"service\", \"install\""), "{mac}");
+    assert!(mac.contains("\"UNDOEXECUTE\""), "{mac}");
+    assert!(mac.contains("\"service\", \"uninstall\""), "{mac}");
+    assert!(!mac.contains("systemctl"), "{mac}");
+
+    for linux_platform in [Platform::Linux, Platform::LinuxArm] {
+        let linux = agent_service_installscript_qs(linux_platform);
+        assert!(
+            linux.contains("installer.value(\"runvilIsUpgrade\") !== \"1\""),
+            "{linux}"
+        );
+        assert!(
+            linux.contains(
+                "installer.environmentVariable(\"RUNVIL_SKIP_SERVICE_INSTALL\") !== \"1\""
+            ),
+            "{linux}"
+        );
+        assert!(
+            linux.contains("systemctl --user show-environment"),
+            "{linux}"
+        );
+        assert!(linux.contains("service install"), "{linux}");
+        assert!(
+            linux.contains("daemon will auto-start on demand"),
+            "{linux}"
+        );
+        assert!(linux.contains("\"UNDOEXECUTE\""), "{linux}");
+        assert!(linux.contains("service uninstall"), "{linux}");
     }
 }

@@ -13,6 +13,7 @@ on:
   pull_request:
     paths:
       - Cargo.toml
+      - assets/provenance.toml
       - rust-toolchain.toml
       - crates/build-suite/**
       - install.ps1
@@ -131,22 +132,38 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # ONNX Runtime archive pins mirror assets/provenance.toml (onnxruntime-1.31.1).
         include:
           - target: x86_64-pc-windows-msvc
             runner: [self-hosted, Windows, X64, runvil]
             ext: zip
+            onnx-archive: onnxruntime-win-x64-1.31.1.zip
+            onnx-sha256: 5869e26bb25314375f2d5ef1877e3ea06b1543d6c710e6e4a1ec2f7177ab4b2c
+            onnx-library: onnxruntime.dll
           - target: aarch64-apple-darwin
             runner: [self-hosted, macOS, ARM64, runvil]
             ext: tar.gz
+            onnx-archive: onnxruntime-osx-arm64-1.31.1.tgz
+            onnx-sha256: 2e1344a1926ee50eb25b38153cb6992c3567515aef0e677a1a520a1798896d6f
+            onnx-library: libonnxruntime.dylib
           - target: x86_64-apple-darwin
             runner: [self-hosted, macOS, ARM64, runvil]
             ext: tar.gz
+            onnx-archive: ""
+            onnx-sha256: ""
+            onnx-library: ""
           - target: x86_64-unknown-linux-gnu
             runner: [self-hosted, Linux, X64, runvil]
             ext: tar.gz
+            onnx-archive: onnxruntime-linux-x64-1.31.1.tgz
+            onnx-sha256: c849e36a1ef3e22d4ff217b9d1ce4a3cf5b9467b975610913ae959ad5b16bdc9
+            onnx-library: libonnxruntime.so
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-24.04-arm
             ext: tar.gz
+            onnx-archive: ""
+            onnx-sha256: ""
+            onnx-library: ""
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
@@ -234,6 +251,66 @@ jobs:
           RUSTFLAGS: ${{ matrix.ext == 'zip' && '-C target-feature=+crt-static' || '' }}
         run: cargo build --locked --release -p plugin-terminal --bin terminal-sandbox --target ${{ matrix.target }}
 
+      - name: Stage ONNX Runtime (Unix)
+        if: matrix.ext == 'tar.gz' && matrix.onnx-archive != ''
+        shell: bash
+        env:
+          ONNX_ARCHIVE: ${{ matrix.onnx-archive }}
+          ONNX_SHA256: ${{ matrix.onnx-sha256 }}
+          ONNX_LIBRARY: ${{ matrix.onnx-library }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/${ONNX_ARCHIVE}"
+          stage="$RUNNER_TEMP/onnxruntime-stage"
+          rm -rf "$stage" dist/runvil-runtime
+          mkdir -p "$stage" dist/runvil-runtime
+          curl --fail --location --retry 3 --retry-delay 2 \
+            -o "$archive" \
+            "https://github.com/cppalliance/runvil/releases/download/onnxruntime-1.31.1/${ONNX_ARCHIVE}"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            actual="$(shasum -a 256 "$archive" | cut -d ' ' -f 1)"
+          else
+            actual="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+            actual="${actual#\\}"
+          fi
+          [ "$actual" = "$ONNX_SHA256" ] || { echo "ONNX Runtime SHA-256 mismatch: got $actual, expected $ONNX_SHA256"; exit 1; }
+          tar -xzf "$archive" -C "$stage"
+          src="${stage}/${ONNX_ARCHIVE%.tgz}"
+          cp -L "${src}/lib/${ONNX_LIBRARY}" "dist/runvil-runtime/${ONNX_LIBRARY}"
+          [ -f "dist/runvil-runtime/${ONNX_LIBRARY}" ] && [ ! -L "dist/runvil-runtime/${ONNX_LIBRARY}" ]
+          cp "${src}/LICENSE" "dist/runvil-runtime/onnxruntime-LICENSE"
+          cp "${src}/ThirdPartyNotices.txt" "dist/runvil-runtime/onnxruntime-ThirdPartyNotices.txt"
+          ls -la dist/runvil-runtime
+
+      - name: Stage ONNX Runtime (Windows)
+        if: matrix.ext == 'zip' && matrix.onnx-archive != ''
+        shell: pwsh
+        env:
+          ONNX_ARCHIVE: ${{ matrix.onnx-archive }}
+          ONNX_SHA256: ${{ matrix.onnx-sha256 }}
+          ONNX_LIBRARY: ${{ matrix.onnx-library }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $archive = Join-Path $env:RUNNER_TEMP $env:ONNX_ARCHIVE
+          $stage = Join-Path $env:RUNNER_TEMP 'onnxruntime-stage'
+          if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+          if (Test-Path -LiteralPath 'dist/runvil-runtime') { Remove-Item -LiteralPath 'dist/runvil-runtime' -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $stage, 'dist/runvil-runtime' | Out-Null
+          $uri = "https://github.com/cppalliance/runvil/releases/download/onnxruntime-1.31.1/$env:ONNX_ARCHIVE"
+          Invoke-WebRequest -Uri $uri -OutFile $archive -MaximumRetryCount 3 -RetryIntervalSec 2
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $env:ONNX_SHA256) {
+            throw "ONNX Runtime SHA-256 mismatch: got $actual, expected $env:ONNX_SHA256"
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $stage -Force
+          $dirName = [System.IO.Path]::GetFileNameWithoutExtension($env:ONNX_ARCHIVE)
+          $src = Join-Path $stage $dirName
+          Copy-Item -LiteralPath (Join-Path $src "lib/$env:ONNX_LIBRARY") -Destination (Join-Path 'dist/runvil-runtime' $env:ONNX_LIBRARY) -Force
+          Copy-Item -LiteralPath (Join-Path $src 'LICENSE') -Destination 'dist/runvil-runtime/onnxruntime-LICENSE' -Force
+          Copy-Item -LiteralPath (Join-Path $src 'ThirdPartyNotices.txt') -Destination 'dist/runvil-runtime/onnxruntime-ThirdPartyNotices.txt' -Force
+          Get-ChildItem 'dist/runvil-runtime'
+
       - name: Package CLI archive (Unix)
         if: matrix.ext == 'tar.gz'
         shell: bash
@@ -245,7 +322,11 @@ jobs:
           cp "target/${TARGET}/release/runvil" "dist/runvil"
           cp "target/${TARGET}/release/terminal-sandbox" "dist/terminal-sandbox"
           chmod +x dist/runvil dist/terminal-sandbox
-          (cd dist && tar -czf "../runvil-${TARGET}.tar.gz" runvil terminal-sandbox)
+          entries=(runvil terminal-sandbox)
+          if [ -d dist/runvil-runtime ]; then
+            entries+=(runvil-runtime)
+          fi
+          (cd dist && tar -czf "../runvil-${TARGET}.tar.gz" "${entries[@]}")
           ls -lh "runvil-${TARGET}.tar.gz"
 
       - name: Package CLI archive (Windows)
@@ -258,7 +339,11 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item "target/$env:TARGET/release/runvil.exe" "dist/runvil.exe"
           Copy-Item "target/$env:TARGET/release/terminal-sandbox.exe" "dist/terminal-sandbox.exe"
-          Compress-Archive -Path "dist/runvil.exe", "dist/terminal-sandbox.exe" -DestinationPath "runvil-$env:TARGET.zip" -Force
+          $paths = @('dist/runvil.exe', 'dist/terminal-sandbox.exe')
+          if (Test-Path -LiteralPath 'dist/runvil-runtime' -PathType Container) {
+            $paths += 'dist/runvil-runtime'
+          }
+          Compress-Archive -Path $paths -DestinationPath "runvil-$env:TARGET.zip" -Force
           Get-Item "runvil-$env:TARGET.zip"
 
       - uses: actions/upload-artifact@v7
@@ -1029,22 +1114,27 @@ jobs:
             runner: windows-latest
             triple: x86_64-pc-windows-msvc
             has-teachpad: true
+            has-onnx-runtime: true
           - platform: macos-arm
             runner: [self-hosted, macOS, ARM64, runvil]
             triple: aarch64-apple-darwin
             has-teachpad: true
+            has-onnx-runtime: true
           - platform: macos-intel
             runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
             has-teachpad: true
+            has-onnx-runtime: false
           - platform: linux
             runner: ubuntu-22.04
             triple: x86_64-unknown-linux-gnu
             has-teachpad: true
+            has-onnx-runtime: true
           - platform: linux-arm
             runner: ubuntu-24.04-arm
             triple: aarch64-unknown-linux-gnu
             has-teachpad: false
+            has-onnx-runtime: false
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
@@ -1090,6 +1180,7 @@ jobs:
         env:
           CELL_LOGS: ${{ runner.temp }}/suite-cell-logs
           TRIPLE: ${{ matrix.triple }}
+          HAS_ONNX_RUNTIME: ${{ matrix.has-onnx-runtime && '1' || '0' }}
         run: |
           $ErrorActionPreference = 'Stop'
           $setups = @(Get-ChildItem "$env:RUNNER_TEMP/verify-suite" -Filter '*-setup.exe')
@@ -1114,6 +1205,7 @@ jobs:
           CELL_LOGS: ${{ runner.temp }}/suite-cell-logs
           TRIPLE: ${{ matrix.triple }}
           HAS_TEACHPAD: ${{ matrix.has-teachpad && '1' || '0' }}
+          HAS_ONNX_RUNTIME: ${{ matrix.has-onnx-runtime && '1' || '0' }}
         run: |
           set -euo pipefail
           if [ "$RUNNER_OS" = "macOS" ]; then
