@@ -179,9 +179,30 @@ jobs:
                 export PATH="$p:$PATH"
               fi
             done
+            lock="/tmp/runvil-rustup.lock"
+            i=0
+            while ! mkdir "$lock" 2>/dev/null; do
+              i=$((i + 1))
+              [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
+              sleep 1
+            done
+            trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+            if [ -d "$HOME/.cargo/bin" ]; then
+              export PATH="$HOME/.cargo/bin:$PATH"
+            fi
+            if ! command -v rustup >/dev/null 2>&1; then
+              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+            fi
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+            cargo --version
+            rustup target add "$TARGET"
+            rmdir "$lock" 2>/dev/null || true
+            trap - EXIT
+          else
+            cargo --version
+            rustup target add "$TARGET"
           fi
-          cargo --version
-          rustup target add "$TARGET"
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -293,9 +314,30 @@ jobs:
                 export PATH="$p:$PATH"
               fi
             done
+            lock="/tmp/runvil-rustup.lock"
+            i=0
+            while ! mkdir "$lock" 2>/dev/null; do
+              i=$((i + 1))
+              [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
+              sleep 1
+            done
+            trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+            if [ -d "$HOME/.cargo/bin" ]; then
+              export PATH="$HOME/.cargo/bin:$PATH"
+            fi
+            if ! command -v rustup >/dev/null 2>&1; then
+              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+            fi
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+            cargo --version
+            rustup target add "$TRIPLE"
+            rmdir "$lock" 2>/dev/null || true
+            trap - EXIT
+          else
+            cargo --version
+            rustup target add "$TRIPLE"
           fi
-          cargo --version
-          rustup target add "$TRIPLE"
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -418,9 +460,30 @@ jobs:
                 export PATH="$p:$PATH"
               fi
             done
+            lock="/tmp/runvil-rustup.lock"
+            i=0
+            while ! mkdir "$lock" 2>/dev/null; do
+              i=$((i + 1))
+              [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
+              sleep 1
+            done
+            trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+            if [ -d "$HOME/.cargo/bin" ]; then
+              export PATH="$HOME/.cargo/bin:$PATH"
+            fi
+            if ! command -v rustup >/dev/null 2>&1; then
+              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+            fi
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+            cargo --version
+            rustup target add "$TRIPLE"
+            rmdir "$lock" 2>/dev/null || true
+            trap - EXIT
+          else
+            cargo --version
+            rustup target add "$TRIPLE"
           fi
-          cargo --version
-          rustup target add "$TRIPLE"
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -551,9 +614,30 @@ jobs:
                 export PATH="$p:$PATH"
               fi
             done
+            lock="/tmp/runvil-rustup.lock"
+            i=0
+            while ! mkdir "$lock" 2>/dev/null; do
+              i=$((i + 1))
+              [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
+              sleep 1
+            done
+            trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+            if [ -d "$HOME/.cargo/bin" ]; then
+              export PATH="$HOME/.cargo/bin:$PATH"
+            fi
+            if ! command -v rustup >/dev/null 2>&1; then
+              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+            fi
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+            cargo --version
+            rustup target add "$TRIPLE"
+            rmdir "$lock" 2>/dev/null || true
+            trap - EXIT
+          else
+            cargo --version
+            rustup target add "$TRIPLE"
           fi
-          cargo --version
-          rustup target add "$TRIPLE"
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -697,8 +781,28 @@ jobs:
                 export PATH="$p:$PATH"
               fi
             done
+            lock="/tmp/runvil-rustup.lock"
+            i=0
+            while ! mkdir "$lock" 2>/dev/null; do
+              i=$((i + 1))
+              [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
+              sleep 1
+            done
+            trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+            if [ -d "$HOME/.cargo/bin" ]; then
+              export PATH="$HOME/.cargo/bin:$PATH"
+            fi
+            if ! command -v rustup >/dev/null 2>&1; then
+              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+            fi
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+            cargo --version
+            rmdir "$lock" 2>/dev/null || true
+            trap - EXIT
+          else
+            cargo --version
           fi
-          cargo --version
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
