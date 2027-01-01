@@ -1289,10 +1289,10 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
     <div class="brand mono"><span class="led"></span><span>runvil</span><span class="brand-sub">/ suite</span></div>
     <nav class="mono">
       <a href="#suite">apps</a>
-      <a href="#workshop">workshop</a>
       <a href="#assistant">assistant</a>
-      <a href="#teachpad">teachpad</a>
+      <a href="#workshop">workshop</a>
       <a href="#nexus">nexus</a>
+      <a href="#teachpad">teachpad</a>
       <a href="#agent">agent cli</a>
       <a href="#reference">guides</a>
       <a class="nav-accent" href="https://github.com/cppalliance/runvil">github &rarr;</a>
@@ -1302,10 +1302,9 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
   <section class="rv-hero rv-hero-wide">
     <div class="rv-hero-top">
       <div class="rv-hero-text">
-        <div class="status-pill mono"><span class="led"></span> Runvil Suite</div>
         <h1>Deterministic prompting engine.</h1>
         <p class="rv-lead">
-          One unified installer for the entire Runvil desktop ecosystem - Workshop, Assistant, TeachPad, and the Runvil Agent CLI - plus Nexus for self-hosted team reviews.
+          One unified installer for the entire Runvil desktop ecosystem - Assistant, Workshop, TeachPad, and the Runvil Agent CLI - plus Nexus for self-hosted team reviews.
         </p>
       </div>
       <div id="install-suite" class="rv-hero-dl">
@@ -1337,37 +1336,13 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
       </div>
     </div>
 
-    <!-- 01: Workshop (Image LEFT / Text RIGHT) -->
-    <article id="workshop" class="rv-row">
-      <div class="rv-row-media">
-        <img src="assets/workshop-window-tilted.jpg" alt="Runvil Workshop Rust desktop IDE in a tilted dark-glass window">
-      </div>
-      <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">01 &middot; RUST DESKTOP IDE</div>
-        <h3>Runvil Workshop</h3>
-        <p class="rv-row-lead">
-          A fast, native Rust IDE inspired by Visual Studio Code with a built-in agent window sitting directly beside your files and editor.
-        </p>
-        <ul class="rv-bullets">
-          <li><strong>Project-oriented workspace</strong> - open folders, multi-tab CodeMirror editing, splits, search, and confined <code class="mono accent-code">.rvwork</code> workspaces.</li>
-          <li><strong>Agent beside the code</strong> - five statically linked Plugins (<code class="mono accent-code">std</code>, <code class="mono accent-code">web</code>, <code class="mono accent-code">terminal</code>, <code class="mono accent-code">bashkit</code>, <code class="mono accent-code">mcp</code>) with streaming markdown and tool lines.</li>
-          <li><strong>Local dictation built in</strong> - press <code class="mono accent-code">Ctrl+Shift+Space</code> to speak directly into the composer using on-device Whisper and Silero VAD.</li>
-        </ul>
-        <div class="rv-row-meta mono">
-          <span class="rv-tag rv-tag-amb">Desktop IDE</span>
-          <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
-          <span class="rv-included-pill">Included in Runvil Suite</span>
-        </div>
-      </div>
-    </article>
-
-    <!-- 02: Assistant (Text LEFT / Image RIGHT) -->
-    <article id="assistant" class="rv-row rv-row-flip">
+    <!-- 01: Assistant (Image LEFT / Text RIGHT) -->
+    <article id="assistant" class="rv-row">
       <div class="rv-row-media">
         <img src="assets/assistant-window-tilted.jpg" alt="Runvil Assistant thread-first conversation workspace in a tilted dark-glass window">
       </div>
       <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">02 &middot; THREAD-FIRST WORKSPACE</div>
+        <div class="rv-row-kicker mono">01 &middot; THREAD-FIRST WORKSPACE</div>
         <h3>Runvil Assistant</h3>
         <p class="rv-row-lead">
           A focused, Codex-style desktop workspace built around parallel conversation threads instead of a full project tree and code editor.
@@ -1385,37 +1360,37 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
       </div>
     </article>
 
-    <!-- 03: TeachPad (Image LEFT / Text RIGHT) -->
-    <article id="teachpad" class="rv-row">
+    <!-- 02: Workshop (Text LEFT / Image RIGHT) -->
+    <article id="workshop" class="rv-row rv-row-flip">
       <div class="rv-row-media">
-        <img src="assets/teachpad-ipad-tilted.jpg" alt="TeachPad interactive lesson and AI tutor in a tilted horizontal iPad">
+        <img src="assets/workshop-window-tilted.jpg" alt="Runvil Workshop Rust desktop IDE in a tilted dark-glass window">
       </div>
       <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">03 &middot; INTERACTIVE LEARNING</div>
-        <h3>TeachPad</h3>
+        <div class="rv-row-kicker mono">02 &middot; RUST DESKTOP IDE</div>
+        <h3>Runvil Workshop</h3>
         <p class="rv-row-lead">
-          A living textbook with a personal AI tutor beside every page. Load self-contained lesson packs and learn any subject at your own pace.
+          A fast, native Rust IDE inspired by Visual Studio Code with a built-in agent window sitting directly beside your files and editor.
         </p>
         <ul class="rv-bullets">
-          <li><strong>Self-contained <code class="mono accent-code">.teachpad</code> packs</strong> - signed, offline-ready lesson archives with field guides, interactive hunts, and multi-form exams.</li>
-          <li><strong>Tutor beside the page</strong> - ask questions about the exact section in view and get concise, grounded feedback without leaking answer keys.</li>
-          <li><strong>Talk through lessons</strong> - on-device speech-to-text lets you dictate questions naturally while keeping audio private on your machine.</li>
+          <li><strong>Project-oriented workspace</strong> - open folders, multi-tab CodeMirror editing, splits, search, and confined <code class="mono accent-code">.rvwork</code> workspaces.</li>
+          <li><strong>Agent beside the code</strong> - five statically linked Plugins (<code class="mono accent-code">std</code>, <code class="mono accent-code">web</code>, <code class="mono accent-code">terminal</code>, <code class="mono accent-code">bashkit</code>, <code class="mono accent-code">mcp</code>) with streaming markdown and tool lines.</li>
+          <li><strong>Local dictation built in</strong> - press <code class="mono accent-code">Ctrl+Shift+Space</code> to speak directly into the composer using on-device Whisper and Silero VAD.</li>
         </ul>
         <div class="rv-row-meta mono">
-          <span class="rv-tag rv-tag-amb">Lesson packs</span>
+          <span class="rv-tag rv-tag-amb">Desktop IDE</span>
           <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
           <span class="rv-included-pill">Included in Runvil Suite</span>
         </div>
       </div>
     </article>
 
-    <!-- 04: Nexus (Text LEFT / Image RIGHT) -->
-    <article id="nexus" class="rv-row rv-row-flip">
+    <!-- 03: Nexus (Image LEFT / Text RIGHT) -->
+    <article id="nexus" class="rv-row">
       <div class="rv-row-media">
         <img src="assets/nexus-window-tilted.jpg" alt="Runvil Nexus team collaboration server in a tilted dark-glass window">
       </div>
       <div class="rv-row-copy">
-        <div class="rv-row-kicker mono">04 &middot; TEAM COLLABORATION SERVER</div>
+        <div class="rv-row-kicker mono">03 &middot; TEAM COLLABORATION SERVER</div>
         <h3>Runvil Nexus</h3>
         <p class="rv-row-lead">
           Share the plan before you write the code. A cloud or self-hosted server that turns individual research and review into reusable team judgment.
@@ -1431,6 +1406,30 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         </div>
         <div class="rv-nexus-actions">
           <a class="rv-btn rv-btn-ghost" href="https://77.113.97.90/">Visit Runvil Nexus &rarr;</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 04: TeachPad (Text LEFT / Image RIGHT) -->
+    <article id="teachpad" class="rv-row rv-row-flip">
+      <div class="rv-row-media">
+        <img src="assets/teachpad-ipad-tilted.jpg" alt="TeachPad interactive lesson and AI tutor in a tilted horizontal iPad">
+      </div>
+      <div class="rv-row-copy">
+        <div class="rv-row-kicker mono">04 &middot; INTERACTIVE LEARNING</div>
+        <h3>TeachPad</h3>
+        <p class="rv-row-lead">
+          A living textbook with a personal AI tutor beside every page. Load self-contained lesson packs and learn any subject at your own pace.
+        </p>
+        <ul class="rv-bullets">
+          <li><strong>Self-contained <code class="mono accent-code">.teachpad</code> packs</strong> - signed, offline-ready lesson archives with field guides, interactive hunts, and multi-form exams.</li>
+          <li><strong>Tutor beside the page</strong> - ask questions about the exact section in view and get concise, grounded feedback without leaking answer keys.</li>
+          <li><strong>Talk through lessons</strong> - on-device speech-to-text lets you dictate questions naturally while keeping audio private on your machine.</li>
+        </ul>
+        <div class="rv-row-meta mono">
+          <span class="rv-tag rv-tag-amb">Lesson packs</span>
+          <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
+          <span class="rv-included-pill">Included in Runvil Suite</span>
         </div>
       </div>
     </article>

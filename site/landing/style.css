@@ -1662,8 +1662,8 @@ body.rv-landing {
 
 .rv-install-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: 1fr;
+  gap: 10px;
 }
 
 .rv-install-card {
@@ -1797,15 +1797,16 @@ body.rv-landing {
 
 .rv-install-pre {
   margin: 0;
-  padding: 11px 12px;
-  font-size: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
   line-height: 1.5;
   overflow-x: auto;
   color: #f5ecdd;
 }
 
 .rv-install-pre code {
-  white-space: nowrap;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .rv-dl-btn {
@@ -1819,16 +1820,26 @@ body.rv-landing {
   filter: brightness(1.08);
 }
 
-/* Fixed intrinsic button sizes - never squish or shrink */
+.rv-dl-suite {
+  filter: drop-shadow(0 10px 24px rgba(34, 197, 94, 0.26));
+}
+
+.rv-dl-suite:hover {
+  filter: brightness(1.08) drop-shadow(0 12px 28px rgba(34, 197, 94, 0.36));
+}
+
+/* Fixed intrinsic button sizes with rounded pill mask hiding JPEG dark corners */
 .rv-dl-suite img {
   width: 310px;
   height: 92px;
   max-width: none;
   display: block;
+  clip-path: inset(12% 3.6% 11.5% 3.6% round 19px);
 }
 
 .rv-dl-suite .rv-img-mobile {
   display: none;
+  clip-path: inset(8.5% 2.5% 8.5% 2.5% round 16px);
 }
 
 .rv-dl-row {
