@@ -39,6 +39,7 @@ struct SharedState {
     initial_root: PathBuf,
     payload: Option<Arc<PayloadReader>>,
     upgrade_tx: Mutex<Option<mpsc::Sender<UpgradeResolution>>>,
+    uninstall_completed: Mutex<Option<PathBuf>>,
 }
 
 struct GuiProgressSink {
@@ -89,6 +90,7 @@ pub(crate) fn run_gui(
         initial_root,
         payload,
         upgrade_tx: Mutex::new(None),
+        uninstall_completed: Mutex::new(None),
     });
 
     let event_loop = EventLoopBuilder::<AppUserEvent>::with_user_event().build();
@@ -138,7 +140,10 @@ pub(crate) fn run_gui(
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..
-            } => *control_flow = ControlFlow::Exit,
+            } => {
+                maybe_schedule_uninstall_self_delete(&state);
+                *control_flow = ControlFlow::Exit;
+            }
             Event::UserEvent(AppUserEvent::ToUi(ui_event)) => {
                 dispatch_to_ui(&webview, &ui_event);
             }
@@ -148,6 +153,14 @@ pub(crate) fn run_gui(
             _ => {}
         }
     });
+}
+
+fn maybe_schedule_uninstall_self_delete(state: &SharedState) {
+    if let Ok(mut slot) = state.uninstall_completed.lock()
+        && let Some(target_dir) = slot.take()
+    {
+        schedule_self_delete(&target_dir, &state.exe_path);
+    }
 }
 
 fn handle_ui_command(
@@ -170,7 +183,10 @@ fn handle_ui_command(
             let _ = window.drag_window();
         }
         UiCommand::Minimize => window.set_minimized(true),
-        UiCommand::Close => *control_flow = ControlFlow::Exit,
+        UiCommand::Close | UiCommand::FinishUninstall => {
+            maybe_schedule_uninstall_self_delete(state);
+            *control_flow = ControlFlow::Exit;
+        }
         UiCommand::OpenExternal { url } => open_allowed_url(&url),
         UiCommand::BrowseFolder { current_dir } => {
             let mut dialog = rfd::FileDialog::new().set_title("Choose Runvil Suite Install Folder");
@@ -212,10 +228,6 @@ fn handle_ui_command(
             if launch_auth {
                 let _ = launch_runvil_auth(Path::new(&target_dir));
             }
-            *control_flow = ControlFlow::Exit;
-        }
-        UiCommand::FinishUninstall { target_dir } => {
-            schedule_self_delete(Path::new(&target_dir), &state.exe_path);
             *control_flow = ControlFlow::Exit;
         }
     }
@@ -285,6 +297,9 @@ fn spawn_uninstall_worker(
         };
         match uninstall(&request, &mut runner, &mut sink) {
             Ok(()) => {
+                if let Ok(mut slot) = state.uninstall_completed.lock() {
+                    *slot = Some(PathBuf::from(&target_dir));
+                }
                 let _ = proxy.send_event(AppUserEvent::ToUi(UiEvent::UninstallDone { target_dir }));
             }
             Err(error) => {

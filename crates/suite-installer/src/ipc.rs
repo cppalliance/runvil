@@ -39,10 +39,7 @@ pub(crate) enum UiCommand {
         #[serde(rename = "targetDir")]
         target_dir: String,
     },
-    FinishUninstall {
-        #[serde(rename = "targetDir")]
-        target_dir: String,
-    },
+    FinishUninstall,
     DragWindow,
     Minimize,
     Close,

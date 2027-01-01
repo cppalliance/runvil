@@ -3,9 +3,10 @@
 use std::cmp::Reverse;
 use std::ffi::OsString;
 use std::fs;
+use std::io;
 use std::path::Path;
 
-use crate::install::{emit_step, run_prepare_upgrade};
+use crate::install::{emit_step, run_prepare_upgrade, write_install_manifest};
 use crate::launchers::{remove_launchers, remove_windows_uninstall};
 use crate::path_env::remove_from_user_path;
 use crate::{
@@ -17,8 +18,8 @@ use crate::{
 ///
 /// # Errors
 ///
-/// Returns an error if the install manifest cannot be read or an open-app
-/// conflict is aborted by the user.
+/// Returns an error if the install manifest cannot be read, an open-app
+/// conflict is aborted by the user, or any installed file cannot be removed.
 pub fn uninstall(
     request: &UninstallRequest,
     runner: &mut impl CommandRunner,
@@ -34,8 +35,7 @@ pub fn uninstall(
 
     stop_running_apps_and_service(&runvil_bin, &request.target_dir, runner, sink)?;
     clean_path_and_launchers(request, &bin_dir, &manifest, runner, sink);
-    remove_files_and_registration(request, &manifest, sink);
-    Ok(())
+    remove_files_and_registration(request, &manifest, sink)
 }
 
 fn stop_running_apps_and_service(
@@ -133,7 +133,7 @@ fn remove_files_and_registration(
     request: &UninstallRequest,
     manifest: &InstalledManifest,
     sink: &mut impl ProgressSink,
-) {
+) -> Result<(), EngineError> {
     emit_step(
         sink,
         3,
@@ -142,7 +142,19 @@ fn remove_files_and_registration(
         &request.target_dir.to_string_lossy(),
         80,
     );
-    remove_installed_files(&request.target_dir, &manifest.files);
+    let (remaining_files, errors) =
+        remove_files_and_prune_dirs(&request.target_dir, &manifest.files);
+    if !errors.is_empty() {
+        let mut updated = manifest.clone();
+        updated.files = remaining_files;
+        updated.launchers.clear();
+        let _ = write_install_manifest(&request.target_dir, &updated);
+        return Err(EngineError::new(format!(
+            "failed to remove {} installed file(s); close any process using them and retry ({})",
+            errors.len(),
+            errors.join("; ")
+        )));
+    }
     sink.emit(EngineEvent::Log {
         line: format!(
             "removed {} installed file(s); preserved ~/.runvil",
@@ -183,13 +195,27 @@ fn remove_files_and_registration(
         "Personal data in ~/.runvil preserved",
         100,
     );
+    Ok(())
 }
 
-fn remove_installed_files(target_dir: &Path, rel_files: &[String]) {
+pub(crate) fn remove_files_and_prune_dirs(
+    target_dir: &Path,
+    rel_files: &[String],
+) -> (Vec<String>, Vec<String>) {
     let mut dirs = Vec::new();
+    let mut remaining = Vec::new();
+    let mut errors = Vec::new();
     for rel in rel_files {
         let full = target_dir.join(rel);
-        let _ = fs::remove_file(&full);
+        match fs::remove_file(&full) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => {
+                remaining.push(rel.clone());
+                errors.push(format!("{rel}: {error}"));
+                continue;
+            }
+        }
         let mut cursor = full.parent();
         while let Some(dir) = cursor {
             if dir == target_dir {
@@ -204,6 +230,7 @@ fn remove_installed_files(target_dir: &Path, rel_files: &[String]) {
     for dir in dirs {
         let _ = fs::remove_dir(&dir);
     }
+    (remaining, errors)
 }
 
 fn cleanup_stub_and_root(target_dir: &Path, uninstaller_rel: &str, current_exe: &Path) {

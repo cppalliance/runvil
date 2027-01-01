@@ -1,16 +1,21 @@
 //! End-to-end offline installation and in-place upgrade workflow.
 
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 
 use suite_payload::{ComponentId, PayloadReader};
 
-use crate::launchers::{create_launchers, install_uninstaller_stub, register_windows_uninstall};
+use crate::launchers::{
+    create_launchers, install_uninstaller_stub, register_windows_uninstall, remove_launchers,
+};
 use crate::path_env::add_to_user_path;
+use crate::uninstall::remove_files_and_prune_dirs;
 use crate::{
     CommandRunner, EngineError, EngineEvent, INSTALL_MANIFEST_FILE, InstallRequest,
-    InstalledManifest, ProgressSink, UpgradeBlockReason, UpgradeResolution, resolve_components,
+    InstalledManifest, ProgressSink, UpgradeBlockReason, UpgradeResolution,
+    read_installed_manifest, resolve_components,
 };
 
 /// Installs or upgrades Runvil Suite from `payload` according to `request`.
@@ -46,6 +51,30 @@ pub fn install(
     });
     let state_file = std::env::temp_dir().join("runvil-upgrade-state.json");
     let is_upgrade = prepare_target(&runvil_bin, &request.target_dir, &state_file, runner, sink)?;
+    let previous = read_installed_manifest(&request.target_dir).ok();
+    let previous_files: Vec<String> = previous
+        .as_ref()
+        .map(|manifest| manifest.files.clone())
+        .unwrap_or_default();
+    let previous_launchers: Vec<String> = previous
+        .as_ref()
+        .map(|manifest| manifest.launchers.clone())
+        .unwrap_or_default();
+
+    let mut installed = InstalledManifest {
+        schema_version: 1,
+        version: payload.manifest().version.clone(),
+        nightly: payload.manifest().nightly,
+        install_dir: request.target_dir.to_string_lossy().into_owned(),
+        components: selected.clone(),
+        installed_bytes: 0,
+        files: previous_files.clone(),
+        launchers: previous_launchers.clone(),
+        uninstaller_rel: previous
+            .as_ref()
+            .map(|manifest| manifest.uninstaller_rel.clone())
+            .unwrap_or_default(),
+    };
 
     let total_bytes: u64 = selected
         .iter()
@@ -58,12 +87,24 @@ pub fn install(
         &selected,
         &bin_dir,
         total_bytes,
+        &mut installed,
         runner,
         sink,
     )?;
-    let launchers = register_launchers(request, &selected, runner, sink)?;
+    prune_obsolete_files(
+        &request.target_dir,
+        &previous_files,
+        &extracted_files,
+        &mut installed,
+        sink,
+    )?;
 
-    let uninstaller_rel = finalize_install(
+    let launchers = register_launchers(request, &selected, runner, sink)?;
+    prune_obsolete_launchers(&previous_launchers, &launchers);
+    installed.launchers = launchers;
+    write_install_manifest(&request.target_dir, &installed)?;
+
+    finalize_install(
         payload,
         request,
         &selected,
@@ -71,22 +112,11 @@ pub fn install(
         is_upgrade,
         &state_file,
         written_total,
+        &mut installed,
         runner,
         sink,
     )?;
 
-    let installed = InstalledManifest {
-        schema_version: 1,
-        version: payload.manifest().version.clone(),
-        nightly: payload.manifest().nightly,
-        install_dir: request.target_dir.to_string_lossy().into_owned(),
-        components: selected,
-        installed_bytes: written_total,
-        files: extracted_files,
-        launchers,
-        uninstaller_rel,
-    };
-    write_install_manifest(&request.target_dir, &installed)?;
     emit_step(
         sink,
         4,
@@ -134,17 +164,23 @@ fn prepare_target(
     Ok(is_upgrade)
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "extraction updates progress and the provisional manifest without an extra wrapper struct"
+)]
 fn extract_selected(
     payload: &PayloadReader,
     request: &InstallRequest,
     selected: &[ComponentId],
     bin_dir: &Path,
     total_bytes: u64,
+    installed: &mut InstalledManifest,
     runner: &mut impl CommandRunner,
     sink: &mut impl ProgressSink,
 ) -> Result<(Vec<String>, u64), EngineError> {
     let mut written_total: u64 = 0;
     let mut extracted_files = Vec::new();
+    let mut tracked_files: BTreeSet<String> = installed.files.iter().cloned().collect();
 
     emit_step(
         sink,
@@ -164,7 +200,11 @@ fn extract_selected(
             1,
             sink,
         )?;
+        tracked_files.extend(extracted.iter().cloned());
         extracted_files.extend(extracted);
+        installed.files = tracked_files.iter().cloned().collect();
+        installed.installed_bytes = written_total;
+        write_install_manifest(&request.target_dir, installed)?;
         if !request.skip_path_update {
             add_to_user_path(bin_dir, runner)?;
             sink.emit(EngineEvent::Log {
@@ -204,7 +244,11 @@ fn extract_selected(
                 2,
                 sink,
             )?;
+            tracked_files.extend(extracted.iter().cloned());
             extracted_files.extend(extracted);
+            installed.files = tracked_files.iter().cloned().collect();
+            installed.installed_bytes = written_total;
+            write_install_manifest(&request.target_dir, installed)?;
         }
     }
     emit_step(
@@ -216,6 +260,50 @@ fn extract_selected(
         76,
     );
     Ok((extracted_files, written_total))
+}
+
+fn prune_obsolete_files(
+    target_dir: &Path,
+    previous_files: &[String],
+    extracted_files: &[String],
+    installed: &mut InstalledManifest,
+    sink: &mut impl ProgressSink,
+) -> Result<(), EngineError> {
+    let mut final_files: BTreeSet<String> = extracted_files.iter().cloned().collect();
+    let obsolete: Vec<String> = previous_files
+        .iter()
+        .filter(|rel| !final_files.contains(*rel))
+        .cloned()
+        .collect();
+    if !obsolete.is_empty() {
+        let (remaining, errors) = remove_files_and_prune_dirs(target_dir, &obsolete);
+        let removed_count = obsolete.len().saturating_sub(remaining.len());
+        if removed_count > 0 {
+            sink.emit(EngineEvent::Log {
+                line: format!("removed {removed_count} obsolete file(s) from previous install"),
+            });
+        }
+        for err in errors {
+            sink.emit(EngineEvent::Log {
+                line: format!("kept obsolete file for later cleanup: {err}"),
+            });
+        }
+        final_files.extend(remaining);
+    }
+    installed.files = final_files.into_iter().collect();
+    write_install_manifest(target_dir, installed)
+}
+
+fn prune_obsolete_launchers(previous_launchers: &[String], current_launchers: &[String]) {
+    let current_set: BTreeSet<&str> = current_launchers.iter().map(String::as_str).collect();
+    let obsolete: Vec<String> = previous_launchers
+        .iter()
+        .filter(|item| !current_set.contains(item.as_str()))
+        .cloned()
+        .collect();
+    if !obsolete.is_empty() {
+        remove_launchers(&obsolete);
+    }
 }
 
 fn register_launchers(
@@ -263,9 +351,10 @@ fn finalize_install(
     is_upgrade: bool,
     state_file: &Path,
     written_total: u64,
+    installed: &mut InstalledManifest,
     runner: &mut impl CommandRunner,
     sink: &mut impl ProgressSink,
-) -> Result<String, EngineError> {
+) -> Result<(), EngineError> {
     emit_step(
         sink,
         4,
@@ -280,11 +369,13 @@ fn finalize_install(
         &request.target_dir,
         runner,
     )?;
+    installed.uninstaller_rel = uninstaller_rel;
+    write_install_manifest(&request.target_dir, installed)?;
     if !request.skip_os_registration {
         register_windows_uninstall(
             &request.target_dir,
             payload.manifest(),
-            &uninstaller_rel,
+            &installed.uninstaller_rel,
             written_total,
         )?;
     }
@@ -297,7 +388,7 @@ fn finalize_install(
         runner,
         sink,
     )?;
-    Ok(uninstaller_rel)
+    Ok(())
 }
 
 pub(crate) fn run_prepare_upgrade(
@@ -493,7 +584,7 @@ fn configure_service(
     Ok(())
 }
 
-fn write_install_manifest(
+pub(crate) fn write_install_manifest(
     target_dir: &Path,
     manifest: &InstalledManifest,
 ) -> Result<(), EngineError> {

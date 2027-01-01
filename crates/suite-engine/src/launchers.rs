@@ -17,6 +17,13 @@ const UNINSTALL_REG_KEY: &str =
 /// Creates OS launchers (Windows Start Menu `.lnk` or Linux XDG `.desktop`) for
 /// the selected desktop components and returns their absolute paths for the
 /// uninstall manifest.
+#[cfg_attr(
+    target_os = "macos",
+    expect(
+        clippy::unnecessary_wraps,
+        reason = "Windows and Linux launcher creation can fail"
+    )
+)]
 pub(crate) fn create_launchers(
     target_dir: &Path,
     components: &[ComponentId],
@@ -31,8 +38,10 @@ pub(crate) fn create_launchers(
         let _ = runner;
         let xdg_data = std::env::var_os("XDG_DATA_HOME")
             .filter(|value| !value.is_empty())
-            .map(PathBuf::from)
-            .unwrap_or_else(|| crate::user_home_dir().join(".local").join("share"));
+            .map_or_else(
+                || crate::user_home_dir().join(".local").join("share"),
+                PathBuf::from,
+            );
         create_linux_desktop_entries(target_dir, &xdg_data.join("applications"), components)
     }
     #[cfg(target_os = "macos")]
@@ -84,6 +93,13 @@ pub(crate) fn install_uninstaller_stub(
 }
 
 /// Registers the Windows Add/Remove Programs Uninstall entry (no-op on Unix).
+#[cfg_attr(
+    not(windows),
+    expect(
+        clippy::unnecessary_wraps,
+        reason = "Windows registry registration can fail"
+    )
+)]
 pub(crate) fn register_windows_uninstall(
     target_dir: &Path,
     manifest: &PayloadManifest,
@@ -164,6 +180,14 @@ fn create_windows_shortcuts(
     components: &[ComponentId],
     runner: &mut impl CommandRunner,
 ) -> Result<Vec<String>, EngineError> {
+    let specs: Vec<(&'static str, &'static str)> = components
+        .iter()
+        .filter_map(|id| windows_shortcut_spec(*id))
+        .collect();
+    if specs.is_empty() {
+        return Ok(Vec::new());
+    }
+
     let appdata = std::env::var_os("APPDATA")
         .filter(|value| !value.is_empty())
         .map_or_else(
@@ -185,10 +209,7 @@ fn create_windows_shortcuts(
 
     let bin_dir = target_dir.join("bin");
     let mut created = Vec::new();
-    for id in components {
-        let Some((binary, link_name)) = windows_shortcut_spec(*id) else {
-            continue;
-        };
+    for (binary, link_name) in specs {
         let target_exe = bin_dir.join(binary);
         let link_path = menu_dir.join(link_name);
         let script = format!(
@@ -248,6 +269,13 @@ pub(crate) fn create_linux_desktop_entries(
     apps_dir: &Path,
     components: &[ComponentId],
 ) -> Result<Vec<String>, EngineError> {
+    let specs: Vec<LinuxDesktopSpec> = components
+        .iter()
+        .filter_map(|id| linux_desktop_spec(*id))
+        .collect();
+    if specs.is_empty() {
+        return Ok(Vec::new());
+    }
     fs::create_dir_all(apps_dir).map_err(|error| {
         EngineError::new(format!(
             "cannot create desktop entries folder {}: {error}",
@@ -255,10 +283,7 @@ pub(crate) fn create_linux_desktop_entries(
         ))
     })?;
     let mut created = Vec::new();
-    for id in components {
-        let Some(spec) = linux_desktop_spec(*id) else {
-            continue;
-        };
+    for spec in specs {
         let exec_path = target_dir.join("bin").join(spec.appimage);
         let icon_path = target_dir.join("icons").join(spec.icon);
         let content = format!(

@@ -121,6 +121,44 @@ fn appended_stub_opens_and_strips_cleanly_for_uninstaller() {
     let stripped = dir.path().join("uninstall.exe");
     copy_stub_without_payload(&setup_exe, reader.source(), &stripped).expect("copy stub");
     assert_eq!(fs::read(&stripped).expect("read stripped"), stub_bytes);
+
+    // Even if a sibling `payload.rvsuite` sits beside `setup_exe`, `open_embedded`
+    // prefers the executable's own attached payload, and `copy_stub_without_payload`
+    // still strips any appended payload even when given a StandaloneFile source.
+    let sibling = dir.path().join("payload.rvsuite");
+    let other_src = dir.path().join("src-other");
+    fs::create_dir_all(other_src.join("bin")).expect("mkdir other");
+    fs::write(other_src.join("bin").join("runvil.exe"), b"sibling-data").expect("write");
+    let mut other_meta = sample_metadata();
+    other_meta.version = "9.9.9".to_owned();
+    write_payload_file(
+        &other_meta,
+        &[ComponentInput {
+            id: ComponentId::Agent,
+            source_dir: Some(other_src),
+        }],
+        &sibling,
+    )
+    .expect("pack sibling");
+
+    let preferred = open_embedded(&setup_exe).expect("open preferred");
+    assert_eq!(preferred.manifest().version, "0.3.1");
+    assert!(matches!(
+        preferred.source(),
+        PayloadSource::AttachedExe { .. }
+    ));
+
+    let stripped_from_standalone = dir.path().join("uninstall-standalone.exe");
+    copy_stub_without_payload(
+        &setup_exe,
+        &PayloadSource::StandaloneFile(sibling),
+        &stripped_from_standalone,
+    )
+    .expect("strip even with standalone source");
+    assert_eq!(
+        fs::read(&stripped_from_standalone).expect("read stripped standalone"),
+        stub_bytes
+    );
 }
 
 #[test]

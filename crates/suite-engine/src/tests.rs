@@ -20,6 +20,7 @@ use crate::{
 struct FakeRunner {
     calls: Vec<(String, Vec<String>)>,
     next_prepare_codes: Vec<i32>,
+    fail_service_install: bool,
 }
 
 impl CommandRunner for FakeRunner {
@@ -39,6 +40,16 @@ impl CommandRunner for FakeRunner {
                 code,
                 stdout: String::new(),
                 stderr: format!("simulated prepare-upgrade code {code}"),
+            });
+        }
+        if self.fail_service_install
+            && arg_strs.first().map(String::as_str) == Some("service")
+            && arg_strs.get(1).map(String::as_str) == Some("install")
+        {
+            return Ok(CommandOutput {
+                code: 1,
+                stdout: String::new(),
+                stderr: "simulated service install failure".to_owned(),
             });
         }
         Ok(CommandOutput {
@@ -233,4 +244,149 @@ fn install_upgrade_and_uninstall_preserve_user_profile() {
 
     assert!(!target.join("bin").join(bin_name).exists());
     assert_eq!(fs::read_to_string(&sentinel).expect("sentinel"), "keep");
+}
+
+fn build_multi_component_payload(dir: &TempDir) -> (PathBuf, PathBuf, &'static str) {
+    let stub = dir.path().join("stub-exe");
+    fs::write(&stub, b"stub-binary").expect("stub");
+    let bin_name = if cfg!(windows) {
+        "runvil.exe"
+    } else {
+        "runvil"
+    };
+    let agent_src = dir.path().join("stage-agent");
+    let workshop_src = dir.path().join("stage-workshop");
+    fs::create_dir_all(agent_src.join("bin")).expect("mkdir agent");
+    fs::create_dir_all(workshop_src.join("bin")).expect("mkdir workshop");
+    fs::write(agent_src.join("bin").join(bin_name), b"agent-v1").expect("write agent");
+    fs::write(workshop_src.join("bin").join("workshop.bin"), b"ws-v1").expect("write workshop");
+
+    let payload_file = dir.path().join("payload.rvsuite");
+    write_payload_file(
+        &PayloadMetadata {
+            version: "0.3.1".to_owned(),
+            nightly: false,
+            platform: TargetPlatform::Windows,
+        },
+        &[
+            ComponentInput {
+                id: ComponentId::Agent,
+                source_dir: Some(agent_src),
+            },
+            ComponentInput {
+                id: ComponentId::AgentService,
+                source_dir: None,
+            },
+            ComponentInput {
+                id: ComponentId::Workshop,
+                source_dir: Some(workshop_src),
+            },
+        ],
+        &payload_file,
+    )
+    .expect("pack");
+    (stub, payload_file, bin_name)
+}
+
+#[test]
+fn failed_service_install_preserves_provisional_manifest() {
+    let dir = TempDir::new().expect("tempdir");
+    let (stub, payload_file, bin_name) = build_multi_component_payload(&dir);
+    let reader = open_file(&payload_file).expect("open");
+    let failed_target = dir.path().join("failed-service-root");
+    let mut failing_runner = FakeRunner {
+        fail_service_install: true,
+        ..FakeRunner::default()
+    };
+    let mut sink = SilentProgressSink;
+    let svc_err = install(
+        &reader,
+        &InstallRequest {
+            target_dir: failed_target.clone(),
+            components: vec![ComponentId::Agent, ComponentId::AgentService],
+            current_exe: stub,
+            skip_path_update: true,
+            skip_os_registration: true,
+            skip_service_install: false,
+        },
+        &mut failing_runner,
+        &mut sink,
+    )
+    .expect_err("service install failure must surface");
+    assert!(svc_err.to_string().contains("service install"), "{svc_err}");
+    let partial = read_installed_manifest(&failed_target)
+        .expect("provisional manifest must exist even when service install fails");
+    assert!(!partial.uninstaller_rel.is_empty());
+    assert!(partial.files.iter().any(|f| f.ends_with(bin_name)));
+}
+
+#[test]
+fn upgrade_prunes_obsolete_files_and_uninstall_reports_locked_files() {
+    let dir = TempDir::new().expect("tempdir");
+    let (stub, payload_file, bin_name) = build_multi_component_payload(&dir);
+    let reader = open_file(&payload_file).expect("open");
+    let target = dir.path().join("install-root");
+    let mut runner = FakeRunner::default();
+    let mut sink = SilentProgressSink;
+
+    install(
+        &reader,
+        &InstallRequest {
+            target_dir: target.clone(),
+            components: vec![ComponentId::Agent, ComponentId::Workshop],
+            current_exe: stub.clone(),
+            skip_path_update: true,
+            skip_os_registration: true,
+            skip_service_install: true,
+        },
+        &mut runner,
+        &mut sink,
+    )
+    .expect("initial install");
+    assert!(target.join("bin").join("workshop.bin").is_file());
+
+    // Upgrade selecting only Agent removes obsolete Workshop files and forgets them cleanly.
+    let upgraded = install(
+        &reader,
+        &InstallRequest {
+            target_dir: target.clone(),
+            components: vec![ComponentId::Agent],
+            current_exe: stub.clone(),
+            skip_path_update: true,
+            skip_os_registration: true,
+            skip_service_install: true,
+        },
+        &mut runner,
+        &mut sink,
+    )
+    .expect("narrowed upgrade");
+    assert!(!target.join("bin").join("workshop.bin").exists());
+    assert!(!upgraded.files.iter().any(|f| f.contains("workshop.bin")));
+
+    // Agent-only desktop entry creation does not create an empty apps dir.
+    let empty_apps = dir.path().join("empty-apps");
+    let created =
+        create_linux_desktop_entries(&target, &empty_apps, &[ComponentId::Agent]).expect("ok");
+    assert!(created.is_empty());
+    assert!(!empty_apps.exists());
+
+    // If a file cannot be removed during uninstall (for example, replaced by a non-empty dir),
+    // uninstall returns an error and preserves install-manifest.json for retry.
+    let locked_rel = format!("bin/{bin_name}");
+    fs::remove_file(target.join(&locked_rel)).expect("remove file");
+    fs::create_dir_all(target.join(&locked_rel).join("nested")).expect("make blocker dir");
+    let err = uninstall(
+        &UninstallRequest {
+            target_dir: target.clone(),
+            current_exe: stub,
+            skip_path_update: true,
+            skip_os_registration: true,
+        },
+        &mut runner,
+        &mut sink,
+    )
+    .expect_err("uninstall must report removal failure");
+    assert!(err.to_string().contains("failed to remove"), "{err}");
+    let preserved = read_installed_manifest(&target).expect("manifest preserved on failure");
+    assert_eq!(preserved.files, vec![locked_rel]);
 }

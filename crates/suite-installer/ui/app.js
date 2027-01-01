@@ -6,6 +6,7 @@
     os: "windows",
     targetDir: "",
     busy: false,
+    uninstallSucceeded: false,
     sizesById: {},
     availableIds: new Set(),
   };
@@ -241,6 +242,7 @@
 
   function startUninstallFlow() {
     state.busy = true;
+    state.uninstallSucceeded = false;
     uninstallError.classList.remove("visible");
     uninstallLogDrawer.textContent = "";
     uninstallProgressFill.style.width = "0%";
@@ -337,6 +339,7 @@
       showInstallStep(3);
     } else if (ev.kind === "uninstallDone") {
       state.busy = false;
+      state.uninstallSucceeded = true;
       setTargetDir(ev.targetDir);
       showUninstallStep(2);
     } else if (ev.kind === "error") {
@@ -386,7 +389,11 @@
   btnPrimary.addEventListener("click", () => {
     if (state.mode === "uninstall") {
       if (state.ustep === 0) startUninstallFlow();
-      else post({ cmd: "finishUninstall", targetDir: state.targetDir });
+      else if (state.uninstallSucceeded) {
+        post({ cmd: "finishUninstall" });
+      } else {
+        post({ cmd: "close" });
+      }
       return;
     }
     if (state.step === 0 || state.step === 1) {

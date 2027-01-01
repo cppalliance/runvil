@@ -177,8 +177,8 @@ pub fn open_file(path: &Path) -> Result<PayloadReader, PayloadError> {
 ///
 /// Lookup order:
 /// 1. macOS bundle `Contents/Resources/payload.rvsuite`
-/// 2. Sibling `payload.rvsuite` next to `exe_path`
-/// 3. Appended `RVSUITE1` trailer inside `exe_path`
+/// 2. Appended `RVSUITE1` trailer inside `exe_path`
+/// 3. Sibling `payload.rvsuite` next to `exe_path` (local development fallback)
 ///
 /// # Errors
 ///
@@ -193,18 +193,22 @@ pub fn open_embedded(exe_path: &Path) -> Result<PayloadReader, PayloadError> {
             return open_file(&resource);
         }
     }
-    if let Some(parent) = exe_path.parent() {
-        let sibling = parent.join("payload.rvsuite");
-        if sibling.is_file() {
-            return open_file(&sibling);
+    match open_internal(exe_path, true) {
+        Ok((source, payload_offset, manifest)) => Ok(PayloadReader {
+            source,
+            payload_offset,
+            manifest,
+        }),
+        Err(attached_err) => {
+            if let Some(parent) = exe_path.parent() {
+                let sibling = parent.join("payload.rvsuite");
+                if sibling.is_file() {
+                    return open_file(&sibling);
+                }
+            }
+            Err(attached_err)
         }
     }
-    let (source, payload_offset, manifest) = open_internal(exe_path, true)?;
-    Ok(PayloadReader {
-        source,
-        payload_offset,
-        manifest,
-    })
 }
 
 /// If `exe_path` sits at `<App>.app/Contents/MacOS/<bin>`, returns `<App>.app`.
@@ -229,8 +233,8 @@ pub fn find_enclosing_macos_app(exe_path: &Path) -> Option<PathBuf> {
 /// Copies the installer executable to `dst` without any appended payload bytes.
 ///
 /// On Windows and Linux this strips bytes at and after `payload_offset` when
-/// `source` is [`PayloadSource::AttachedExe`]. On standalone files it copies
-/// `exe_path` verbatim.
+/// `source` is [`PayloadSource::AttachedExe`], and also detects any appended
+/// `RVSUITE1` trailer on `exe_path` even when `source` is a standalone file.
 ///
 /// # Errors
 ///
@@ -245,29 +249,30 @@ pub fn copy_stub_without_payload(
             PayloadError::new(format!("cannot create {}: {error}", parent.display()))
         })?;
     }
+    let strip_offset = match source {
+        PayloadSource::AttachedExe { payload_offset, .. } => Some(*payload_offset),
+        PayloadSource::StandaloneFile(_) => detect_attached_payload_offset(exe_path),
+    };
     let mut input = File::open(exe_path).map_err(|error| {
         PayloadError::new(format!("cannot open {}: {error}", exe_path.display()))
     })?;
     let mut out = File::create(dst)
         .map_err(|error| PayloadError::new(format!("cannot create {}: {error}", dst.display())))?;
 
-    match source {
-        PayloadSource::AttachedExe { payload_offset, .. } => {
-            let mut limited = input.take(*payload_offset);
-            let copied = io::copy(&mut limited, &mut out).map_err(|error| {
-                PayloadError::new(format!("cannot copy stub to {}: {error}", dst.display()))
-            })?;
-            if copied != *payload_offset {
-                return Err(PayloadError::new(format!(
-                    "short stub copy: expected {payload_offset} bytes, copied {copied}"
-                )));
-            }
+    if let Some(payload_offset) = strip_offset {
+        let mut limited = input.take(payload_offset);
+        let copied = io::copy(&mut limited, &mut out).map_err(|error| {
+            PayloadError::new(format!("cannot copy stub to {}: {error}", dst.display()))
+        })?;
+        if copied != payload_offset {
+            return Err(PayloadError::new(format!(
+                "short stub copy: expected {payload_offset} bytes, copied {copied}"
+            )));
         }
-        PayloadSource::StandaloneFile(_) => {
-            io::copy(&mut input, &mut out).map_err(|error| {
-                PayloadError::new(format!("cannot copy stub to {}: {error}", dst.display()))
-            })?;
-        }
+    } else {
+        io::copy(&mut input, &mut out).map_err(|error| {
+            PayloadError::new(format!("cannot copy stub to {}: {error}", dst.display()))
+        })?;
     }
     out.flush()
         .map_err(|error| PayloadError::new(format!("cannot flush {}: {error}", dst.display())))?;
@@ -279,6 +284,11 @@ pub fn copy_stub_without_payload(
         })?;
     }
     Ok(())
+}
+
+fn detect_attached_payload_offset(exe_path: &Path) -> Option<u64> {
+    let (_, payload_offset, _) = open_internal(exe_path, true).ok()?;
+    (payload_offset > 0).then_some(payload_offset)
 }
 
 fn open_internal(
