@@ -10,16 +10,8 @@ repository = "https://github.com/cppalliance/runvil"
 
 [workspace.dependencies]
 anyhow = "1"
-base64 = "0.22"
-# Cross-platform Ctrl-C handling for the installer build.
+# Cross-platform Ctrl-C handling for the suite installer build.
 ctrlc = "3.5"
-# `cargo installer manifest` checks each updater signature as the Tauri
-# updater does: 0.2.5 is the release Workshop's `tauri-plugin-updater`
-# verifies with.
-minisign-verify = "0.2.5"
-# Signs the manifest tests' fixtures with a key generated per run. A
-# dev-dependency only: the release key never leaves CI.
-minisign = "0.9"
 # `span-locations` makes a span parsed outside a proc macro report its line,
 # which the structural checks print with every violation.
 proc-macro2 = { version = "1", features = ["span-locations"] }
@@ -41,13 +33,7 @@ toml = "1"
 [workspace.metadata.dylint]
 libraries = [{ git = "https://github.com/cppalliance/dylints", rev = "982b297ede90d37cdf8f3bf9995d1d706dcc51d4" }]
 
-# The Workshop commit the installers are built from. Workshop is its own
-# product in its own repository, and `cargo installer` builds the checkout
-# `RUNVIL_WORKSHOP` names, which `installers.yml` takes at this commit.
-# Moving to a newer Workshop is a change of `rev`, together with the
-# workspace version above and `rust-toolchain.toml` when Workshop changed
-# either: `cargo installer` refuses a checkout whose version or toolchain
-# differs from this workspace's.
+# Pinned commits for the four Runvil Suite products.
 [workspace.metadata.workshop]
 git = "https://github.com/cppalliance/runvil-workshop"
 rev = "0f99f74175be3fc1375e6137882f9183f2b53edb"

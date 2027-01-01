@@ -7,7 +7,7 @@ linker = "rust-lld"
 rustflags = ["-C", "target-feature=+crt-static"]
 
 [alias]
-installer = "run -p build-installer --"
+suite = "run --package build-suite --"
 xtask = "run -p build-xtask --"
 # Outlines the workspace with the vibelight checkout next to this repo. Cargo
 # builds it in release mode on first use and rebuilds it when its source
@@ -28,8 +28,3 @@ local-clippy-all = "run -q --manifest-path tools/local/Cargo.toml --target-dir t
 # identifies it.
 [env]
 CLIPPY_DISABLE_DOCS_LINKS = "1"
-# The runvil-workshop checkout `cargo installer` builds from and its tests
-# read: the one next to this repo, unless the variable is already set. The
-# path is relative to this file's parent's parent, and Cargo passes it on
-# as an absolute path.
-RUNVIL_WORKSHOP = { value = "../runvil-workshop", relative = true }

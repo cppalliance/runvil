@@ -1,4 +1,4 @@
-//! The real subprocess runner and its cancel controller.
+//! The real subprocess runner, Ctrl-C cancel controller, and checked command helper.
 
 use std::io::{self, Read as _};
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -71,7 +71,7 @@ impl CancelController {
 
 static PROCESS_CANCEL: OnceLock<Result<CancelController, Arc<anyhow::Error>>> = OnceLock::new();
 
-pub(super) fn install_cancel_handler() -> Result<CancelController, Arc<anyhow::Error>> {
+pub(crate) fn install_cancel_handler() -> Result<CancelController, Arc<anyhow::Error>> {
     match PROCESS_CANCEL.get_or_init(|| {
         let cancel = CancelController::isolated();
         let handler_cancel = cancel.clone();
@@ -88,7 +88,7 @@ pub(super) fn install_cancel_handler() -> Result<CancelController, Arc<anyhow::E
 }
 
 impl ProcessRunner {
-    pub(super) fn new(cancel: CancelController) -> Self {
+    pub(crate) fn new(cancel: CancelController) -> Self {
         Self { cancel }
     }
 
@@ -176,8 +176,27 @@ impl CommandRunner for ProcessRunner {
             thread::sleep(Duration::from_millis(10));
         }
     }
+}
 
-    fn cancel_observed(&self) -> bool {
-        self.cancel.generation() != 0
+pub(crate) fn run_checked(
+    runner: &mut impl CommandRunner,
+    command: &CommandSpec,
+    label: &str,
+) -> Result<String, String> {
+    let result = runner.run(command).map_err(|error| {
+        if error.kind() == io::ErrorKind::Interrupted {
+            format!("{label} canceled: {error}")
+        } else {
+            format!("{label} could not start: {error}")
+        }
+    })?;
+    if result.success {
+        return Ok(result.stdout);
     }
+    let detail = if result.stderr.trim().is_empty() {
+        String::new()
+    } else {
+        format!(": {}", result.stderr.trim())
+    };
+    Err(format!("{label} failed{detail}"))
 }
