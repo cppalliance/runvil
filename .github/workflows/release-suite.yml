@@ -153,13 +153,13 @@ jobs:
             onnx-sha256: ""
             onnx-library: ""
           - target: x86_64-unknown-linux-gnu
-            runner: [self-hosted, Linux, X64, runvil]
+            runner: [self-hosted, Linux, X64, ubuntu-22.04, runvil]
             ext: tar.gz
             onnx-archive: onnxruntime-linux-x64-1.31.1.tgz
             onnx-sha256: c849e36a1ef3e22d4ff217b9d1ce4a3cf5b9467b975610913ae959ad5b16bdc9
             onnx-library: libonnxruntime.so
           - target: aarch64-unknown-linux-gnu
-            runner: ubuntu-24.04-arm
+            runner: [self-hosted, Linux, ARM64, runvil]
             ext: tar.gz
             onnx-archive: ""
             onnx-sha256: ""
@@ -428,10 +428,10 @@ jobs:
             runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
           - platform: linux
-            runner: ubuntu-22.04
+            runner: [self-hosted, Linux, X64, ubuntu-22.04, runvil]
             triple: x86_64-unknown-linux-gnu
           - platform: linux-arm
-            runner: ubuntu-24.04-arm
+            runner: [self-hosted, Linux, ARM64, runvil]
             triple: aarch64-unknown-linux-gnu
     runs-on: ${{ matrix.runner }}
     steps:
@@ -577,10 +577,10 @@ jobs:
             runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
           - platform: linux
-            runner: ubuntu-22.04
+            runner: [self-hosted, Linux, X64, ubuntu-22.04, runvil]
             triple: x86_64-unknown-linux-gnu
           - platform: linux-arm
-            runner: ubuntu-24.04-arm
+            runner: [self-hosted, Linux, ARM64, runvil]
             triple: aarch64-unknown-linux-gnu
     runs-on: ${{ matrix.runner }}
     steps:
@@ -747,7 +747,7 @@ jobs:
             runner: [self-hosted, macOS, ARM64, runvil]
             triple: x86_64-apple-darwin
           - platform: linux
-            runner: ubuntu-22.04
+            runner: [self-hosted, Linux, X64, ubuntu-22.04, runvil]
             triple: x86_64-unknown-linux-gnu
     runs-on: ${{ matrix.runner }}
     steps:
@@ -917,13 +917,13 @@ jobs:
             ifw-sha256: 620966823f0bc4bdb657b906b75d4c6e1991161d17ff57d3e95fe31d2bc18fe0
             has-teachpad: true
           - platform: linux
-            runner: ubuntu-22.04
+            runner: [self-hosted, Linux, X64, ubuntu-22.04, runvil]
             triple: x86_64-unknown-linux-gnu
             ifw-archive: linux_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-linux-x64.7z
             ifw-sha256: 99da2da1ea1ada93e2e7229007b78a5bb4b9015c0a2f17bf6aa72e957114e044
             has-teachpad: true
           - platform: linux-arm
-            runner: ubuntu-24.04-arm
+            runner: [self-hosted, Linux, ARM64, runvil]
             triple: aarch64-unknown-linux-gnu
             ifw-archive: linux_arm64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.1-0-202612021339ifw-linux-arm64.7z
             ifw-sha256: 86619cc489e7b17b991a4d2b8886e804f23b149f11904edae86866df2c16dafb
@@ -1126,12 +1126,12 @@ jobs:
             has-teachpad: true
             has-onnx-runtime: false
           - platform: linux
-            runner: ubuntu-22.04
+            runner: [self-hosted, Linux, X64, ubuntu-22.04, runvil]
             triple: x86_64-unknown-linux-gnu
             has-teachpad: true
             has-onnx-runtime: true
           - platform: linux-arm
-            runner: ubuntu-24.04-arm
+            runner: [self-hosted, Linux, ARM64, runvil]
             triple: aarch64-unknown-linux-gnu
             has-teachpad: false
             has-onnx-runtime: false

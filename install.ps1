@@ -387,7 +387,7 @@ try {
         }
     }
 
-    if (-not $RanPrepareUpgrade -and $EffectiveInstallService) {
+    if (-not $ExistingInstall -and $EffectiveInstallService) {
         $PrevEAP = $ErrorActionPreference
         $ErrorActionPreference = "Continue"
         try {

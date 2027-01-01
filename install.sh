@@ -436,7 +436,7 @@ if [ "$RAN_PREPARE_UPGRADE" = "1" ] && [ -f "$STATE_FILE" ]; then
   fi
 fi
 
-if [ "$RAN_PREPARE_UPGRADE" = "0" ] && [ "$INSTALL_SERVICE" = "1" ]; then
+if [ "$EXISTING_INSTALL" = "0" ] && [ "$INSTALL_SERVICE" = "1" ]; then
   SERVICE_INSTALL_EXIT=0
   "$DEST" service install || SERVICE_INSTALL_EXIT=$?
   if [ "$SERVICE_INSTALL_EXIT" -ne 0 ]; then

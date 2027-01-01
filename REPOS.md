@@ -25,7 +25,7 @@ Current verified organization-level Actions settings:
 - `Default` (id `1`): `visibility: all`, `allows_public_repositories: true` (no runners attached).
 - `runvil` (id `3`): `visibility: selected`, `allows_public_repositories: true`, `restricted_to_workflows: false`.
   - Kept unrestricted (Option A) because `selected_workflows` requires an exact ref (like `@refs/heads/master`) and would block pull request CI across the Runvil repositories; fork PR safety relies on `approval_policy: all_external_contributors`.
-  - Online runners (16): `org-win-1`..`org-win-4` (labels: `self-hosted`, `Windows`, `X64`, `runvil`), `runvil-linux-1`..`runvil-linux-8` (labels: `self-hosted`, `Linux`, `X64`, `runvil`), and `runvil-macos-1`..`runvil-macos-4` (labels: `self-hosted`, `macOS`, `ARM64`, `runvil`).
+  - Online runners (24): `org-win-1`..`org-win-4` (labels: `self-hosted`, `Windows`, `X64`, `runvil`), `runvil-linux-1`..`runvil-linux-8` (labels: `self-hosted`, `Linux`, `X64`, `runvil`), `runvil-ubuntu22-1`..`runvil-ubuntu22-4` (labels: `self-hosted`, `Linux`, `X64`, `ubuntu-22.04`, `runvil`, glibc 2.35 floor), `runvil-linux-arm-1`..`runvil-linux-arm-4` (labels: `self-hosted`, `Linux`, `ARM64`, `runvil`, Ubuntu 24.04 ARM64), and `runvil-macos-1`..`runvil-macos-4` (labels: `self-hosted`, `macOS`, `ARM64`, `runvil`).
 - `runvil-assistant-ui` (id `4`): `visibility: selected`, `allows_public_repositories: true`, `restricted_to_workflows: true`.
   - Intentionally kept separate so interactive desktop sessions on `BIZON-GHA-UI` cannot be targeted by arbitrary workflows or other repositories in group `3`.
   - Allowed workflow: `cppalliance/runvil-assistant/.github/workflows/ui-smoke.yml@refs/heads/master`.

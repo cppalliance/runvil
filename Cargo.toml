@@ -36,19 +36,19 @@ libraries = [{ git = "https://github.com/cppalliance/dylints", rev = "982b297ede
 # Pinned commits for the four Runvil Suite products.
 [workspace.metadata.workshop]
 git = "https://github.com/cppalliance/runvil-workshop"
-rev = "0ceb935614380abe830083e08d9824224cbee394"
+rev = "090c54a08a5276b7f7c7f67b1dcba5575c7c4ab5"
 
 [workspace.metadata.core]
 git = "https://github.com/cppalliance/runvil-core"
-rev = "251a1c0a95dd7b7904d7016acf07b791fbf1b64e"
+rev = "729b86f6606a26f6fbc71e593eb13d32033b91f7"
 
 [workspace.metadata.assistant]
 git = "https://github.com/cppalliance/runvil-assistant"
-rev = "0abaa05e79c547b8623160779ca85a0bfd0634f1"
+rev = "e342e77aa50323d1d74fe97f53b99fcb8ce727fd"
 
 [workspace.metadata.teachpad]
 git = "https://github.com/cppalliance/teachpad"
-rev = "650a0f4be2220c279f011a07272468dc8e22dc82"
+rev = "510436f45e08c56843e5704f8c5b79277b202583"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
