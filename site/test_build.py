@@ -368,6 +368,15 @@ class SiteBuildTests(unittest.TestCase):
             landing_html = (out / "index.html").read_text(encoding="utf-8")
             self.assertEqual(landing_html.count('class="rv-copy-btn"'), 3)
             self.assertIn("5000", landing_html)
+            self.assertIn('id="suite-dl-link"', landing_html)
+            for asset in (
+                "Runvil-Suite-Nightly_x64-setup.exe",
+                "Runvil-Suite-Nightly_aarch64-setup.dmg",
+                "Runvil-Suite-Nightly_x64-setup.dmg",
+                "Runvil-Suite-Nightly_amd64-setup.run",
+                "Runvil-Suite-Nightly_aarch64-setup.run",
+            ):
+                self.assertIn(asset, landing_html)
             self.assertIn('src="assets/suite-download-button.jpg"', landing_html)
             for removed_btn in (
                 "workshop-download-button.jpg",

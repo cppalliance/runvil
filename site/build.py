@@ -1308,10 +1308,15 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         </p>
       </div>
       <div id="install-suite" class="rv-hero-dl">
-        <a class="rv-dl-btn rv-dl-suite" href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">
+        <a id="suite-dl-link" class="rv-dl-btn rv-dl-suite" href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">
           <img class="rv-img-desktop" src="assets/suite-download-button.jpg" alt="Download Runvil Suite installer">
           <img class="rv-img-mobile" src="assets/suite-mobile-button.jpg" alt="Download Runvil Suite installer">
         </a>
+        <div class="rv-dl-sub mono">
+          <span id="suite-dl-platform">Windows &middot; macOS &middot; Linux</span>
+          <span>&middot;</span>
+          <a href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">All platforms</a>
+        </div>
       </div>
     </div>
     <div class="rv-fan-frame">
@@ -1545,6 +1550,65 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
 </div>
 <script>
 (function () {{
+  var BASE = "https://github.com/cppalliance/runvil/releases/download/suite-nightly/";
+  var dlLink = document.getElementById("suite-dl-link");
+  var dlPlatform = document.getElementById("suite-dl-platform");
+
+  function setSuiteTarget(asset, label) {{
+    if (!dlLink || !asset) return;
+    dlLink.href = BASE + asset;
+    dlLink.title = "Download Runvil Suite for " + label;
+    if (dlPlatform) dlPlatform.textContent = label;
+  }}
+
+  function detectMacArchFallback() {{
+    try {{
+      var c = document.createElement("canvas");
+      var gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+      if (gl) {{
+        var dbg = gl.getExtension("WEBGL_debug_renderer_info");
+        var ren = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
+        if (/intel|amd|radeon|nvidia/i.test(ren) && !/apple/i.test(ren)) return "x86";
+      }}
+    }} catch (e) {{}}
+    return "arm";
+  }}
+
+  function applyPlatform(platform, arch) {{
+    var p = String(platform || "").toLowerCase();
+    var a = String(arch || "").toLowerCase();
+    var ua = String(navigator.userAgent || "").toLowerCase();
+    if (/iphone|ipad|ipod|android/.test(ua)) return;
+    if (p.indexOf("win") !== -1 || ua.indexOf("windows") !== -1) {{
+      setSuiteTarget("Runvil-Suite-Nightly_x64-setup.exe", "Windows x64");
+    }} else if (p.indexOf("mac") !== -1 || ua.indexOf("mac os") !== -1) {{
+      var isIntel = a ? (a.indexOf("x86") !== -1 || a.indexOf("64") !== -1 && a.indexOf("arm") === -1) : (detectMacArchFallback() === "x86");
+      if (isIntel) {{
+        setSuiteTarget("Runvil-Suite-Nightly_x64-setup.dmg", "macOS Intel");
+      }} else {{
+        setSuiteTarget("Runvil-Suite-Nightly_aarch64-setup.dmg", "macOS Apple Silicon");
+      }}
+    }} else if (p.indexOf("linux") !== -1 || ua.indexOf("linux") !== -1) {{
+      var isArm = /arm|aarch64/.test(a) || /aarch64|arm64/.test(ua) || /aarch64|arm64/.test(String(navigator.platform || "").toLowerCase());
+      if (isArm) {{
+        setSuiteTarget("Runvil-Suite-Nightly_aarch64-setup.run", "Linux ARM64");
+      }} else {{
+        setSuiteTarget("Runvil-Suite-Nightly_amd64-setup.run", "Linux x64");
+      }}
+    }}
+  }}
+
+  if (dlLink) {{
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {{
+      navigator.userAgentData.getHighEntropyValues(["platform", "architecture"]).then(
+        function (v) {{ applyPlatform(v.platform || navigator.platform, v.architecture); }},
+        function () {{ applyPlatform(navigator.platform, ""); }}
+      );
+    }} else {{
+      applyPlatform(navigator.platform, "");
+    }}
+  }}
+
   function fallbackCopy(text) {{
     var ta = document.createElement("textarea");
     ta.value = text;
