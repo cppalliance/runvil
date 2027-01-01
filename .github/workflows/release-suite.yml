@@ -182,14 +182,12 @@ jobs:
             lock="/tmp/runvil-rustup.lock"
             i=0
             while ! mkdir "$lock" 2>/dev/null; do
+              find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
               if [ -f "$lock/pid" ]; then
                 holder="$(cat "$lock/pid" 2>/dev/null || true)"
                 if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
                   rm -rf "$lock" 2>/dev/null || true
-                  continue
                 fi
-              else
-                find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
               fi
               i=$((i + 1))
               [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
@@ -327,14 +325,12 @@ jobs:
             lock="/tmp/runvil-rustup.lock"
             i=0
             while ! mkdir "$lock" 2>/dev/null; do
+              find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
               if [ -f "$lock/pid" ]; then
                 holder="$(cat "$lock/pid" 2>/dev/null || true)"
                 if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
                   rm -rf "$lock" 2>/dev/null || true
-                  continue
                 fi
-              else
-                find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
               fi
               i=$((i + 1))
               [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
@@ -483,14 +479,12 @@ jobs:
             lock="/tmp/runvil-rustup.lock"
             i=0
             while ! mkdir "$lock" 2>/dev/null; do
+              find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
               if [ -f "$lock/pid" ]; then
                 holder="$(cat "$lock/pid" 2>/dev/null || true)"
                 if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
                   rm -rf "$lock" 2>/dev/null || true
-                  continue
                 fi
-              else
-                find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
               fi
               i=$((i + 1))
               [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
@@ -647,14 +641,12 @@ jobs:
             lock="/tmp/runvil-rustup.lock"
             i=0
             while ! mkdir "$lock" 2>/dev/null; do
+              find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
               if [ -f "$lock/pid" ]; then
                 holder="$(cat "$lock/pid" 2>/dev/null || true)"
                 if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
                   rm -rf "$lock" 2>/dev/null || true
-                  continue
                 fi
-              else
-                find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
               fi
               i=$((i + 1))
               [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
@@ -824,14 +816,12 @@ jobs:
             lock="/tmp/runvil-rustup.lock"
             i=0
             while ! mkdir "$lock" 2>/dev/null; do
+              find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
               if [ -f "$lock/pid" ]; then
                 holder="$(cat "$lock/pid" 2>/dev/null || true)"
                 if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
                   rm -rf "$lock" 2>/dev/null || true
-                  continue
                 fi
-              else
-                find "$lock" -maxdepth 0 -mmin +5 -exec rm -rf {} + 2>/dev/null || true
               fi
               i=$((i + 1))
               [ "$i" -lt 300 ] || { echo "timed out waiting for $lock"; exit 1; }
