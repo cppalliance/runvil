@@ -1,21 +1,33 @@
 param(
     [string]$Version = $(if ($env:RUNVIL_AGENT_VERSION) { $env:RUNVIL_AGENT_VERSION } else { "latest" }),
-    [string]$InstallDir = $(if ($env:RUNVIL_INSTALL_DIR) { $env:RUNVIL_INSTALL_DIR } else { [System.IO.Path]::Combine($env:LOCALAPPDATA, "Runvil\bin") }),
+    [string]$InstallDir = $(if ($env:RUNVIL_INSTALL_DIR) { $env:RUNVIL_INSTALL_DIR } else { [System.IO.Path]::Combine($env:LOCALAPPDATA, "Programs\Runvil\bin") }),
     [string]$Target = $(if ($env:RUNVIL_TARGET) { $env:RUNVIL_TARGET } else { "" }),
-    [switch]$NoModifyPath
+    [switch]$NoModifyPath,
+    [switch]$Nightly,
+    [switch]$Force
 )
 
 $OrigErrorActionPreference = $ErrorActionPreference
 $OrigProgressPreference = $ProgressPreference
 $TempDir = $null
-$StagedExe = $null
 
 try {
     $ErrorActionPreference = "Stop"
     $ProgressPreference = "SilentlyContinue"
 
+    $UseNightly = $Nightly.IsPresent -or ($env:RUNVIL_NIGHTLY -eq "1")
+    $UseForce = $Force.IsPresent -or ($env:RUNVIL_FORCE -eq "1")
+    $EffectiveNoModifyPath = $NoModifyPath.IsPresent -or ($env:RUNVIL_NO_MODIFY_PATH -eq "1")
+    $SkipServiceUpgrade = ($env:RUNVIL_SKIP_SERVICE_UPGRADE -eq "1")
+
     if ($InstallDir.Contains(";") -or $InstallDir -match '[\r\n]') {
         throw "Install directory must not contain ';' or newlines: $InstallDir"
+    }
+
+    if ($Nightly.IsPresent) {
+        $Version = "suite-nightly"
+    } elseif ($UseNightly -and -not $PSBoundParameters.ContainsKey("Version") -and ([string]::IsNullOrWhiteSpace($Version) -or $Version -eq "latest")) {
+        $Version = "suite-nightly"
     }
 
     if ([string]::IsNullOrWhiteSpace($Version)) {
@@ -49,7 +61,7 @@ try {
         }
     }
 
-    $Repo = "cppalliance/runvil-agent"
+    $Repo = "cppalliance/runvil"
 
     $ReleasesBaseUrl = if ($env:RUNVIL_RELEASES_BASE_URL) {
         $env:RUNVIL_RELEASES_BASE_URL.TrimEnd('/')
@@ -121,19 +133,19 @@ try {
         return $null
     }
 
-    $UnresolvedLatest = $false
     if ($Version -eq "latest") {
         $ResolvedTag = Resolve-LatestTag -LatestUrl "$ReleasesBaseUrl/latest"
-        if ($ResolvedTag) {
+        if ($ResolvedTag -and ($ResolvedTag -match '^v[0-9]')) {
             $Version = $ResolvedTag
-            $BaseUrl = "$ReleasesBaseUrl/download/$Version"
+        } elseif ($ResolvedTag) {
+            Write-Host "Latest release tag '$ResolvedTag' is not a Runvil Suite release (vX.Y.Z); falling back to suite-nightly."
+            $Version = "suite-nightly"
         } else {
-            $UnresolvedLatest = $true
-            $BaseUrl = "$ReleasesBaseUrl/latest/download"
+            Write-Host "Could not resolve a vX.Y.Z latest release tag; falling back to suite-nightly."
+            $Version = "suite-nightly"
         }
-    } else {
-        $BaseUrl = "$ReleasesBaseUrl/download/$Version"
     }
+    $BaseUrl = "$ReleasesBaseUrl/download/$Version"
 
     function Invoke-Download {
         param(
@@ -153,10 +165,90 @@ try {
         }
     }
 
+    function Move-FileIntoPlace {
+        param(
+            [string]$SourceFile,
+            [string]$TargetFile
+        )
+        $DestDir = [System.IO.Path]::GetDirectoryName($TargetFile)
+        $FileName = [System.IO.Path]::GetFileName($TargetFile)
+        if (Test-Path -LiteralPath $TargetFile -PathType Container) {
+            throw "Install destination is a directory: $TargetFile"
+        }
+        if (Test-Path -LiteralPath $TargetFile) {
+            $TargetAttrs = [System.IO.File]::GetAttributes($TargetFile)
+            if ($TargetAttrs -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw "Refusing to overwrite a linked file at $TargetFile"
+            }
+        }
+        $StagedFile = [System.IO.Path]::Combine($DestDir, "." + $FileName + "." + [System.Guid]::NewGuid().ToString("N") + ".tmp")
+        try {
+            [System.IO.File]::Copy($SourceFile, $StagedFile, $true)
+            try {
+                Move-Item -LiteralPath $StagedFile -Destination $TargetFile -Force
+            } catch {
+                $InnerEx = if ($_.ErrorRecord -and $_.ErrorRecord.Exception) { $_.ErrorRecord.Exception } else { $_.Exception }
+                $IsLocked = ($InnerEx -is [System.IO.IOException]) -or ($InnerEx -is [System.UnauthorizedAccessException])
+                if (-not $IsLocked -or -not (Test-Path -LiteralPath $TargetFile -PathType Leaf)) {
+                    throw
+                }
+                $OldFile = "$TargetFile." + [System.Guid]::NewGuid().ToString("N") + ".old"
+                Move-Item -LiteralPath $TargetFile -Destination $OldFile -Force
+                try {
+                    Move-Item -LiteralPath $StagedFile -Destination $TargetFile -Force
+                } catch {
+                    Move-Item -LiteralPath $OldFile -Destination $TargetFile -Force -ErrorAction SilentlyContinue
+                    throw
+                }
+                Remove-Item -LiteralPath $OldFile -Force -ErrorAction SilentlyContinue
+            }
+        } finally {
+            if (Test-Path -LiteralPath $StagedFile -PathType Leaf) {
+                Remove-Item -LiteralPath $StagedFile -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+
+    function Install-StageDirectory {
+        param(
+            [string]$SourceDir,
+            [string]$DestDir,
+            [string]$DeferFileName = ""
+        )
+        if (Test-Path -LiteralPath $DestDir -PathType Leaf) {
+            throw "Install destination is a file where a directory is expected: $DestDir"
+        }
+        $DestInfo = [System.IO.Directory]::CreateDirectory($DestDir)
+        if ($DestInfo.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Refusing to install into a linked directory at $DestDir"
+        }
+
+        $SrcInfo = New-Object System.IO.DirectoryInfo($SourceDir)
+        foreach ($SubDir in $SrcInfo.GetDirectories()) {
+            $TargetSubDir = [System.IO.Path]::Combine($DestDir, $SubDir.Name)
+            Install-StageDirectory -SourceDir $SubDir.FullName -DestDir $TargetSubDir
+        }
+
+        $DeferredSrc = $null
+        foreach ($SrcFile in $SrcInfo.GetFiles()) {
+            if ($DeferFileName -and ($SrcFile.Name -ieq $DeferFileName)) {
+                $DeferredSrc = $SrcFile
+                continue
+            }
+            $TargetFile = [System.IO.Path]::Combine($DestDir, $SrcFile.Name)
+            Move-FileIntoPlace -SourceFile $SrcFile.FullName -TargetFile $TargetFile
+        }
+
+        if ($DeferredSrc) {
+            $TargetFile = [System.IO.Path]::Combine($DestDir, $DeferredSrc.Name)
+            Move-FileIntoPlace -SourceFile $DeferredSrc.FullName -TargetFile $TargetFile
+        }
+    }
+
     $TempDir = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "runvil-agent-install-" + [System.Guid]::NewGuid().ToString("N"))
     [void][System.IO.Directory]::CreateDirectory($TempDir)
 
-    $MaxPairAttempts = if ($UnresolvedLatest) { 3 } else { 1 }
+    $MaxPairAttempts = if ($Version -eq "suite-nightly") { 3 } else { 1 }
     for ($pairAttempt = 1; $pairAttempt -le $MaxPairAttempts; $pairAttempt++) {
         $SumsPath = [System.IO.Path]::Combine($TempDir, "SHA256SUMS")
         Invoke-Download -Uri "$BaseUrl/SHA256SUMS" -OutFile $SumsPath
@@ -191,58 +283,106 @@ try {
         }
     }
 
-    Expand-Archive -LiteralPath $ArchivePath -DestinationPath $TempDir -Force
+    $StageDir = [System.IO.Path]::Combine($TempDir, "stage")
+    [void][System.IO.Directory]::CreateDirectory($StageDir)
+    Expand-Archive -LiteralPath $ArchivePath -DestinationPath $StageDir -Force
+
+    $StagedRunvil = [System.IO.Path]::Combine($StageDir, "runvil.exe")
+    if (-not (Test-Path -LiteralPath $StagedRunvil -PathType Leaf)) {
+        throw "Archive did not contain runvil.exe"
+    }
+
+    $PrevEAP = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $StagedRunvil --help *> $null
+        $HelpExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $PrevEAP
+    }
+    if ($HelpExit -ne 0) {
+        throw "Downloaded binary cannot execute on this system (exit code $HelpExit)"
+    }
+
     $InstallDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallDir)
     if ($InstallDir.Contains(";") -or $InstallDir -match '[\r\n]') {
         throw "Install directory must not contain ';' or newlines: $InstallDir"
     }
-    [void][System.IO.Directory]::CreateDirectory($InstallDir)
+
+    $TrimmedRawDir = $InstallDir.TrimEnd('\', '/')
+    $RawLeaf = [System.IO.Path]::GetFileName($TrimmedRawDir)
+    $RawParent = [System.IO.Path]::GetDirectoryName($TrimmedRawDir)
+    $RawProgramRoot = if ($RawLeaf -ieq "bin" -and -not [string]::IsNullOrEmpty($RawParent)) { $RawParent } else { $TrimmedRawDir }
+    $ExistingInstall = (Test-Path -LiteralPath ([System.IO.Path]::Combine($TrimmedRawDir, "runvil.exe")) -PathType Leaf) -or (Test-Path -LiteralPath $RawProgramRoot -PathType Container)
+
+    if (Test-Path -LiteralPath $InstallDir -PathType Leaf) {
+        throw "Install directory path is an existing file: $InstallDir"
+    }
+    $InstallDirInfo = [System.IO.Directory]::CreateDirectory($InstallDir)
+    if ($InstallDirInfo.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "Refusing to install into a linked directory at $InstallDir"
+    }
     $InstallDir = (Resolve-Path -LiteralPath $InstallDir).ProviderPath
     if ($InstallDir.Contains(";") -or $InstallDir -match '[\r\n]') {
         throw "Install directory must not contain ';' or newlines: $InstallDir"
     }
+
+    $TrimmedInstallDir = $InstallDir.TrimEnd('\', '/')
+    $LeafName = [System.IO.Path]::GetFileName($TrimmedInstallDir)
+    $ParentDir = [System.IO.Path]::GetDirectoryName($TrimmedInstallDir)
+    $ProgramRoot = if ($LeafName -ieq "bin" -and -not [string]::IsNullOrEmpty($ParentDir)) { $ParentDir } else { $TrimmedInstallDir }
+
     $DestExe = [System.IO.Path]::Combine($InstallDir, "runvil.exe")
     if (Test-Path -LiteralPath $DestExe -PathType Container) {
         throw "Install destination is a directory: $DestExe"
     }
 
-    $ExtractedExe = [System.IO.Path]::Combine($TempDir, "runvil.exe")
-    $StagedExe = [System.IO.Path]::Combine($InstallDir, ".runvil-" + [System.Guid]::NewGuid().ToString("N") + ".exe")
-    Copy-Item -LiteralPath $ExtractedExe -Destination $StagedExe -Force
-    & $StagedExe --help *> $null
-    if ($LASTEXITCODE -ne 0) {
-        throw "Downloaded binary cannot execute on this system (exit code $LASTEXITCODE)"
-    }
-    # Older releases and lexical-only targets have no CPU runtime.
-    $RuntimeSource = [System.IO.Path]::Combine($TempDir, "runvil-runtime")
-    if (Test-Path -LiteralPath $RuntimeSource -PathType Container) {
-        $RuntimeDir = [System.IO.Path]::Combine($InstallDir, "runvil-runtime")
-        $RuntimeInfo = [System.IO.Directory]::CreateDirectory($RuntimeDir)
-        if ($RuntimeInfo.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-            throw "Refusing to install into a linked runtime directory at $RuntimeDir"
+    $StateFile = [System.IO.Path]::Combine($TempDir, "upgrade-state.json")
+    $RanPrepareUpgrade = $false
+    if ($ExistingInstall -and -not $SkipServiceUpgrade) {
+        $PrepareArgs = @("service", "prepare-upgrade", "--install-dir", $ProgramRoot, "--state-file", $StateFile)
+        if ($UseForce) {
+            $PrepareArgs += "--force"
         }
-        foreach ($File in "onnxruntime-LICENSE", "onnxruntime-ThirdPartyNotices.txt", "onnxruntime.dll") {
-            $Destination = [System.IO.Path]::Combine($RuntimeDir, $File)
-            if (Test-Path -LiteralPath $Destination -PathType Container) {
-                throw "Install destination is a directory at $Destination"
-            }
-            $StagedFile = [System.IO.Path]::Combine($RuntimeDir, [System.IO.Path]::GetRandomFileName())
-            try {
-                [System.IO.File]::Copy([System.IO.Path]::Combine($RuntimeSource, $File), $StagedFile)
-                Move-Item -LiteralPath $StagedFile -Destination $Destination -Force
-            } finally {
-                Remove-Item -LiteralPath $StagedFile -Force -ErrorAction SilentlyContinue
-            }
+        $PrevEAP = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            & $StagedRunvil @PrepareArgs
+            $PrepareExit = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $PrevEAP
         }
+        if ($PrepareExit -eq 3) {
+            throw "Runvil daemon has active job(s). Wait for them to finish or re-run with -Force (or RUNVIL_FORCE=1)."
+        } elseif ($PrepareExit -eq 4) {
+            throw "Runvil desktop apps are running under $ProgramRoot. Close them or re-run with -Force (or RUNVIL_FORCE=1)."
+        } elseif ($PrepareExit -ne 0) {
+            throw "runvil service prepare-upgrade failed with exit code $PrepareExit"
+        }
+        $RanPrepareUpgrade = $true
     }
-    Move-Item -LiteralPath $StagedExe -Destination $DestExe -Force
-    $StagedExe = $null
+
+    Install-StageDirectory -SourceDir $StageDir -DestDir $InstallDir -DeferFileName "runvil.exe"
 
     if (-not (Test-Path -LiteralPath $DestExe -PathType Leaf)) {
         throw "Failed to install executable at $DestExe"
     }
 
-    if (-not $NoModifyPath) {
+    if ($RanPrepareUpgrade -and (Test-Path -LiteralPath $StateFile -PathType Leaf)) {
+        $PrevEAP = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            & $DestExe service finish-upgrade --state-file $StateFile
+            $FinishExit = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $PrevEAP
+        }
+        if ($FinishExit -ne 0) {
+            throw "runvil service finish-upgrade failed with exit code $FinishExit"
+        }
+    }
+
+    if (-not $EffectiveNoModifyPath) {
         $NormalizedInstallDir = $InstallDir.TrimEnd('\')
         $RegKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment", $true)
         try {
@@ -298,7 +438,7 @@ public static class RunvilNativeMethods {
 
     Write-Host "Installed runvil.exe to $DestExe"
 
-    if (-not $NoModifyPath) {
+    if (-not $EffectiveNoModifyPath) {
         try {
             $ShadowPath = $null
             $MachinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
@@ -338,9 +478,6 @@ public static class RunvilNativeMethods {
         } catch {}
     }
 } finally {
-    if ($StagedExe) {
-        Remove-Item -LiteralPath $StagedExe -Force -ErrorAction SilentlyContinue
-    }
     if ($TempDir) {
         Remove-Item -LiteralPath $TempDir -Recurse -Force -ErrorAction SilentlyContinue
     }

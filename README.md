@@ -25,6 +25,42 @@ This repository is the home of the **Runvil ecosystem**, the **unified suite ins
 - **Token optimization:** Built-in per-section token accounting, top-call attribution, run diffs, and deterministic Lua filtering cut wasted rounds.
 - **Automated prompt engineering:** Instant static checks (`--check`), structured JSON diagnostics, self-hosted docs, and a built-in MCP server let your coding agent write, test, debug, and optimize prompts in a tight loop.
 
+## Install
+
+### Runvil Agent (CLI)
+
+Install `runvil` and its sibling helpers (`terminal-sandbox`, `runvil-runtime/`) into the same `bin/` directory used by Runvil Suite:
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://runvil.org/install.ps1 | iex
+```
+
+**macOS (zsh):**
+
+```zsh
+curl -fsSL https://runvil.org/install.sh | sh
+```
+
+**Linux (bash):**
+
+```bash
+curl -fsSL https://runvil.org/install.sh | sh
+```
+
+### Runvil Suite (Desktop Installer)
+
+Download the unified Runvil Suite installer (Runvil Agent, Runvil Workshop, Runvil Assistant, and TeachPad) from the [suite-nightly release](https://github.com/cppalliance/runvil/releases/tag/suite-nightly) or browse [all releases](https://github.com/cppalliance/runvil/releases):
+
+| Platform | Installer |
+| --- | --- |
+| Windows x64 | [Runvil-Suite-Nightly_x64-setup.exe](https://github.com/cppalliance/runvil/releases/download/suite-nightly/Runvil-Suite-Nightly_x64-setup.exe) |
+| macOS, Apple silicon | [Runvil-Suite-Nightly_aarch64-setup.dmg](https://github.com/cppalliance/runvil/releases/download/suite-nightly/Runvil-Suite-Nightly_aarch64-setup.dmg) |
+| macOS, Intel | [Runvil-Suite-Nightly_x64-setup.dmg](https://github.com/cppalliance/runvil/releases/download/suite-nightly/Runvil-Suite-Nightly_x64-setup.dmg) |
+| Linux x64 (Ubuntu 22.04, Debian 12, or later) | [Runvil-Suite-Nightly_amd64-setup.run](https://github.com/cppalliance/runvil/releases/download/suite-nightly/Runvil-Suite-Nightly_amd64-setup.run) |
+| Linux ARM64 (Ubuntu 24.04, Debian 13, or later) | [Runvil-Suite-Nightly_aarch64-setup.run](https://github.com/cppalliance/runvil/releases/download/suite-nightly/Runvil-Suite-Nightly_aarch64-setup.run) |
+
 ## The Runvil Ecosystem
 
 Visit **[runvil.org](https://runvil.org)** to explore the full family of apps:
@@ -142,20 +178,6 @@ return models.infer(review, prose .. "\n\nCaller: " .. (args.text or "world"))
 ```
 
 Add `--journal runs.db` to record. With the returned ID, `runvil inspect 1 --journal runs.db --manifest --rounds --json` shows the saved setup and each round's provider and model when available.
-
-## Install
-
-Download the unified Runvil Suite installer for your platform from the [latest release](https://github.com/cppalliance/runvil/releases/latest):
-
-| Platform | Installer |
-| --- | --- |
-| Windows x64 | [Runvil-setup.exe](https://github.com/cppalliance/runvil/releases/download/workshop-latest/Runvil-setup.exe) |
-| macOS, Apple silicon | [Runvil-arm64.dmg](https://github.com/cppalliance/runvil/releases/download/workshop-latest/Runvil-arm64.dmg) |
-| macOS, Intel | [Runvil-x64.dmg](https://github.com/cppalliance/runvil/releases/download/workshop-latest/Runvil-x64.dmg) |
-| Linux x64 (Ubuntu 22.04, Debian 12, or later) | [Runvil-x64.run](https://github.com/cppalliance/runvil/releases/download/workshop-latest/Runvil-x64.run) |
-| Linux ARM64 (Ubuntu 24.04, Debian 13, or later) | [Runvil-arm64.run](https://github.com/cppalliance/runvil/releases/download/workshop-latest/Runvil-arm64.run) |
-
-Source for **Runvil Agent** lives inside [runvil-core](https://github.com/cppalliance/runvil-core) under `crates-apps/agent`.
 
 <details>
 <summary>Contributing, CI, and License</summary>

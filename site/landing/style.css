@@ -1626,6 +1626,76 @@ body.rv-landing {
   padding-bottom: 12px;
 }
 
+.rv-install-box {
+  margin: 4px 0 20px;
+  padding: 16px 18px 18px;
+  background: rgba(20, 21, 25, 0.9);
+  border: 1px solid #2e3038;
+  border-radius: 14px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+}
+
+.rv-install-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.rv-install-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f5ecdd;
+}
+
+.rv-install-note {
+  font-size: 12.5px;
+  color: #9fa4b0;
+}
+
+.rv-install-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rv-install-card {
+  background: #111216;
+  border: 1px solid #2b2d34;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.rv-install-label {
+  padding: 7px 12px;
+  background: rgba(235, 176, 98, 0.07);
+  border-bottom: 1px solid #262830;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  color: #ebb062;
+}
+
+.rv-install-pre {
+  margin: 0;
+  padding: 11px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  color: #f5ecdd;
+}
+
+.rv-install-pre code {
+  white-space: nowrap;
+}
+
 .rv-dl-btn {
   display: inline-block;
   flex-shrink: 0;
@@ -1674,9 +1744,14 @@ body.rv-landing {
 
 @media (max-width: 1024px) {
   .rv-row,
-  .rv-quotes-grid {
+  .rv-quotes-grid,
+  .rv-install-grid {
     grid-template-columns: 1fr;
     gap: 24px;
+  }
+
+  .rv-install-grid {
+    gap: 10px;
   }
 
   .rv-row-flip .rv-row-media,

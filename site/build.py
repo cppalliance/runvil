@@ -38,6 +38,8 @@ DOCS_BOOKS: tuple[tuple[str, str, str, str], ...] = (
     ("language", "Language Guide", "Runvil Language Guide", "Writing prompts in Markdown and Lua (5 min / 30 min / 4 hr)"),
 )
 
+INSTALLER_SCRIPTS: tuple[str, ...] = ("install.ps1", "install.sh")
+
 IGNORED_PREFIXES = ("http:", "https:", "mailto:")
 
 LUA_KEYWORDS = frozenset({
@@ -1093,6 +1095,7 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
   <header class="topbar">
     <div class="brand mono"><span class="led"></span><span>runvil</span><span class="brand-sub">/ suite</span></div>
     <nav class="mono">
+      <a href="#install-agent">install</a>
       <a href="#suite">apps</a>
       <a href="#agent">agent</a>
       <a href="#assistant">assistant</a>
@@ -1113,11 +1116,31 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
           Runvil Agent runs Markdown + Lua 5.5 prompt pipelines with deterministic control flow, time-travel replay, and built-in MCP. Alongside it sits the rest of the Runvil ecosystem: TeachPad, Workshop, Assistant, and Nexus.
         </p>
       </div>
-      <div class="rv-hero-dl">
+      <div id="install-suite" class="rv-hero-dl">
         <a class="rv-dl-btn rv-dl-suite" href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">
           <img class="rv-img-desktop" src="assets/suite-download-button.jpg" alt="Download Runvil Suite installer">
           <img class="rv-img-mobile" src="assets/suite-mobile-button.jpg" alt="Download Runvil Suite installer">
         </a>
+      </div>
+    </div>
+    <div id="install-agent" class="rv-install-box">
+      <div class="rv-install-head">
+        <span class="rv-install-title mono"><span class="led"></span> Install Runvil Agent</span>
+        <span class="rv-install-note">Installs <code class="mono accent-code">runvil</code> and sibling helpers into the shared Runvil Suite <code class="mono accent-code">bin/</code> directory</span>
+      </div>
+      <div class="rv-install-grid">
+        <div class="rv-install-card">
+          <div class="rv-install-label mono">Windows &middot; PowerShell</div>
+          <pre class="rv-install-pre mono"><code class="language-powershell">irm https://runvil.org/install.ps1 | iex</code></pre>
+        </div>
+        <div class="rv-install-card">
+          <div class="rv-install-label mono">macOS &middot; zsh</div>
+          <pre class="rv-install-pre mono"><code class="language-zsh">curl -fsSL https://runvil.org/install.sh | sh</code></pre>
+        </div>
+        <div class="rv-install-card">
+          <div class="rv-install-label mono">Linux &middot; bash</div>
+          <pre class="rv-install-pre mono"><code class="language-bash">curl -fsSL https://runvil.org/install.sh | sh</code></pre>
+        </div>
       </div>
     </div>
     <div class="rv-fan-frame">
@@ -1161,8 +1184,8 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
           <span class="rv-tag rv-tag-amb">Lesson packs</span>
           <span class="rv-tag">Desktop &middot; iPad concept</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/teachpad-nightly">
-          <img src="assets/teachpad-download-button.jpg" alt="Download TeachPad nightly">
+        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">
+          <img src="assets/teachpad-download-button.jpg" alt="Download Runvil Suite (includes TeachPad)">
         </a>
       </div>
     </article>
@@ -1187,8 +1210,8 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
           <span class="rv-tag rv-tag-amb">CLI &middot; MCP :8190</span>
           <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/agent-nightly">
-          <img src="assets/agent-download-button.jpg" alt="Download Runvil Agent nightly">
+        <a class="rv-dl-btn rv-dl-row" href="#install-agent">
+          <img src="assets/agent-download-button.jpg" alt="Install Runvil Agent CLI">
         </a>
       </div>
     </article>
@@ -1211,10 +1234,10 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         </ul>
         <div class="rv-row-meta mono">
           <span class="rv-tag rv-tag-amb">Desktop IDE</span>
-          <span class="rv-tag">Signed auto-updates</span>
+          <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/workshop-nightly">
-          <img src="assets/workshop-download-button.jpg" alt="Download Runvil Workshop nightly">
+        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">
+          <img src="assets/workshop-download-button.jpg" alt="Download Runvil Suite (includes Runvil Workshop)">
         </a>
       </div>
     </article>
@@ -1237,10 +1260,10 @@ def render_landing_page(books: list[BookMeta], has_intro: bool) -> str:
         </ul>
         <div class="rv-row-meta mono">
           <span class="rv-tag rv-tag-amb">Thread-first</span>
-          <span class="rv-tag">Windows portable</span>
+          <span class="rv-tag">Win &middot; macOS &middot; Linux</span>
         </div>
-        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/assistant-nightly">
-          <img src="assets/assistant-download-button.jpg" alt="Download Runvil Assistant nightly">
+        <a class="rv-dl-btn rv-dl-row" href="https://github.com/cppalliance/runvil/releases/tag/suite-nightly">
+          <img src="assets/assistant-download-button.jpg" alt="Download Runvil Suite (includes Runvil Assistant)">
         </a>
       </div>
     </article>
@@ -1395,6 +1418,14 @@ def check_links(site: Path) -> None:
         raise RuntimeError(f"site: {site} has {len(broken)} broken link(s):\n" + "\n".join(broken))
 
 
+def copy_installer_scripts(root: Path, out_site: Path) -> None:
+    for name in INSTALLER_SCRIPTS:
+        src = root / name
+        if not src.is_file():
+            raise RuntimeError(f"site: missing installer script {src}")
+        shutil.copy2(src, out_site / name)
+
+
 def build_site(
     root: Path,
     docs_root: Path,
@@ -1442,6 +1473,7 @@ def build_site(
         write_book(out_site, book, books, has_intro=has_intro)
 
     shutil.copytree(guide_dir / "landing", out_site, dirs_exist_ok=True)
+    copy_installer_scripts(root, out_site)
     (out_site / "index.html").write_text(render_landing_page(books, has_intro), encoding="utf-8")
 
     check_links(out_site)
@@ -1466,6 +1498,7 @@ def main(argv: list[str] | None = None) -> int:
         guides_src = guide_dir / "guides"
         out_site.mkdir(parents=True, exist_ok=True)
         shutil.copytree(guide_dir / "landing", out_site, dirs_exist_ok=True)
+        copy_installer_scripts(root, out_site)
         books: list[BookMeta] = []
         for slug, part_title, title, desc in DOCS_BOOKS:
             meta = read_docs_book(guides_src, slug, part_title, title, desc)

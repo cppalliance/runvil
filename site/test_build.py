@@ -29,6 +29,9 @@ class SiteBuildTests(unittest.TestCase):
         ):
             (guide / "landing" / "assets" / asset).write_bytes(b"img")
 
+        (root / "install.ps1").write_text('$Repo = "cppalliance/runvil"\n', encoding="utf-8")
+        (root / "install.sh").write_text('REPO="cppalliance/runvil"\n', encoding="utf-8")
+
         docs = root / "runvil-docs"
         (docs / "src" / "workshop").mkdir(parents=True)
         (docs / "src" / "language").mkdir(parents=True)
@@ -160,6 +163,8 @@ class SiteBuildTests(unittest.TestCase):
             std_read = (out / "reference" / "std-read.html").read_text(encoding="utf-8")
             self.assertIn("<h1 id=\"stdread\"><code class=\"inline\">std/read</code></h1>", std_read)
             self.assertNotIn("<script", std_read.lower())
+            self.assertIn("cppalliance/runvil", (out / "install.ps1").read_text(encoding="utf-8"))
+            self.assertIn("cppalliance/runvil", (out / "install.sh").read_text(encoding="utf-8"))
 
     def test_rust_inference_links_in_reference_and_markdown(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -343,6 +348,41 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn('<img src="img/flow.png" alt="runvil flow">', intro_html)
             self.assertIn('href="02-fanout.html?tab=1#fanout-in-one-call"', intro_html)
             self.assertTrue((out / "language" / "img" / "flow.png").is_file())
+
+    def test_landing_install_blocks_and_installer_scripts(self) -> None:
+        repo_root = Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            rc = build.main(["--landing-only", "--out", str(out)])
+            self.assertEqual(rc, 0)
+
+            for script in ("install.ps1", "install.sh"):
+                copied = out / script
+                self.assertTrue(copied.is_file(), f"missing {script} in built site")
+                text = copied.read_text(encoding="utf-8")
+                self.assertIn("cppalliance/runvil", text)
+                self.assertNotIn("cppalliance/runvil-agent", text)
+                self.assertEqual(text, (repo_root / script).read_text(encoding="utf-8"))
+
+            landing_html = (out / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("<script", landing_html.lower())
+            for expected in (
+                "Windows &middot; PowerShell",
+                "macOS &middot; zsh",
+                "Linux &middot; bash",
+                '<code class="language-powershell">irm https://runvil.org/install.ps1 | iex</code>',
+                '<code class="language-zsh">curl -fsSL https://runvil.org/install.sh | sh</code>',
+                '<code class="language-bash">curl -fsSL https://runvil.org/install.sh | sh</code>',
+            ):
+                self.assertIn(expected, landing_html)
+
+            for dead_tag in (
+                "workshop-nightly",
+                "assistant-nightly",
+                "agent-nightly",
+                "teachpad-nightly",
+            ):
+                self.assertNotIn(dead_tag, landing_html)
 
 
 if __name__ == "__main__":

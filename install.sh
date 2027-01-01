@@ -1,12 +1,53 @@
 #!/usr/bin/env sh
 set -eu
 
-REPO="cppalliance/runvil-agent"
+REPO="cppalliance/runvil"
+NIGHTLY="${RUNVIL_NIGHTLY:-0}"
+USE_FORCE="${RUNVIL_FORCE:-0}"
+SKIP_SERVICE_UPGRADE="${RUNVIL_SKIP_SERVICE_UPGRADE:-0}"
 VERSION="${RUNVIL_AGENT_VERSION:-latest}"
-INSTALL_DIR="${RUNVIL_INSTALL_DIR:-$HOME/.local/bin}"
+if [ "$NIGHTLY" = "1" ] && [ "$VERSION" = "latest" ]; then
+  VERSION="suite-nightly"
+fi
 NO_MODIFY_PATH="${RUNVIL_NO_MODIFY_PATH:-0}"
 RELEASES_BASE_URL="${RUNVIL_RELEASES_BASE_URL:-https://github.com/${REPO}/releases}"
 RELEASES_BASE_URL="${RELEASES_BASE_URL%/}"
+
+OS="$(uname -s)"
+ARCH="$(uname -m)"
+
+case "$OS" in
+  Linux)
+    DEFAULT_INSTALL_DIR="${HOME:-}/.local/share/runvil/bin"
+    case "$ARCH" in
+      x86_64|amd64) TARGET="x86_64-unknown-linux-gnu" ;;
+      aarch64|arm64) TARGET="aarch64-unknown-linux-gnu" ;;
+      *) printf '%s\n' "unsupported Linux architecture: $ARCH" >&2; exit 1 ;;
+    esac
+    ;;
+  Darwin)
+    DEFAULT_INSTALL_DIR="${HOME:-}/Applications/Runvil/bin"
+    case "$ARCH" in
+      arm64|aarch64) TARGET="aarch64-apple-darwin" ;;
+      x86_64) TARGET="x86_64-apple-darwin" ;;
+      *) printf '%s\n' "unsupported macOS architecture: $ARCH" >&2; exit 1 ;;
+    esac
+    ;;
+  *)
+    printf '%s\n' "unsupported operating system: $OS (use install.ps1 on Windows)" >&2
+    exit 1
+    ;;
+esac
+
+if [ -n "${RUNVIL_INSTALL_DIR:-}" ]; then
+  INSTALL_DIR="$RUNVIL_INSTALL_DIR"
+else
+  if [ -z "${HOME:-}" ]; then
+    printf '%s\n' "HOME is not set; set RUNVIL_INSTALL_DIR explicitly" >&2
+    exit 1
+  fi
+  INSTALL_DIR="$DEFAULT_INSTALL_DIR"
+fi
 
 case "$INSTALL_DIR" in
   *'
@@ -40,30 +81,6 @@ case "$RELEASES_BASE_URL" in
     ;;
   *)
     printf '%s\n' "unsupported releases base URL (HTTPS required): ${RELEASES_BASE_URL}" >&2
-    exit 1
-    ;;
-esac
-
-OS="$(uname -s)"
-ARCH="$(uname -m)"
-
-case "$OS" in
-  Linux)
-    case "$ARCH" in
-      x86_64|amd64) TARGET="x86_64-unknown-linux-gnu" ;;
-      aarch64|arm64) TARGET="aarch64-unknown-linux-gnu" ;;
-      *) printf '%s\n' "unsupported Linux architecture: $ARCH" >&2; exit 1 ;;
-    esac
-    ;;
-  Darwin)
-    case "$ARCH" in
-      arm64|aarch64) TARGET="aarch64-apple-darwin" ;;
-      x86_64) TARGET="x86_64-apple-darwin" ;;
-      *) printf '%s\n' "unsupported macOS architecture: $ARCH" >&2; exit 1 ;;
-    esac
-    ;;
-  *)
-    printf '%s\n' "unsupported operating system: $OS (use install.ps1 on Windows)" >&2
     exit 1
     ;;
 esac
@@ -130,27 +147,28 @@ resolve_latest_tag() {
 }
 
 ARCHIVE="runvil-${TARGET}.tar.gz"
-UNRESOLVED_LATEST=0
 if [ "$VERSION" = "latest" ]; then
   if RESOLVED_VERSION="$(resolve_latest_tag)" && [ -n "$RESOLVED_VERSION" ]; then
-    VERSION="$RESOLVED_VERSION"
-    BASE_URL="${RELEASES_BASE_URL}/download/${VERSION}"
+    case "$RESOLVED_VERSION" in
+      v[0-9]*)
+        VERSION="$RESOLVED_VERSION"
+        ;;
+      *)
+        printf '%s\n' "Latest release tag '${RESOLVED_VERSION}' is not a Runvil Suite release (vX.Y.Z); falling back to suite-nightly."
+        VERSION="suite-nightly"
+        ;;
+    esac
   else
-    UNRESOLVED_LATEST=1
-    BASE_URL="${RELEASES_BASE_URL}/latest/download"
+    printf '%s\n' "Could not resolve a vX.Y.Z latest release tag; falling back to suite-nightly."
+    VERSION="suite-nightly"
   fi
-else
-  BASE_URL="${RELEASES_BASE_URL}/download/${VERSION}"
 fi
+BASE_URL="${RELEASES_BASE_URL}/download/${VERSION}"
 
 TMP_DIR="$(mktemp -d)"
-STAGED=""
 PROFILE_TMP=""
 cleanup() {
   rm -rf "$TMP_DIR"
-  if [ -n "$STAGED" ]; then
-    rm -f "$STAGED"
-  fi
   if [ -n "$PROFILE_TMP" ]; then
     rm -f "$PROFILE_TMP"
   fi
@@ -184,8 +202,63 @@ quote_fish() {
   printf "'%s'" "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e "s/'/\\\\'/g")"
 }
 
+install_staged_file() {
+  src_file="$1"
+  dst_dir="$2"
+  file_name="$3"
+  dst_file="${dst_dir}/${file_name}"
+  if [ -d "$dst_file" ] && [ ! -L "$dst_file" ]; then
+    printf '%s\n' "install destination is a directory: ${dst_file}" >&2
+    exit 1
+  fi
+  if [ -L "$dst_file" ]; then
+    printf '%s\n' "refusing to overwrite symlink ${dst_file}" >&2
+    exit 1
+  fi
+  staged_file="$(mktemp "${dst_dir}/.runvil-install.XXXXXX")"
+  if ! cp -p "$src_file" "$staged_file" || ! mv -f "$staged_file" "$dst_file"; then
+    rm -f "$staged_file"
+    exit 1
+  fi
+}
+
+install_stage_dir() (
+  src_dir="$1"
+  dst_dir="$2"
+  defer_name="${3:-}"
+  if [ -L "$dst_dir" ]; then
+    printf '%s\n' "refusing to install into symlink ${dst_dir}" >&2
+    exit 1
+  fi
+  if [ -e "$dst_dir" ] && [ ! -d "$dst_dir" ]; then
+    printf '%s\n' "install destination is not a directory: ${dst_dir}" >&2
+    exit 1
+  fi
+  mkdir -p -- "$dst_dir"
+
+  for entry in "$src_dir"/* "$src_dir"/.[!.]* "$src_dir"/..?*; do
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    name="$(basename "$entry")"
+    if [ -n "$defer_name" ] && [ "$name" = "$defer_name" ]; then
+      continue
+    fi
+    if [ -d "$entry" ] && [ ! -L "$entry" ]; then
+      install_stage_dir "$entry" "${dst_dir}/${name}" ""
+    elif [ -f "$entry" ] && [ ! -L "$entry" ]; then
+      install_staged_file "$entry" "$dst_dir" "$name"
+    else
+      printf '%s\n' "refusing to install unsupported archive entry: ${entry}" >&2
+      exit 1
+    fi
+  done
+
+  if [ -n "$defer_name" ] && [ -f "${src_dir}/${defer_name}" ]; then
+    install_staged_file "${src_dir}/${defer_name}" "$dst_dir" "$defer_name"
+  fi
+)
+
 MAX_PAIR_ATTEMPTS=1
-if [ "$UNRESOLVED_LATEST" = "1" ]; then
+if [ "$VERSION" = "suite-nightly" ]; then
   MAX_PAIR_ATTEMPTS=3
 fi
 PAIR_ATTEMPT=1
@@ -219,7 +292,45 @@ while :; do
   PAIR_ATTEMPT=$((PAIR_ATTEMPT + 1))
 done
 
+STAGE_DIR="${TMP_DIR}/stage"
+mkdir -p "$STAGE_DIR"
+tar -xzf "${TMP_DIR}/${ARCHIVE}" -C "$STAGE_DIR"
+
+STAGED_RUNVIL="${STAGE_DIR}/runvil"
+if [ ! -f "$STAGED_RUNVIL" ] || [ -L "$STAGED_RUNVIL" ]; then
+  printf '%s\n' "archive did not contain runvil" >&2
+  exit 1
+fi
+chmod +x "$STAGED_RUNVIL"
+
+if ! "$STAGED_RUNVIL" --help >/dev/null 2>&1; then
+  if [ "$OS" = "Linux" ]; then
+    printf '%s\n' "downloaded binary cannot execute on this system (prebuilt Linux binaries require glibc 2.35 or newer)" >&2
+  else
+    printf '%s\n' "downloaded binary cannot execute on this system" >&2
+  fi
+  exit 1
+fi
+
 ORIG_INSTALL_DIR="$INSTALL_DIR"
+TRIMMED_ORIG="${ORIG_INSTALL_DIR%/}"
+if [ -z "$TRIMMED_ORIG" ]; then
+  TRIMMED_ORIG="/"
+fi
+if [ "$(basename "$TRIMMED_ORIG")" = "bin" ]; then
+  RAW_PROGRAM_ROOT="$(dirname "$TRIMMED_ORIG")"
+else
+  RAW_PROGRAM_ROOT="$TRIMMED_ORIG"
+fi
+EXISTING_INSTALL=0
+if [ -e "${TRIMMED_ORIG}/runvil" ] || [ -d "$RAW_PROGRAM_ROOT" ]; then
+  EXISTING_INSTALL=1
+fi
+
+if [ -L "$ORIG_INSTALL_DIR" ]; then
+  printf '%s\n' "refusing to install into symlink ${ORIG_INSTALL_DIR}" >&2
+  exit 1
+fi
 mkdir -p -- "$ORIG_INSTALL_DIR"
 RAW_PHYS_DIR="$(CDPATH='' cd -P -- "$ORIG_INSTALL_DIR" && pwd -P && printf x)"
 PHYS_DIR="${RAW_PHYS_DIR%
@@ -262,50 +373,52 @@ if [ -d "$DEST" ]; then
   exit 1
 fi
 
-tar -xzf "${TMP_DIR}/${ARCHIVE}" -C "$TMP_DIR"
-STAGED="${PHYS_DIR}/.runvil.tmp.$$"
-cp "${TMP_DIR}/runvil" "$STAGED"
-chmod +x "$STAGED"
+TRIMMED_PHYS="${PHYS_DIR%/}"
+if [ -z "$TRIMMED_PHYS" ]; then
+  TRIMMED_PHYS="/"
+fi
+if [ "$(basename "$TRIMMED_PHYS")" = "bin" ]; then
+  PROGRAM_ROOT="$(dirname "$TRIMMED_PHYS")"
+else
+  PROGRAM_ROOT="$TRIMMED_PHYS"
+fi
 
-if ! "$STAGED" --help >/dev/null 2>&1; then
-  if [ "$OS" = "Linux" ]; then
-    printf '%s\n' "downloaded binary cannot execute on this system (prebuilt Linux binaries require glibc 2.35 or newer)" >&2
+STATE_FILE="${TMP_DIR}/upgrade-state.json"
+RAN_PREPARE_UPGRADE=0
+if [ "$EXISTING_INSTALL" = "1" ] && [ "$SKIP_SERVICE_UPGRADE" != "1" ]; then
+  PREPARE_EXIT=0
+  if [ "$USE_FORCE" = "1" ]; then
+    "$STAGED_RUNVIL" service prepare-upgrade --install-dir "$PROGRAM_ROOT" --state-file "$STATE_FILE" --force || PREPARE_EXIT=$?
   else
-    printf '%s\n' "downloaded binary cannot execute on this system" >&2
+    "$STAGED_RUNVIL" service prepare-upgrade --install-dir "$PROGRAM_ROOT" --state-file "$STATE_FILE" || PREPARE_EXIT=$?
   fi
-  exit 1
+  if [ "$PREPARE_EXIT" -eq 3 ]; then
+    printf '%s\n' "Runvil daemon has active job(s). Wait for them to finish or re-run with RUNVIL_FORCE=1." >&2
+    exit 3
+  elif [ "$PREPARE_EXIT" -eq 4 ]; then
+    printf '%s\n' "Runvil desktop apps are running under ${PROGRAM_ROOT}. Close them or re-run with RUNVIL_FORCE=1." >&2
+    exit 4
+  elif [ "$PREPARE_EXIT" -ne 0 ]; then
+    printf '%s\n' "runvil service prepare-upgrade failed with exit code ${PREPARE_EXIT}" >&2
+    exit "$PREPARE_EXIT"
+  fi
+  RAN_PREPARE_UPGRADE=1
 fi
 
-# Older releases and lexical-only targets have no CPU runtime.
-if [ -d "$TMP_DIR/runvil-runtime" ]; then
-  runtime="$PHYS_DIR/runvil-runtime"
-  if [ -L "$runtime" ]; then
-    printf '%s\n' "refusing to install into symlink $runtime" >&2
-    exit 1
-  fi
-  mkdir -p "$runtime"
-  case "$OS" in
-    Darwin) library=libonnxruntime.dylib ;;
-    *) library=libonnxruntime.so ;;
-  esac
-  for file in onnxruntime-LICENSE onnxruntime-ThirdPartyNotices.txt "$library"; do
-    [ ! -d "$runtime/$file" ] || exit 1
-    staged_file=$(mktemp "$runtime/.install.XXXXXX")
-    if ! cp "$TMP_DIR/runvil-runtime/$file" "$staged_file" ||
-       ! chmod 644 "$staged_file" ||
-       ! mv -f "$staged_file" "$runtime/$file"; then
-      rm -f "$staged_file"
-      exit 1
-    fi
-  done
-fi
-
-mv -f "$STAGED" "$DEST"
-STAGED=""
+install_stage_dir "$STAGE_DIR" "$PHYS_DIR" "runvil"
 
 if [ ! -f "$DEST" ] || [ ! -x "$DEST" ]; then
   printf '%s\n' "failed to install executable at ${DEST}" >&2
   exit 1
+fi
+
+if [ "$RAN_PREPARE_UPGRADE" = "1" ] && [ -f "$STATE_FILE" ]; then
+  FINISH_EXIT=0
+  "$DEST" service finish-upgrade --state-file "$STATE_FILE" || FINISH_EXIT=$?
+  if [ "$FINISH_EXIT" -ne 0 ]; then
+    printf '%s\n' "runvil service finish-upgrade failed with exit code ${FINISH_EXIT}" >&2
+    exit "$FINISH_EXIT"
+  fi
 fi
 
 printf '%s\n' "Installed runvil to ${DEST}"

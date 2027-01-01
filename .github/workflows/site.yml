@@ -5,6 +5,8 @@ on:
     branches: [main, master]
     paths:
       - "site/**"
+      - "install.ps1"
+      - "install.sh"
       - ".github/workflows/site.yml"
   # Documentation chapters also live in runvil-docs and runvil-core; a nightly
   # run rebuilds and deploys only when the built site hash actually changed.
@@ -14,6 +16,8 @@ on:
   pull_request:
     paths:
       - "site/**"
+      - "install.ps1"
+      - "install.sh"
       - ".github/workflows/site.yml"
 
 permissions:
