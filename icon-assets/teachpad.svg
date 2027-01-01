@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="r3-teachpad-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#23252c"/>
+      <stop offset="100%" stop-color="#121317"/>
+    </linearGradient>
+    <linearGradient id="r3-teachpad-glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c4843a" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#c4843a" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#r3-teachpad-bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#r3-teachpad-glow)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="none" stroke="#3d404c" stroke-width="1"/>
+  
+  <rect x="9" y="16" width="46" height="32" rx="6" fill="#ffffff"/>
+  <path d="M39 16 H49 A6 6 0 0 1 55 22 V42 A6 6 0 0 1 49 48 H39 Z" fill="#ebb062"/>
+  <line x1="39" y1="16" x2="39" y2="48" stroke="#121316" stroke-width="3"/>
+  <path d="M27 16 H35 V32 L31 28 L27 32 Z" fill="#ebb062"/>
+  <rect x="43" y="23" width="8" height="4" rx="2" fill="#121316"/>
+  <rect x="43" y="31" width="8" height="4" rx="2" fill="#121316"/>
+  <rect x="43" y="39" width="8" height="4" rx="2" fill="#f5ecdd"/>
+
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="at-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#282a32"/>
+      <stop offset="100%" stop-color="#101114"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#at-bg)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="none" stroke="#3d404c" stroke-width="1"/>
+  <!-- Back amber bubble -->
+  <path d="M25.5 9.5 H47 A6 6 0 0 1 53 15.5 V29.5 A6 6 0 0 1 47 35.5 H44 V41.5 L37 35.5 H25.5 A6 6 0 0 1 19.5 29.5 V15.5 A6 6 0 0 1 25.5 9.5 Z"
+        fill="#ebb062" stroke="#101114" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- Front cream bubble with taller notch-free tail -->
+  <path d="M17.5 18.5 H39 A6 6 0 0 1 45 24.5 V38.5 A6 6 0 0 1 39 44.5 H30.5 L16 55.5 L17.5 44.5 A6 6 0 0 1 11.5 38.5 V24.5 A6 6 0 0 1 17.5 18.5 Z"
+        fill="#f5ecdd" stroke="#0a0b0e" stroke-width="3.4" stroke-linejoin="round"/>
+  <rect x="18" y="26" width="19.5" height="3.6" rx="1.8" fill="#23211f" opacity="0.82"/>
+  <rect x="18" y="33" width="13" height="3.6" rx="1.8" fill="#c4843a"/>
+</svg>
