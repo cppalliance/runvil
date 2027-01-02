@@ -1,0 +1,3 @@
+[submodule "crates/suite-installer/ui/runvil-look"]
+	path = crates/suite-installer/ui/runvil-look
+	url = https://github.com/cppalliance/runvil-look.git
