@@ -2313,6 +2313,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "runvil-look"
+version = "0.1.0"
+source = "git+https://github.com/cppalliance/runvil-look.git?rev=3c939670739922bc0e87aac249e883724762fa55#3c939670739922bc0e87aac249e883724762fa55"
+
+[[package]]
 name = "rust-embed"
 version = "8.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2644,6 +2649,7 @@ version = "0.3.1"
 dependencies = [
  "open",
  "rfd",
+ "runvil-look",
  "rust-embed",
  "serde",
  "serde_json",

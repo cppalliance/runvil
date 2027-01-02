@@ -388,6 +388,16 @@ fn serve_embedded_asset(raw_path: &str) -> Response<std::borrow::Cow<'static, [u
     } else {
         clean
     };
+    if key == "runvil-look/src/tokens.css"
+        && let Ok(resp) = Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "text/css; charset=utf-8")
+            .body(std::borrow::Cow::Borrowed(
+                runvil_look::TOKENS_CSS.as_bytes(),
+            ))
+    {
+        return resp;
+    }
     if let Some(file) = UiAssets::get(key) {
         let mime = content_type_for(key);
         if let Ok(resp) = Response::builder()

@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 open.workspace = true
 rfd.workspace = true
+runvil-look = { git = "https://github.com/cppalliance/runvil-look.git", rev = "3c939670739922bc0e87aac249e883724762fa55" }
 rust-embed.workspace = true
 serde.workspace = true
 serde_json.workspace = true
